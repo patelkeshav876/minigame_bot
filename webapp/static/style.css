@@ -5124,11 +5124,10 @@ body.theme-light .admin-banner-card {
 .carousel-game-card,
 .trending-game-card,
 .category-card {
-  perspective: 1100px !important;
-  transform-style: preserve-3d !important;
-  will-change: transform;
   position: relative;
-  transition: transform 0.45s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.45s ease, border-color 0.35s ease !important;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: transform 0.28s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.28s ease, border-color 0.28s ease !important;
 }
 
 .custom-game-card.is-tilting,
@@ -5136,10 +5135,10 @@ body.theme-light .admin-banner-card {
 .carousel-game-card.is-tilting,
 .trending-game-card.is-tilting,
 .category-card.is-tilting {
-  transition: transform 0.08s ease-out, box-shadow 0.15s ease, border-color 0.15s ease !important;
+  transition: transform 0.12s ease-out, box-shadow 0.15s ease, border-color 0.15s ease !important;
 }
 
-/* Aceternity Spotlight Reflection / Radial Glare */
+/* Spotlight Reflection / Radial Glare */
 .custom-game-card::after,
 .arena-mode-card::after,
 .carousel-game-card::after,
@@ -5147,19 +5146,18 @@ body.theme-light .admin-banner-card {
 .category-card::after {
   content: "";
   position: absolute;
-  inset: -1px;
+  inset: 0;
   border-radius: inherit;
   background: radial-gradient(
     circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
-    rgba(255, 255, 255, 0.18) 0%,
-    rgba(56, 189, 248, 0.1) 30%,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(56, 189, 248, 0.08) 35%,
     transparent 65%
   );
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.3s ease;
-  z-index: 20;
-  mix-blend-mode: screen;
+  z-index: 2;
 }
 
 .custom-game-card:hover::after,
@@ -5192,15 +5190,13 @@ body.theme-light .category-card:hover {
   border-color: rgba(56, 189, 248, 0.6) !important;
 }
 
-/* Aceternity CardItem TranslateZ Layers (Z-Floating Elements) */
+/* Clean 2D Hover Lift (prevents 3D preserve-3d z-fighting artifacts) */
 .custom-game-card .cgc-top,
 .arena-mode-card .arena-card-thumb-wrap,
 .carousel-game-card .cgc-thumb-wrap,
 .trending-game-card .tgc-thumb,
 .category-card .cat-icon {
-  transform: translateZ(30px);
-  transform-style: preserve-3d;
-  transition: transform 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+  transition: transform 0.25s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .custom-game-card:hover .cgc-top,
@@ -5208,39 +5204,35 @@ body.theme-light .category-card:hover {
 .carousel-game-card:hover .cgc-thumb-wrap,
 .trending-game-card:hover .tgc-thumb,
 .category-card:hover .cat-icon {
-  transform: translateZ(45px);
+  transform: scale(1.04);
 }
 
 .custom-game-card .cgc-box-img,
 .arena-mode-card .arena-card-thumb,
 .carousel-game-card .cgc-thumb-img,
 .trending-game-card .tgc-thumb-img {
-  transform: translateZ(20px);
-  transform-style: preserve-3d;
-  transition: transform 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+  transition: transform 0.25s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .custom-game-card:hover .cgc-box-img,
 .arena-mode-card:hover .arena-card-thumb,
 .carousel-game-card:hover .cgc-thumb-img,
 .trending-game-card:hover .tgc-thumb-img {
-  transform: translateZ(32px) scale(1.08);
+  transform: scale(1.06);
 }
 
 .custom-game-card .cgc-play-badge,
 .arena-mode-card .arena-card-tag,
 .arena-mode-card .arena-card-timer,
 .carousel-game-card .cgc-card-tag {
-  transform: translateZ(45px);
-  transform-style: preserve-3d;
-  transition: transform 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+  transition: transform 0.25s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .custom-game-card:hover .cgc-play-badge,
 .arena-mode-card:hover .arena-card-tag,
 .arena-mode-card:hover .arena-card-timer,
 .carousel-game-card:hover .cgc-card-tag {
-  transform: translateZ(60px);
+  transform: translateY(-2px);
 }
 
 .custom-game-card .cgc-title,
@@ -5248,9 +5240,7 @@ body.theme-light .category-card:hover {
 .carousel-game-card .cgc-card-title,
 .trending-game-card .tgc-title,
 .category-card .cat-title {
-  transform: translateZ(24px);
-  transform-style: preserve-3d;
-  transition: transform 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+  transition: transform 0.25s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .custom-game-card:hover .cgc-title,
@@ -5258,16 +5248,14 @@ body.theme-light .category-card:hover {
 .carousel-game-card:hover .cgc-card-title,
 .trending-game-card:hover .tgc-title,
 .category-card:hover .cat-title {
-  transform: translateZ(36px);
+  transform: translateY(-1px);
 }
 
 .custom-game-card .cgc-desc,
 .arena-mode-card .arena-card-meta,
 .trending-game-card .tgc-sub,
 .category-card .cat-sub {
-  transform: translateZ(12px);
-  transform-style: preserve-3d;
-  transition: transform 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+  transition: transform 0.25s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /* =========================================================
