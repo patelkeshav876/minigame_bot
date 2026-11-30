@@ -7876,3 +7876,381 @@ body.theme-light #view-match .btn-tool-chat {
   color: #d95338 !important;
   border-color: rgba(217, 83, 56, 0.25) !important;
 }
+
+/* =========================================================
+   DESKTOP 2-COLUMN & MOBILE GAME ROOM LAYOUT (FIGMA 1:1)
+   ========================================================= */
+.desktop-match-topbar,
+.match-sidebar-col,
+.btn-desktop-back,
+.mc-desktop-meta {
+  display: none;
+}
+.mobile-match-title-row {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 2px auto 8px;
+  padding: 0 4px;
+}
+.mmt-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mmt-left h2 {
+  font-size: 1.35rem;
+  font-weight: 900;
+  margin: 0;
+}
+.mmt-tc-pill {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+}
+.mmt-rated-pill {
+  font-size: 0.65rem;
+  font-weight: 900;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(245, 158, 11, 0.18);
+  color: #b45309;
+  letter-spacing: 0.4px;
+}
+.mmt-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #16a34a;
+}
+.dmt-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  display: inline-block;
+}
+.match-layout-grid {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+}
+.match-board-col {
+  width: 100%;
+  min-width: 0;
+}
+.mc-btn-group {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+#view-match .lichess-controls-bar {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.self-turn-pill {
+  font-size: 0.64rem;
+  font-weight: 900;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(125, 148, 126, 0.22);
+  color: #2f4f32;
+  letter-spacing: 0.4px;
+}
+.hidden-mobile-tool {
+  display: none !important;
+}
+.chess-board.flipped {
+  transform: rotate(180deg);
+}
+.chess-board.flipped .chess-sq {
+  transform: rotate(180deg);
+}
+
+@media (min-width: 820px) {
+  #view-match {
+    padding: 16px 24px 28px !important;
+  }
+  .lichess-top-header,
+  .mobile-match-title-row,
+  #view-match #statusBanner,
+  .btn-tool-chat {
+    display: none !important;
+  }
+  .hidden-mobile-tool {
+    display: flex !important;
+  }
+  .desktop-match-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 1060px;
+    margin: 0 auto 14px;
+    padding: 10px 18px;
+    border-radius: 16px;
+    background: rgba(17, 25, 44, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  body.theme-light .desktop-match-topbar {
+    background: #ffffff;
+    border-color: rgba(28, 27, 24, 0.1);
+    box-shadow: 0 4px 16px rgba(28, 27, 24, 0.05);
+  }
+  .dmt-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .dmt-logo-g {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: #d95338;
+    color: #fff;
+    font-weight: 900;
+    font-size: 1.05rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .dmt-brand-name {
+    font-size: 0.85rem;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+  }
+  .dmt-brand-sub {
+    font-size: 0.6rem;
+    font-weight: 800;
+    color: var(--muted);
+    letter-spacing: 0.8px;
+  }
+  .dmt-nav {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .dmt-nav-btn {
+    background: none;
+    border: none;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 6px 2px;
+    border-bottom: 2px solid transparent;
+  }
+  .dmt-nav-btn.active {
+    color: #d95338;
+    border-bottom-color: #d95338;
+  }
+  .dmt-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .dmt-conn-pill {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .match-layout-grid {
+    max-width: 1060px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: 20px;
+    align-items: start;
+  }
+  .match-sidebar-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .dm-card {
+    background: rgba(17, 25, 44, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 16px;
+    padding: 14px 16px;
+  }
+  .dm-turn-card {
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    border-radius: 16px;
+    padding: 12px 16px;
+  }
+  body.theme-light .dm-card {
+    background: #ffffff;
+    border-color: rgba(28, 27, 24, 0.1);
+    box-shadow: 0 4px 14px rgba(28, 27, 24, 0.04);
+  }
+  body.theme-light .dm-turn-card {
+    background: #e4efe4;
+    border-color: rgba(125, 148, 126, 0.4);
+  }
+  .dm-eyebrow {
+    font-size: 0.62rem;
+    font-weight: 900;
+    color: #d95338;
+    letter-spacing: 0.8px;
+  }
+  .dm-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 2px 0 4px;
+  }
+  .dm-title-row h3 {
+    font-size: 1.3rem;
+    font-weight: 900;
+    margin: 0;
+  }
+  .dm-sub {
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .dm-kv-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
+  }
+  .dm-kv-lbl {
+    font-size: 0.6rem;
+    font-weight: 800;
+    color: var(--muted);
+    letter-spacing: 0.6px;
+  }
+  .dm-kv-val {
+    font-size: 0.9rem;
+    font-weight: 900;
+    margin-top: 2px;
+  }
+  .dm-turn-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.88rem;
+    font-weight: 900;
+    margin-bottom: 3px;
+  }
+  .dm-turn-sub {
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+  .dm-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.84rem;
+    font-weight: 900;
+    margin-bottom: 8px;
+  }
+  .dm-muted {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .dm-move-history {
+    font-size: 0.78rem;
+    color: var(--muted);
+    max-height: 90px;
+    overflow-y: auto;
+    line-height: 1.5;
+  }
+  .dm-all-pill {
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: rgba(148, 163, 184, 0.16);
+  }
+  .dm-chat-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 110px;
+    overflow-y: auto;
+    font-size: 0.78rem;
+    margin-bottom: 8px;
+  }
+  .dm-quick-reply {
+    align-self: flex-start;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    margin-bottom: 8px;
+  }
+  .dm-chat-input-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .dm-chat-input-row input {
+    flex: 1;
+    padding: 7px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: transparent;
+    color: var(--text);
+    font-size: 0.78rem;
+  }
+  .dm-chat-send-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: none;
+    background: #d95338;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .btn-desktop-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .mc-desktop-meta {
+    display: inline-block;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .mc-btn-group {
+    width: auto;
+    display: flex;
+    gap: 8px;
+  }
+  #view-match .btn-lichess-tool {
+    flex-direction: row;
+    padding: 6px 12px;
+  }
+}

@@ -10,7 +10,7 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <!-- Lucide Icons Package (Modern Crisp Vector Icons) -->
   <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="stylesheet" href="/static/style.css?v=20261130_2" />
+  <link rel="stylesheet" href="/static/style.css?v=20261130_3" />
   <script>
     if (localStorage.getItem("app_theme") === "light") {
       document.documentElement.classList.add("theme-light");
@@ -636,6 +636,27 @@
 
     <!-- ==================== ACTIVE MATCH VIEW (GHOST PLAYS ARENA) ==================== -->
     <section id="view-match" class="view">
+      <!-- Desktop Header (Figma Ghost Plays - Desktop) -->
+      <div class="desktop-match-topbar">
+        <div class="dmt-brand">
+          <span class="dmt-logo-g">G</span>
+          <div>
+            <div class="dmt-brand-name">GHOST PLAYS</div>
+            <div class="dmt-brand-sub">THE GAME ROOM</div>
+          </div>
+        </div>
+        <div class="dmt-nav">
+          <button type="button" class="dmt-nav-btn active" id="btnDesktopPlay">Play</button>
+          <button type="button" class="dmt-nav-btn" id="btnDesktopLb">Leaderboard</button>
+          <button type="button" class="dmt-nav-btn" id="btnDesktopHowTo">How to play</button>
+        </div>
+        <div class="dmt-right">
+          <span class="dmt-conn-pill"><span class="dmt-dot"></span> Connected</span>
+          <button type="button" id="btnCopyInviteDesktop" class="btn small btn-match-invite">+ Invite friend</button>
+        </div>
+      </div>
+
+      <!-- Mobile Header (Figma Ghost Plays - Telegram) -->
       <div class="match-header lichess-top-header">
         <div class="mth-left">
           <button id="btnLeaveRoom" class="btn small btn-match-exit" title="Exit Board"><i data-lucide="arrow-left" class="lucide-xs"></i> Lobby</button>
@@ -648,6 +669,18 @@
           <button id="btnCopyInvite" class="btn small btn-match-invite" title="Invite Friend to Board"><i data-lucide="user-plus" class="lucide-xs"></i> Invite</button>
         </div>
       </div>
+
+      <div class="mobile-match-title-row">
+        <div class="mmt-left">
+          <h2 id="mobileGameTitle">Chess</h2>
+          <span class="mmt-tc-pill">3+2</span>
+          <span class="mmt-rated-pill">RATED</span>
+        </div>
+        <div class="mmt-live-pill"><span class="dmt-dot"></span> LIVE</div>
+      </div>
+
+      <div class="match-layout-grid">
+        <div class="match-board-col">
 
       <div class="player-card match-player-card lichess-player-card" id="opponentCard">
         <div class="p-left">
@@ -678,30 +711,99 @@
             </div>
           </div>
         </div>
-        <div class="p-right">
+        <div class="p-right" style="display:flex;align-items:center;gap:8px;">
+          <span id="selfTurnBadge" class="self-turn-pill hidden">YOUR TURN</span>
           <div class="lichess-clock" id="selfClock">3:00</div>
         </div>
       </div>
 
       <!-- GHOST PLAYS MATCH CONTROLS BOTTOM TOOLBAR -->
       <div class="match-controls lichess-controls-bar" id="matchControls">
-        <button id="btnResign" class="btn-lichess-tool btn-tool-resign" title="Resign Match">
-          <i data-lucide="flag" class="lucide-sm"></i>
-          <span>Resign</span>
+        <button type="button" id="btnLeaveRoomDesktop" class="btn-desktop-back">
+          <i data-lucide="arrow-left" class="lucide-xs"></i> Back to games
         </button>
-        <button id="btnOpenMatchChat" class="btn-lichess-tool btn-tool-chat" title="Live In-Game Chat">
-          <i data-lucide="message-circle" class="lucide-sm"></i>
-          <span>Chat</span>
-          <span id="chatBadge" class="chat-badge hidden">0</span>
-        </button>
-        <button id="btnQuickReaction" class="btn-lichess-tool btn-tool-react" title="Send Magical Reaction">
-          <i data-lucide="sparkles" class="lucide-sm"></i>
-          <span>React</span>
-        </button>
-        <button id="btnRematch" class="btn-lichess-tool btn-tool-rematch hidden" title="Request Rematch">
-          <i data-lucide="rotate-ccw" class="lucide-sm"></i>
-          <span>Rematch</span>
-        </button>
+        <div class="mc-btn-group">
+          <button id="btnResign" class="btn-lichess-tool btn-tool-resign" title="Resign Match">
+            <i data-lucide="flag" class="lucide-sm"></i>
+            <span>Resign</span>
+          </button>
+          <button id="btnOfferDraw" class="btn-lichess-tool btn-tool-draw" title="Offer Draw">
+            <i data-lucide="scale" class="lucide-sm"></i>
+            <span>Draw</span>
+          </button>
+          <button id="btnFlipBoard" class="btn-lichess-tool btn-tool-flip" title="Flip Board">
+            <i data-lucide="refresh-cw" class="lucide-sm"></i>
+            <span>Flip</span>
+          </button>
+          <button id="btnOpenMatchChat" class="btn-lichess-tool btn-tool-chat" title="Live In-Game Chat">
+            <i data-lucide="message-circle" class="lucide-sm"></i>
+            <span>Chat</span>
+            <span id="chatBadge" class="chat-badge hidden">0</span>
+          </button>
+          <button id="btnQuickReaction" class="btn-lichess-tool btn-tool-react hidden-mobile-tool" title="Send Magical Reaction">
+            <i data-lucide="sparkles" class="lucide-sm"></i>
+            <span>React</span>
+          </button>
+          <button id="btnRematch" class="btn-lichess-tool btn-tool-rematch hidden" title="Request Rematch">
+            <i data-lucide="rotate-ccw" class="lucide-sm"></i>
+            <span>Rematch</span>
+          </button>
+        </div>
+        <span class="mc-desktop-meta" id="desktopFooterMeta">3+2 • Rated match</span>
+      </div>
+        </div>
+
+        <!-- Desktop Right Sidebar (Figma Ghost Plays - Desktop) -->
+        <aside class="match-sidebar-col">
+          <div class="dm-card">
+            <div class="dm-eyebrow">THE ARENA</div>
+            <div class="dm-title-row">
+              <h3 id="desktopGameTitle">Chess</h3>
+              <span class="mmt-rated-pill">RATED</span>
+            </div>
+            <div class="dm-sub">3-minute game • 2-second increment</div>
+            <div class="dm-kv-grid">
+              <div>
+                <div class="dm-kv-lbl">TIME CONTROL</div>
+                <div class="dm-kv-val">3 + 2</div>
+              </div>
+              <div>
+                <div class="dm-kv-lbl">OPPONENT</div>
+                <div class="dm-kv-val" id="desktopOppName">Arena AI</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dm-turn-card" id="desktopTurnCard">
+            <div class="dm-turn-title"><span class="dmt-dot"></span> <span id="desktopTurnTitle">Your move</span></div>
+            <div class="dm-turn-sub" id="desktopTurnSub">Select a piece to start the match.</div>
+          </div>
+
+          <div class="dm-card">
+            <div class="dm-card-head">
+              <span>Move history</span>
+              <span class="dm-muted" id="desktopMoveCount">0 moves</span>
+            </div>
+            <div id="desktopMoveHistory" class="dm-move-history">The opening is yours.</div>
+          </div>
+
+          <div class="dm-card dm-chat-card">
+            <div class="dm-card-head">
+              <span>Match chat</span>
+              <span class="dm-all-pill">All</span>
+            </div>
+            <div id="desktopChatMessages" class="dm-chat-messages">
+              <div class="dm-chat-msg"><strong>Arena AI:</strong> Good luck — have fun!</div>
+            </div>
+            <button type="button" id="btnQuickGoodLuck" class="dm-quick-reply">Good luck!</button>
+            <div class="dm-chat-input-row">
+              <input id="desktopChatInput" type="text" placeholder="Send a message..." />
+              <button type="button" id="btnDesktopChatSend" class="dm-chat-send-btn" aria-label="Send">
+                <i data-lucide="arrow-up" class="lucide-xs"></i>
+              </button>
+            </div>
+          </div>
+        </aside>
       </div>
 
       <!-- IN-GAME FLOATING REACTION DOCK -->
@@ -2027,6 +2129,6 @@
     <div id="reactionToastPill" class="reaction-toast-pill hidden"></div>
   </div>
 
-  <script src="/static/app.js?v=20261130_1"></script>
+  <script src="/static/app.js?v=20261130_3"></script>
 </body>
 </html>

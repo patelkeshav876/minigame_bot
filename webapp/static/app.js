@@ -2030,7 +2030,41 @@
     const modePill = document.getElementById("matchModePill");
     if (modePill) {
       const isRated = room.rated !== false ? "Rated" : "Casual";
-      modePill.textContent = `🔥 3+2 • ${isRated}`;
+      modePill.innerHTML = `<i data-lucide="flame" class="lucide-xs"></i> 3+2 • ${isRated}`;
+    }
+
+    const gameDisplay = room.game_type === "chess" ? "Chess" : room.game_type === "othello" ? "Othello" : room.game_type === "connect4" ? "Connect 4" : room.game_type === "tictactoe" ? "XO Blitz" : (room.game_type || "Game").toUpperCase();
+    const mTitle = document.getElementById("mobileGameTitle");
+    const dTitle = document.getElementById("desktopGameTitle");
+    if (mTitle) mTitle.textContent = gameDisplay;
+    if (dTitle) dTitle.textContent = gameDisplay;
+    const dOpp = document.getElementById("desktopOppName");
+    if (dOpp) dOpp.textContent = oppP ? oppP.name : "Arena AI";
+
+    const selfTurnBadge = document.getElementById("selfTurnBadge");
+    if (selfTurnBadge) selfTurnBadge.classList.toggle("hidden", !myTurn || room.status !== "active");
+
+    const dTurnTitle = document.getElementById("desktopTurnTitle");
+    const dTurnSub = document.getElementById("desktopTurnSub");
+    if (dTurnTitle && dTurnSub) {
+      if (room.status === "finished") {
+        dTurnTitle.textContent = "Match finished";
+        dTurnSub.textContent = room.reason || "Game completed.";
+      } else if (myTurn) {
+        dTurnTitle.textContent = "Your move";
+        dTurnSub.textContent = "Select a piece to make your move.";
+      } else {
+        dTurnTitle.textContent = "Opponent's turn";
+        dTurnSub.textContent = `Waiting for ${oppP ? oppP.name : "opponent"}...`;
+      }
+    }
+
+    const histArr = Array.isArray(room.state?.history) ? room.state.history : [];
+    const dMoveCount = document.getElementById("desktopMoveCount");
+    const dMoveHist = document.getElementById("desktopMoveHistory");
+    if (dMoveCount) dMoveCount.textContent = `${histArr.length} ${histArr.length === 1 ? "move" : "moves"}`;
+    if (dMoveHist) {
+      dMoveHist.textContent = histArr.length ? histArr.join(" • ") : "The opening is yours.";
     }
 
     const isArcade = room.game_type === "knife_hit" || room.game_type === "fruit_slice" || room.game_type === "sheep_fight" || room.game_type === "virus_breaker";
@@ -2043,7 +2077,12 @@
     }
 
     try {
-      if (room.game_type === "chess") renderChessBoard(container, room, selfP, myTurn);
+      if (room.game_type === "chess") {
+        renderChessBoard(container, room, selfP, myTurn);
+        if (state.boardFlipped) {
+          container.querySelector(".chess-board")?.classList.add("flipped");
+        }
+      }
       else if (room.game_type === "othello") renderOthelloBoard(container, room, myTurn);
       else if (room.game_type === "connect4") renderConnect4Board(container, room, myTurn);
       else if (isArcade) renderArcadeArenaGame(container, room, selfP);
@@ -2569,6 +2608,63 @@
   });
 
   document.getElementById("btnResign")?.addEventListener("click", () => sendWs({ type: "resign" }));
+  document.getElementById("btnOfferDraw")?.addEventListener("click", () => {
+    sendWs({ type: "chat", text: "Offered a draw" });
+    const chatLog = document.getElementById("desktopChatMessages");
+    if (chatLog) {
+      const div = document.createElement("div");
+      div.className = "dm-chat-msg";
+      div.innerHTML = `<strong>You:</strong> Offered a draw`;
+      chatLog.appendChild(div);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+  });
+  document.getElementById("btnFlipBoard")?.addEventListener("click", () => {
+    state.boardFlipped = !state.boardFlipped;
+    document.querySelector("#boardContainer .chess-board")?.classList.toggle("flipped", Boolean(state.boardFlipped));
+  });
+  document.getElementById("btnLeaveRoomDesktop")?.addEventListener("click", () => {
+    document.getElementById("btnLeaveRoom")?.click();
+  });
+  document.getElementById("btnCopyInviteDesktop")?.addEventListener("click", () => {
+    document.getElementById("btnCopyInvite")?.click();
+  });
+  document.getElementById("btnDesktopLb")?.addEventListener("click", () => {
+    teardownArenaIframe();
+    if (state.ws) state.ws.close();
+    if (state.clockTimer) clearInterval(state.clockTimer);
+    showView("ranks");
+  });
+  document.getElementById("btnDesktopHowTo")?.addEventListener("click", () => {
+    alert("Play turn-by-turn on the board, keep an eye on your 3+2 clock, and climb the Ghost Plays Arena leaderboard!");
+  });
+  function sendDesktopChat(text) {
+    const msg = (text || "").trim();
+    if (!msg) return;
+    sendWs({ type: "chat", text: msg });
+    const chatLog = document.getElementById("desktopChatMessages");
+    if (chatLog) {
+      const div = document.createElement("div");
+      div.className = "dm-chat-msg";
+      div.innerHTML = `<strong>You:</strong> ${escapeHtml(msg)}`;
+      chatLog.appendChild(div);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+  }
+  document.getElementById("btnQuickGoodLuck")?.addEventListener("click", () => sendDesktopChat("Good luck!"));
+  document.getElementById("btnDesktopChatSend")?.addEventListener("click", () => {
+    const inp = document.getElementById("desktopChatInput");
+    if (inp) {
+      sendDesktopChat(inp.value);
+      inp.value = "";
+    }
+  });
+  document.getElementById("desktopChatInput")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      document.getElementById("btnDesktopChatSend")?.click();
+    }
+  });
   document.getElementById("btnRematch")?.addEventListener("click", () => sendWs({ type: "rematch" }));
   document.getElementById("btnResultRematch")?.addEventListener("click", () => {
     document.getElementById("modalMatchResult")?.classList.add("hidden");
