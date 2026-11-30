@@ -7614,8 +7614,7 @@ body {
 }
 .app-shell,
 .view,
-.card,
-.modal-card {
+.card {
   max-width: 100%;
   box-sizing: border-box;
 }
@@ -8373,3 +8372,42 @@ body.theme-light #view-match .btn-tool-chat {
 .anim-wiggle { animation: animIconWiggle 2.8s ease-in-out infinite; }
 .anim-spin-hover { transition: transform 0.35s ease; }
 button:hover .anim-spin-hover, .card-head:hover .anim-spin-hover { transform: rotate(180deg); }
+
+/* =========================================================
+   DESKTOP MODALS SCALING & LARGER GAME WINDOW
+   ========================================================= */
+@media (min-width: 768px) {
+  .modal-card {
+    max-width: 500px !important;
+    width: 92% !important;
+    margin: 0 auto !important;
+  }
+  .shop-modal-card,
+  .store-modal-card,
+  .tournament-detail-card {
+    max-width: 580px !important;
+    width: 92% !important;
+  }
+}
+
+@media (min-width: 820px) {
+  .desktop-match-topbar {
+    max-width: 1200px !important;
+  }
+  .match-layout-grid {
+    max-width: 1200px !important;
+    grid-template-columns: minmax(0, 1fr) 360px !important;
+    gap: 24px !important;
+  }
+  #view-match .lichess-top-header,
+  #view-match .lichess-player-card,
+  #view-match #boardContainer,
+  #view-match .lichess-controls-bar {
+    max-width: 680px !important;
+  }
+  #view-match.arena-mode-arcade #boardContainer {
+    max-width: 100% !important;
+    height: min(82vh, 760px) !important;
+    min-height: 600px !important;
+  }
+}
