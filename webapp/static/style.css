@@ -7612,14 +7612,17 @@ body.theme-light .tourn-podium-card {
   gap: 8px;
 }
 
-html,
+html {
+  overflow-x: clip;
+  height: auto;
+}
 body {
   overflow-x: clip;
-  overflow-y: auto;
+  overflow-y: visible;
   height: auto;
   min-height: 100dvh;
   max-width: 100%;
-  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: auto;
 }
 .app,
 .app-shell,
