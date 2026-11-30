@@ -5,9 +5,11 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 import json
 from pathlib import Path
+import shutil
 from typing import Any
+import uuid
 
-from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -18,6 +20,8 @@ from core.telegram_utils import verify_telegram_init_data, verify_user_chat_memb
 from webapp.arena_manager import ArenaManager
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+UPLOAD_DIR = STATIC_DIR / "uploads"
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 arena = ArenaManager(storage)
 
 
@@ -988,6 +992,30 @@ async def delete_admin_task(task_id: int, user_id: str = Query(default=""), admi
     if not storage.delete_subscribe_task(task_id):
         raise HTTPException(status_code=404, detail="Task not found")
     return {"status": "deleted", "task_id": task_id}
+
+
+ALLOWED_MEDIA_EXTS = {".mp4", ".webm", ".mov", ".m4v", ".png", ".jpg", ".jpeg", ".webp", ".gif"}
+MAX_MEDIA_BYTES = 30 * 1024 * 1024
+
+
+@app.post("/api/admin/upload-media")
+async def upload_admin_media(
+    file: UploadFile = File(...),
+    user_id: str = Form(default=""),
+    admin_secret: str = Form(default=""),
+) -> dict[str, Any]:
+    if not _is_admin(user_id, admin_secret):
+        raise HTTPException(status_code=403, detail="Admin permissions required")
+    ext = Path(file.filename or "").suffix.lower()
+    if ext not in ALLOWED_MEDIA_EXTS:
+        raise HTTPException(status_code=400, detail="Unsupported file format. Use MP4, WebM, MOV, or image.")
+    data = await file.read()
+    if len(data) > MAX_MEDIA_BYTES:
+        raise HTTPException(status_code=400, detail="File too large (max 30 MB)")
+    fname = f"{uuid.uuid4().hex[:12]}{ext}"
+    dest = UPLOAD_DIR / fname
+    dest.write_bytes(data)
+    return {"url": f"/static/uploads/{fname}", "filename": fname}
 
 
 # ── Tournaments ──

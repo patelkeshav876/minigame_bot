@@ -10,7 +10,7 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <!-- Lucide Icons Package (Modern Crisp Vector Icons) -->
   <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="stylesheet" href="/static/style.css?v=20261127_9" />
+  <link rel="stylesheet" href="/static/style.css?v=20261130_1" />
   <script>
     if (localStorage.getItem("app_theme") === "light") {
       document.documentElement.classList.add("theme-light");
@@ -507,7 +507,7 @@
       <div class="card arena-tournaments-card">
         <div class="card-head">
           <div>
-            <h3>🏆 All Arena Tournaments</h3>
+            <h3 class="icon-title-row"><i data-lucide="trophy" class="lucide-sm"></i> All Arena Tournaments</h3>
             <p style="font-size:0.74rem;color:var(--muted);margin:2px 0 0;">Compete for huge coin prize pools &amp; seasonal trophies</p>
           </div>
           <span class="tourn-timer-badge">LIVE NOW</span>
@@ -1114,7 +1114,7 @@
           <i data-lucide="arrow-left" class="lucide-sm"></i> Back
         </button>
         <div class="studio-header-titles">
-          <h2 class="studio-page-title">⚙️ Game Studio & Promos</h2>
+          <h2 class="studio-page-title icon-title-row"><i data-lucide="settings" class="lucide-sm"></i> Game Studio &amp; Promos</h2>
           <p class="studio-page-subtitle">Add games, customize logos, and edit sliding hero banners</p>
         </div>
       </div>
@@ -1122,19 +1122,19 @@
       <!-- Studio Navigation Tabs -->
       <div class="studio-tabs-row">
         <button class="studio-tab-btn active" id="tabBtnAddGame" data-tab="tabAddGame">
-          <i data-lucide="plus-circle" class="lucide-xs"></i> ➕ Add & Manage Games
+          <i data-lucide="plus-circle" class="lucide-xs"></i> Add &amp; Manage Games
         </button>
         <button class="studio-tab-btn" id="tabBtnPromoBanners" data-tab="tabPromoBanners">
-          <i data-lucide="sparkles" class="lucide-xs"></i> 🎠 Banners
+          <i data-lucide="sparkles" class="lucide-xs"></i> Banners
         </button>
         <button class="studio-tab-btn" id="tabBtnPricing" data-tab="tabPricing">
-          <i data-lucide="coins" class="lucide-xs"></i> 💎 Pricing
+          <i data-lucide="coins" class="lucide-xs"></i> Pricing
         </button>
         <button class="studio-tab-btn" id="tabBtnAdsTasks" data-tab="tabAdsTasks">
-          <i data-lucide="megaphone" class="lucide-xs"></i> 📢 Ads &amp; Tasks
+          <i data-lucide="megaphone" class="lucide-xs"></i> Ads &amp; Tasks
         </button>
         <button class="studio-tab-btn" id="tabBtnTournaments" data-tab="tabTournaments">
-          <i data-lucide="trophy" class="lucide-xs"></i> 🏆 Tournaments
+          <i data-lucide="trophy" class="lucide-xs"></i> Tournaments
         </button>
       </div>
 
@@ -1143,10 +1143,10 @@
         <div class="card studio-form-card">
           <div class="studio-section-header">
             <div>
-              <h3 class="studio-section-title" id="adminGameFormTitle">➕ Add New Game</h3>
+              <h3 class="studio-section-title icon-title-row" id="adminGameFormTitle"><i data-lucide="plus-circle" class="lucide-sm"></i> Add New Game</h3>
               <p class="studio-section-sub">Publish a custom HTML5 or WebGL game to the arcade catalog</p>
             </div>
-            <button type="button" id="btnCancelEditGame" class="btn small outline hidden">↩️ Cancel Edit</button>
+            <button type="button" id="btnCancelEditGame" class="btn small outline hidden"><i data-lucide="undo-2" class="lucide-xs"></i> Cancel Edit</button>
           </div>
           <form id="formAddGame" class="modal-form">
             <label>Game Title</label>
@@ -1423,14 +1423,14 @@
           <div class="prof-prefs-list">
             <div class="prof-pref-row">
               <div>
-                <div class="ppr-title">📢 Website Advertisements</div>
+                <div class="ppr-title icon-title-row"><i data-lucide="megaphone" class="lucide-xs"></i> Website Advertisements</div>
                 <div class="ppr-sub">Show popup promos, inline ads &amp; 30s rewarded video ads</div>
               </div>
               <button type="button" id="btnToggleAdsMaster" class="pref-toggle-btn active">ON</button>
             </div>
             <div class="prof-pref-row">
               <div>
-                <div class="ppr-title">🔒 Require Channel/Group Subscribe</div>
+                <div class="ppr-title icon-title-row"><i data-lucide="lock" class="lucide-xs"></i> Require Channel/Group Subscribe</div>
                 <div class="ppr-sub">Verify via Telegram getChatMember before continuing bot/app</div>
               </div>
               <button type="button" id="btnToggleForceSubMaster" class="pref-toggle-btn">OFF</button>
@@ -1442,7 +1442,7 @@
         <div class="card studio-form-card">
           <div class="studio-section-header">
             <div>
-              <h3 class="studio-section-title">🎬 Add Promotion Product / Video Ad</h3>
+              <h3 class="studio-section-title icon-title-row"><i data-lucide="video" class="lucide-sm"></i> Add Promotion Product / Video Ad</h3>
               <p class="studio-section-sub">Supports 30s skippable rewarded videos, fullscreen popups, and inline promos</p>
             </div>
           </div>
@@ -1455,9 +1455,9 @@
               <div>
                 <label>Ad Type</label>
                 <select id="adTypeSelect" class="studio-select">
-                  <option value="video_reward">🎬 Rewarded Video (30s Skip)</option>
-                  <option value="fullscreen_popup">🖼️ Fullscreen Product Popup</option>
-                  <option value="banner_inline">📢 Inline Promo Card</option>
+                  <option value="video_reward">Rewarded Video (30s Skip)</option>
+                  <option value="fullscreen_popup">Fullscreen Product Popup</option>
+                  <option value="banner_inline">Inline Promo Card</option>
                 </select>
               </div>
             </div>
@@ -1468,7 +1468,12 @@
             <div class="form-row-2">
               <div>
                 <label>Media URL (MP4 Video or Image)</label>
-                <input id="adMediaUrlInput" type="text" placeholder="https://.../promo.mp4 or /static/..." />
+                <input id="adMediaUrlInput" type="text" placeholder="https://.../promo.mp4 or upload below" />
+                <label class="btn-file-upload" style="margin-top:6px;">
+                  <i data-lucide="upload" class="lucide-sm"></i> Upload Promotion Video / Image
+                  <input id="adVideoFileInput" type="file" accept="video/mp4,video/webm,video/quicktime,image/*" class="hidden-file-input" />
+                </label>
+                <span id="adUploadStatus" class="studio-section-sub" style="display:block;margin-top:4px;"></span>
               </div>
               <div>
                 <label>Target Link (Product / Sponsor URL)</label>
@@ -1489,7 +1494,7 @@
 
             <div class="form-row-2">
               <div>
-                <label>Reward (Coins 🪙)</label>
+                <label>Reward (Coins)</label>
                 <input id="adRewardCoinsInput" type="number" min="0" value="100" />
               </div>
               <div>
@@ -1498,12 +1503,12 @@
               </div>
             </div>
 
-            <button type="submit" class="btn primary full" style="margin-top:8px;">🚀 Publish Advertisement</button>
+            <button type="submit" class="btn primary full" style="margin-top:8px;"><i data-lucide="rocket" class="lucide-xs"></i> Publish Advertisement</button>
           </form>
         </div>
 
         <div class="card studio-list-card">
-          <h3 class="studio-section-title">📺 Active &amp; Paused Ads</h3>
+          <h3 class="studio-section-title icon-title-row"><i data-lucide="tv" class="lucide-sm"></i> Active &amp; Paused Ads</h3>
           <p class="studio-section-sub">Pause, resume, or remove active website advertisements</p>
           <div id="adminAdsList" class="admin-banners-list">Loading ads...</div>
         </div>
@@ -1512,8 +1517,8 @@
         <div class="card studio-form-card">
           <div class="studio-section-header">
             <div>
-              <h3 class="studio-section-title">📢 Mandatory Channel &amp; Group Subscribe</h3>
-              <p class="studio-section-sub">💡 Add your bot as an Admin in the Channel/Group so Telegram verifies real membership!</p>
+              <h3 class="studio-section-title icon-title-row"><i data-lucide="megaphone" class="lucide-sm"></i> Mandatory Channel &amp; Group Subscribe</h3>
+              <p class="studio-section-sub">Add your bot as an Admin in the Channel/Group so Telegram verifies real membership.</p>
             </div>
           </div>
           <form id="formAddSubscribeTask" class="modal-form">
@@ -1525,8 +1530,8 @@
               <div>
                 <label>Type</label>
                 <select id="taskKindSelect" class="studio-select">
-                  <option value="channel">📢 Channel</option>
-                  <option value="group">👥 Group</option>
+                  <option value="channel">Channel</option>
+                  <option value="group">Group</option>
                 </select>
               </div>
             </div>
@@ -1550,17 +1555,17 @@
               <div>
                 <label>Required to Continue?</label>
                 <select id="taskRequiredSelect" class="studio-select">
-                  <option value="1">🔒 Yes (Mandatory Gate)</option>
-                  <option value="0">🎁 Optional Bonus Task</option>
+                  <option value="1">Yes (Mandatory Gate)</option>
+                  <option value="0">Optional Bonus Task</option>
                 </select>
               </div>
             </div>
 
-            <button type="submit" class="btn primary full" style="margin-top:8px;">➕ Add Subscribe Task</button>
+            <button type="submit" class="btn primary full" style="margin-top:8px;"><i data-lucide="plus" class="lucide-xs"></i> Add Subscribe Task</button>
           </form>
 
           <div style="margin-top:14px;">
-            <div class="studio-section-title" style="font-size:0.88rem;margin-bottom:8px;">📋 Configured Channels &amp; Groups</div>
+            <div class="studio-section-title icon-title-row" style="font-size:0.88rem;margin-bottom:8px;"><i data-lucide="list" class="lucide-xs"></i> Configured Channels &amp; Groups</div>
             <div id="adminTasksList" class="admin-banners-list">Loading tasks...</div>
           </div>
         </div>
@@ -1571,7 +1576,7 @@
         <div class="card studio-form-card">
           <div class="studio-section-header">
             <div>
-              <h3 class="studio-section-title">🏆 Create Tournament</h3>
+              <h3 class="studio-section-title icon-title-row"><i data-lucide="trophy" class="lucide-sm"></i> Create Tournament</h3>
               <p class="studio-section-sub">Launch a coin tournament with Entry Fee, Top 3 Rewards &amp; Live Ranks</p>
             </div>
           </div>
@@ -1584,16 +1589,16 @@
               <div>
                 <label>Game</label>
                 <select id="tournGameSelect" class="studio-select" required>
-                  <option value="aviator">🚀 Aviator Rocket</option>
-                  <option value="chess">♟️ Chess Master</option>
-                  <option value="knife">🗡️ Knife Master</option>
-                  <option value="virus">🦠 Virus Breaker</option>
-                  <option value="ludo">🎲 Ludo King</option>
-                  <option value="flappy">🐤 Flappy Bird</option>
-                  <option value="2048">🔢 2048 Classic</option>
-                  <option value="snake">🐍 Neon Snake</option>
-                  <option value="uno">🃏 UNO Classic</option>
-                  <option value="plinko">🎯 Plinko Fortune</option>
+                  <option value="aviator">Aviator Rocket</option>
+                  <option value="chess">Chess Master</option>
+                  <option value="knife">Knife Master</option>
+                  <option value="virus">Virus Breaker</option>
+                  <option value="ludo">Ludo King</option>
+                  <option value="flappy">Flappy Bird</option>
+                  <option value="2048">2048 Classic</option>
+                  <option value="snake">Neon Snake</option>
+                  <option value="uno">UNO Classic</option>
+                  <option value="plinko">Plinko Fortune</option>
                 </select>
               </div>
               <div>
@@ -1604,7 +1609,7 @@
 
             <div class="form-row-2">
               <div>
-                <label>Entry Fee (🪙 Coins, 0 = Free)</label>
+                <label>Entry Fee (Coins, 0 = Free)</label>
                 <input id="tournEntryFeeInput" type="number" min="0" value="0" />
               </div>
               <div>
@@ -1613,17 +1618,17 @@
               </div>
             </div>
 
-            <div class="form-row-3" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
+            <div class="form-row-3">
               <div>
-                <label>🥇 1st Reward</label>
+                <label>1st Reward</label>
                 <input id="tournR1Input" type="number" min="0" value="2000" />
               </div>
               <div>
-                <label>🥈 2nd Reward</label>
+                <label>2nd Reward</label>
                 <input id="tournR2Input" type="number" min="0" value="1000" />
               </div>
               <div>
-                <label>🥉 3rd Reward</label>
+                <label>3rd Reward</label>
                 <input id="tournR3Input" type="number" min="0" value="500" />
               </div>
             </div>
@@ -1634,11 +1639,11 @@
             <label>Admin Secret</label>
             <input id="tournAdminSecret" type="password" placeholder="Enter admin password" />
 
-            <button type="submit" class="btn primary full" style="margin-top:8px;">🏆 Publish Tournament</button>
+            <button type="submit" class="btn primary full" style="margin-top:8px;"><i data-lucide="trophy" class="lucide-xs"></i> Publish Tournament</button>
           </form>
 
           <div style="margin-top:16px;">
-            <div class="studio-section-title" style="font-size:0.88rem;margin-bottom:8px;">📋 Active Tournaments</div>
+            <div class="studio-section-title icon-title-row" style="font-size:0.88rem;margin-bottom:8px;"><i data-lucide="list" class="lucide-xs"></i> Active Tournaments</div>
             <div id="adminTournamentsList" class="admin-banners-list">Loading tournaments...</div>
           </div>
         </div>
@@ -1650,7 +1655,7 @@
       <div class="modal-card tournament-detail-card">
         <div class="tourn-detail-head">
           <div class="tourn-detail-title-row">
-            <span id="tdIcon" class="tourn-detail-icon">🏆</span>
+            <span id="tdIcon" class="tourn-detail-icon"><i data-lucide="trophy" class="lucide-md"></i></span>
             <div>
               <div class="tourn-detail-badge-row">
                 <span id="tdBadge" class="tourn-timer-badge">LIVE</span>
@@ -1659,7 +1664,7 @@
               <h3 id="tdTitle" style="margin:4px 0 0;font-size:1.05rem;">Tournament</h3>
             </div>
           </div>
-          <button type="button" id="btnCloseTournamentModal" class="btn small outline">✕</button>
+          <button type="button" id="btnCloseTournamentModal" class="btn small outline" aria-label="Close"><i data-lucide="x" class="lucide-xs"></i></button>
         </div>
 
         <p id="tdDesc" class="td-desc">Compete for top ranks and coin prizes!</p>
@@ -1671,7 +1676,7 @@
           </div>
           <div class="td-meta-box">
             <span class="td-meta-lbl">PRIZE POOL</span>
-            <strong id="tdPrizePool">0 🪙</strong>
+            <strong id="tdPrizePool">0 Coins</strong>
           </div>
           <div class="td-meta-box">
             <span class="td-meta-lbl">CONTESTANTS</span>
@@ -1679,29 +1684,29 @@
           </div>
         </div>
 
-        <div class="td-section-label">🏅 TOP 3 REWARDS</div>
+        <div class="td-section-label icon-title-row"><i data-lucide="award" class="lucide-xs"></i> TOP 3 REWARDS</div>
         <div class="tourn-podium-grid">
           <div class="tourn-podium-card gold">
-            <div class="tp-rank">🥇 1st</div>
-            <div id="tdR1" class="tp-prize">0 🪙</div>
+            <div class="tp-rank"><i data-lucide="crown" class="lucide-xs"></i> 1st</div>
+            <div id="tdR1" class="tp-prize">0 Coins</div>
           </div>
           <div class="tourn-podium-card silver">
-            <div class="tp-rank">🥈 2nd</div>
-            <div id="tdR2" class="tp-prize">0 🪙</div>
+            <div class="tp-rank"><i data-lucide="medal" class="lucide-xs"></i> 2nd</div>
+            <div id="tdR2" class="tp-prize">0 Coins</div>
           </div>
           <div class="tourn-podium-card bronze">
-            <div class="tp-rank">🥉 3rd</div>
-            <div id="tdR3" class="tp-prize">0 🪙</div>
+            <div class="tp-rank"><i data-lucide="award" class="lucide-xs"></i> 3rd</div>
+            <div id="tdR3" class="tp-prize">0 Coins</div>
           </div>
         </div>
 
-        <div class="td-section-label">📊 CONTESTANT RANKS</div>
+        <div class="td-section-label icon-title-row"><i data-lucide="bar-chart-3" class="lucide-xs"></i> CONTESTANT RANKS</div>
         <div id="tournContestantsList" class="tourn-contestants-list">
           <div class="td-empty">No contestants yet — be the first to join!</div>
         </div>
 
         <button type="button" id="btnJoinOrPlayTournament" class="btn primary full" style="margin-top:12px;">
-          🚀 JOIN TOURNAMENT
+          <i data-lucide="rocket" class="lucide-xs"></i> JOIN TOURNAMENT
         </button>
       </div>
     </div>
@@ -2018,6 +2023,6 @@
     <div id="reactionToastPill" class="reaction-toast-pill hidden"></div>
   </div>
 
-  <script src="/static/app.js?v=20261127_9"></script>
+  <script src="/static/app.js?v=20261130_1"></script>
 </body>
 </html>

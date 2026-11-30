@@ -6288,6 +6288,22 @@
     launchWebGame(t.game_title || t.title, "/static/games/aviator/index.html", t.icon || "🏆");
   }
 
+  function getTournamentLucideIcon(gameKey) {
+    const map = {
+      aviator: "rocket",
+      chess: "crown",
+      knife: "swords",
+      virus: "bug",
+      ludo: "dices",
+      flappy: "bird",
+      "2048": "grid-2x2",
+      snake: "zap",
+      uno: "layers",
+      plinko: "target",
+    };
+    return map[(gameKey || "").toLowerCase()] || "trophy";
+  }
+
   async function loadPublicTournaments() {
     const listEl = document.getElementById("arenaTournamentsList");
     try {
@@ -6303,14 +6319,15 @@
       listEl.innerHTML = tournaments
         .map((t) => {
           const pool = (t.reward_1st || 0) + (t.reward_2nd || 0) + (t.reward_3rd || 0);
-          const feeLabel = t.entry_fee > 0 ? `${t.entry_fee} 🪙 Entry` : "Free Entry";
+          const feeLabel = t.entry_fee > 0 ? `${t.entry_fee} Coins Entry` : "Free Entry";
+          const iconName = getTournamentLucideIcon(t.game_key);
           return `
             <div class="arena-tourn-row">
               <div class="atr-left">
-                <div class="atr-icon">${t.icon || "🏆"}</div>
+                <div class="atr-icon"><i data-lucide="${iconName}" class="lucide-sm"></i></div>
                 <div>
-                  <div class="atr-title">${t.title}</div>
-                  <div class="atr-meta">Prize Pool: ${pool.toLocaleString()} 🪙 • ${feeLabel} • ${t.entries_count || 0} Joined</div>
+                  <div class="atr-title">${escapeHtml(t.title)}</div>
+                  <div class="atr-meta">Prize Pool: ${pool.toLocaleString()} Coins • ${feeLabel} • ${t.entries_count || 0} Joined</div>
                 </div>
               </div>
               <button type="button" class="btn small primary btn-open-tourn" data-tid="${t.id}">JOIN</button>
@@ -6325,6 +6342,7 @@
           openTournamentModal(btn.dataset.tid);
         });
       });
+      if (window.lucide) window.lucide.createIcons();
     } catch {
       if (listEl) listEl.innerHTML = `<div style="text-align:center;padding:12px;color:#f87171;font-size:0.8rem;">Could not load tournaments.</div>`;
     }
@@ -6333,20 +6351,21 @@
   function renderTournamentModal(t) {
     window.__activeTournament = t;
     const pool = (t.reward_1st || 0) + (t.reward_2nd || 0) + (t.reward_3rd || 0);
-    const feeText = t.entry_fee > 0 ? `${t.entry_fee.toLocaleString()} 🪙` : "FREE";
+    const feeText = t.entry_fee > 0 ? `${t.entry_fee.toLocaleString()} Coins` : "FREE";
+    const iconName = getTournamentLucideIcon(t.game_key);
 
-    document.getElementById("tdIcon").textContent = t.icon || "🏆";
+    document.getElementById("tdIcon").innerHTML = `<i data-lucide="${iconName}" class="lucide-md"></i>`;
     document.getElementById("tdBadge").textContent = t.badge || "LIVE";
     document.getElementById("tdGameName").textContent = t.game_title || t.game_key;
     document.getElementById("tdTitle").textContent = t.title;
     document.getElementById("tdDesc").textContent = t.description || "Compete for top ranks and coin prizes!";
     document.getElementById("tdEntryFee").textContent = feeText;
-    document.getElementById("tdPrizePool").textContent = `${pool.toLocaleString()} 🪙`;
+    document.getElementById("tdPrizePool").textContent = `${pool.toLocaleString()} Coins`;
     document.getElementById("tdPlayersCount").textContent = String(t.entries_count || 0);
 
-    document.getElementById("tdR1").textContent = `${(t.reward_1st || 0).toLocaleString()} 🪙`;
-    document.getElementById("tdR2").textContent = `${(t.reward_2nd || 0).toLocaleString()} 🪙`;
-    document.getElementById("tdR3").textContent = `${(t.reward_3rd || 0).toLocaleString()} 🪙`;
+    document.getElementById("tdR1").textContent = `${(t.reward_1st || 0).toLocaleString()} Coins`;
+    document.getElementById("tdR2").textContent = `${(t.reward_2nd || 0).toLocaleString()} Coins`;
+    document.getElementById("tdR3").textContent = `${(t.reward_3rd || 0).toLocaleString()} Coins`;
 
     const entries = t.entries || [];
     const listEl = document.getElementById("tournContestantsList");
@@ -6358,12 +6377,19 @@
       listEl.innerHTML = entries
         .map((e) => {
           const isMe = String(e.user_id) === String(state.userId);
-          const medal = e.rank === 1 ? "🥇" : e.rank === 2 ? "🥈" : e.rank === 3 ? "🥉" : `#${e.rank}`;
+          const rankHtml =
+            e.rank === 1
+              ? `<i data-lucide="crown" class="lucide-xs"></i> #1`
+              : e.rank === 2
+              ? `<i data-lucide="medal" class="lucide-xs"></i> #2`
+              : e.rank === 3
+              ? `<i data-lucide="award" class="lucide-xs"></i> #3`
+              : `#${e.rank}`;
           return `
             <div class="tourn-contestant-row ${isMe ? "me" : ""}">
               <div class="tcr-left">
-                <span class="tcr-rank">${medal}</span>
-                <span class="tcr-name">${e.display_name}${isMe ? " (You)" : ""}</span>
+                <span class="tcr-rank icon-title-row">${rankHtml}</span>
+                <span class="tcr-name">${escapeHtml(e.display_name)}${isMe ? " (You)" : ""}</span>
               </div>
               <span class="tcr-score">${(e.best_score || 0).toLocaleString()} pts</span>
             </div>
@@ -6374,10 +6400,14 @@
 
     const actionBtn = document.getElementById("btnJoinOrPlayTournament");
     if (myEntry) {
-      actionBtn.textContent = "🎮 PLAY TOURNAMENT NOW";
+      actionBtn.innerHTML = `<i data-lucide="gamepad-2" class="lucide-xs"></i> PLAY TOURNAMENT NOW`;
     } else {
-      actionBtn.textContent = t.entry_fee > 0 ? `🚀 JOIN (${t.entry_fee} 🪙)` : "🚀 JOIN FOR FREE";
+      actionBtn.innerHTML =
+        t.entry_fee > 0
+          ? `<i data-lucide="rocket" class="lucide-xs"></i> JOIN (${t.entry_fee} Coins)`
+          : `<i data-lucide="rocket" class="lucide-xs"></i> JOIN FOR FREE`;
     }
+    if (window.lucide) window.lucide.createIcons();
   }
 
   async function openTournamentModal(tournamentId) {
@@ -6461,17 +6491,19 @@
       listEl.innerHTML = tournaments
         .map((t) => {
           const pool = (t.reward_1st || 0) + (t.reward_2nd || 0) + (t.reward_3rd || 0);
+          const iconName = getTournamentLucideIcon(t.game_key);
           return `
             <div class="admin-banner-row">
               <div>
-                <div class="admin-banner-title">${t.icon || "🏆"} ${t.title}</div>
-                <div class="admin-banner-meta">${t.game_title || t.game_key} • Entry: ${t.entry_fee} 🪙 • Pool: ${pool} 🪙 • ${t.entries_count || 0} Players</div>
+                <div class="admin-banner-title icon-title-row"><i data-lucide="${iconName}" class="lucide-xs"></i> ${escapeHtml(t.title)}</div>
+                <div class="admin-banner-meta">${escapeHtml(t.game_title || t.game_key)} • Entry: ${t.entry_fee} Coins • Pool: ${pool} Coins • ${t.entries_count || 0} Players</div>
               </div>
-              <button type="button" class="btn small danger btn-del-tourn" data-id="${t.id}">🗑️</button>
+              <button type="button" class="btn small danger btn-del-tourn" data-id="${t.id}" aria-label="Delete"><i data-lucide="trash-2" class="lucide-xs"></i></button>
             </div>
           `;
         })
         .join("");
+      if (window.lucide) window.lucide.createIcons();
       listEl.querySelectorAll(".btn-del-tourn").forEach((btn) => {
         btn.addEventListener("click", async () => {
           if (!confirm("Delete this tournament?")) return;
@@ -6499,8 +6531,8 @@
     const sel = document.getElementById("tournGameSelect");
     const gameKey = sel.value;
     const optText = sel.options[sel.selectedIndex]?.text || gameKey;
-    const icon = optText.split(" ")[0] || "🏆";
-    const gameTitle = optText.replace(icon, "").trim();
+    const icon = getTournamentLucideIcon(gameKey);
+    const gameTitle = optText.trim();
 
     const payload = {
       user_id: state.userId,
@@ -6532,6 +6564,38 @@
     loadAdminTournaments();
     loadPublicTournaments();
     alert("🏆 Tournament published!");
+  });
+
+  document.getElementById("adVideoFileInput")?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const statusEl = document.getElementById("adUploadStatus");
+    const urlInput = document.getElementById("adMediaUrlInput");
+    const secret = getAdminSecret();
+    if (!secret) {
+      if (statusEl) statusEl.textContent = "Please enter Admin Secret first.";
+      e.target.value = "";
+      return;
+    }
+    if (statusEl) statusEl.textContent = "Uploading media...";
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("user_id", state.userId || "");
+    fd.append("admin_secret", secret);
+    try {
+      const res = await fetch("/api/admin/upload-media", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        if (statusEl) statusEl.textContent = data.detail || "Upload failed.";
+        return;
+      }
+      if (urlInput) urlInput.value = data.url;
+      if (statusEl) statusEl.textContent = `Uploaded: ${file.name}`;
+    } catch {
+      if (statusEl) statusEl.textContent = "Network error during upload.";
+    } finally {
+      e.target.value = "";
+    }
   });
 
   initAceternity3DCards();

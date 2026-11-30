@@ -7591,3 +7591,113 @@ body.theme-light .td-game-pill {
 body.theme-light .tourn-podium-card {
   color: #0f172a !important;
 }
+
+/* =========================================================
+   LUCIDE ICON ALIGNMENT & MOBILE VIEWPORT SCALING FIXES
+   ========================================================= */
+.icon-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tp-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.form-row-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+.app-shell,
+.view,
+.card,
+.modal-card {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.card > *,
+.form-row-2 > *,
+.form-row-3 > *,
+.arena-tourn-row > *,
+.admin-banner-row > * {
+  min-width: 0;
+}
+.studio-tabs-row {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  gap: 6px;
+  max-width: 100%;
+}
+.studio-tabs-row::-webkit-scrollbar {
+  display: none;
+}
+.studio-tab-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .app-shell {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+  .card {
+    padding: 12px !important;
+  }
+  .form-row-2,
+  .form-row-3 {
+    grid-template-columns: 1fr !important;
+  }
+  .aper-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .td-meta-strip,
+  .tourn-podium-grid {
+    gap: 6px;
+  }
+  .td-meta-box,
+  .tourn-podium-card {
+    padding: 8px 4px;
+  }
+  .td-meta-box strong,
+  .tp-prize {
+    font-size: 0.78rem;
+  }
+  .arena-tourn-row {
+    gap: 8px;
+    padding: 10px;
+  }
+  .atr-title {
+    font-size: 0.82rem;
+    word-break: break-word;
+  }
+  .atr-meta {
+    font-size: 0.68rem;
+    word-break: break-word;
+  }
+  .modal-card,
+  .tournament-detail-card {
+    width: calc(100vw - 20px) !important;
+    max-width: calc(100vw - 20px) !important;
+    padding: 14px !important;
+  }
+  .hub-shortcuts-grid {
+    gap: 6px !important;
+  }
+  .hub-shortcut-btn {
+    padding: 10px 4px !important;
+    font-size: 0.68rem !important;
+  }
+}
