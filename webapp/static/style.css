@@ -7773,8 +7773,9 @@ body.theme-light .chess-sq.dark {
   max-width: 520px;
   margin: 8px auto;
   border-radius: 16px;
-  overflow: hidden;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
 }
 #view-match .status-banner {
   width: 100%;
@@ -8391,19 +8392,65 @@ button:hover .anim-spin-hover, .card-head:hover .anim-spin-hover { transform: ro
 }
 
 @media (min-width: 820px) {
+  #view-match,
+  #view-match:not(.arena-mode-arcade) {
+    justify-content: flex-start !important;
+    gap: 16px !important;
+    padding: 18px 28px 32px !important;
+  }
   .desktop-match-topbar {
-    max-width: 1200px !important;
+    max-width: 1120px !important;
+    margin: 0 auto !important;
+    flex: 0 0 auto;
   }
   .match-layout-grid {
-    max-width: 1200px !important;
-    grid-template-columns: minmax(0, 1fr) 360px !important;
-    gap: 24px !important;
+    max-width: 1120px !important;
+    width: 100% !important;
+    grid-template-columns: minmax(0, min(68vh, 620px)) 360px !important;
+    justify-content: center !important;
+    gap: 28px !important;
+    margin: 0 auto !important;
   }
-  #view-match .lichess-top-header,
+  .match-board-col {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  #view-match:not(.arena-mode-arcade) .player-card,
+  #view-match:not(.arena-mode-arcade) #boardContainer,
+  #view-match:not(.arena-mode-arcade) .match-controls,
   #view-match .lichess-player-card,
-  #view-match #boardContainer,
   #view-match .lichess-controls-bar {
-    max-width: 680px !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    flex: 0 0 auto !important;
+  }
+  #view-match:not(.arena-mode-arcade) #boardContainer {
+    flex: 0 0 auto !important;
+    min-height: 0 !important;
+    display: flex;
+    justify-content: center;
+  }
+  #view-match:not(.arena-mode-arcade) .chess-board,
+  #view-match:not(.arena-mode-arcade) .othello-board {
+    width: min(68vh, 620px) !important;
+    height: min(68vh, 620px) !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    border-radius: 12px !important;
+    border-width: 4px !important;
+    box-shadow: 0 14px 36px rgba(28, 27, 24, 0.14) !important;
+  }
+  #view-match:not(.arena-mode-arcade) .connect-board,
+  #view-match:not(.arena-mode-arcade) .ttt-board {
+    width: 100% !important;
+    max-width: 580px !important;
+  }
+  .chess-sq svg {
+    width: 80% !important;
+    height: 80% !important;
   }
   #view-match.arena-mode-arcade #boardContainer {
     max-width: 100% !important;
