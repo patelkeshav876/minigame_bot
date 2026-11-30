@@ -8345,3 +8345,31 @@ body.theme-light #view-match .btn-tool-chat {
     gap: 10px !important;
   }
 }
+
+/* =========================================================
+   ANIMATED VECTOR ICONS (PROFILE & UI)
+   ========================================================= */
+@keyframes animIconFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes animIconPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.14); opacity: 0.85; }
+}
+@keyframes animIconBounce {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-4px); }
+  60% { transform: translateY(-1px); }
+}
+@keyframes animIconWiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-8deg); }
+  75% { transform: rotate(8deg); }
+}
+.anim-float { animation: animIconFloat 2.8s ease-in-out infinite; }
+.anim-pulse { animation: animIconPulse 2.2s ease-in-out infinite; }
+.anim-bounce { animation: animIconBounce 2.4s ease-in-out infinite; }
+.anim-wiggle { animation: animIconWiggle 2.8s ease-in-out infinite; }
+.anim-spin-hover { transition: transform 0.35s ease; }
+button:hover .anim-spin-hover, .card-head:hover .anim-spin-hover { transform: rotate(180deg); }

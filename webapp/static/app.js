@@ -450,38 +450,39 @@
     const ratingsEl = document.getElementById("profileRatingsGrid");
     const games = ["chess", "othello", "connect4", "tictactoe", "dots_and_boxes", "rps"];
     const gameIcons = {
-      chess: "♟️",
-      othello: "⚫",
-      connect4: "🔴",
-      tictactoe: "❌",
-      dots_and_boxes: "📦",
-      rps: "✂️"
+      chess: "crown",
+      othello: "circle-dot",
+      connect4: "disc",
+      tictactoe: "x",
+      dots_and_boxes: "box",
+      rps: "scissors"
     };
     const gr = data.profile.game_ratings || {};
     ratingsEl.innerHTML = games
       .map((g) => {
-        const item = gr[g] || { elo: 1200, wins: 0, losses: 0, draws: 0, tier: { icon: "🥉", name: "Bronze" } };
-        const icon = gameIcons[g] || "🎮";
+        const item = gr[g] || { elo: 1200, wins: 0, losses: 0, draws: 0, tier: { icon: "", name: "Bronze" } };
+        const iconName = gameIcons[g] || "gamepad-2";
         const gName = g.replaceAll("_", " ").toUpperCase();
         const played = (item.wins || 0) + (item.losses || 0) + (item.draws || 0);
         if (g === "chess") {
           return `
             <div class="rating-box">
-              <div class="rb-icon">${icon}</div>
+              <div class="rb-icon"><i data-lucide="${iconName}" class="lucide-md anim-float"></i></div>
               <div class="rb-title">${gName}</div>
-              <div class="rb-elo">${item.tier?.icon || "🥉"} ${Math.round(item.elo)} ELO</div>
+              <div class="rb-elo">${Math.round(item.elo)} ELO</div>
               <div class="rb-record">${played} Played • ${item.wins}W / ${item.losses}L</div>
             </div>`;
         }
         return `
           <div class="rating-box">
-            <div class="rb-icon">${icon}</div>
+            <div class="rb-icon"><i data-lucide="${iconName}" class="lucide-md anim-float"></i></div>
             <div class="rb-title">${gName}</div>
-            <div class="rb-elo" style="color:#38bdf8;">${played} Played</div>
+            <div class="rb-elo" style="color:#0284c7;">${played} Played</div>
             <div class="rb-record">${item.wins}W • ${item.losses}L${item.draws ? ` • ${item.draws}D` : ""}</div>
           </div>`;
       })
       .join("");
+    if (window.lucide) window.lucide.createIcons();
 
     const histEl = document.getElementById("matchHistoryList");
     const ranksHistEl = document.getElementById("ranksHistoryList");
@@ -514,6 +515,7 @@
           </div>`;
       })
       .join("");
+    if (window.lucide) window.lucide.createIcons();
     if (histEl) histEl.innerHTML = historyHtml;
     if (ranksHistEl) ranksHistEl.innerHTML = historyHtml;
   }
