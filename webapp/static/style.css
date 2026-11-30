@@ -8257,3 +8257,71 @@ body.theme-light #view-match .btn-tool-chat {
     padding: 6px 12px;
   }
 }
+
+/* Fix Arcade Mode (Knife Hit, Fruit Slice, etc.) Iframe Height in Game Room */
+#view-match.arena-mode-arcade #boardContainer {
+  max-width: 100% !important;
+  width: 100% !important;
+  height: min(76vh, 680px) !important;
+  min-height: 520px !important;
+  margin: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+#view-match.arena-mode-arcade .arcade-arena-wrapper {
+  flex: 1 1 auto !important;
+  height: 100% !important;
+  min-height: 520px !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+#view-match.arena-mode-arcade .arcade-arena-iframe {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 460px !important;
+  border: 0 !important;
+}
+@media (max-width: 819px) {
+  #view-match.arena-mode-arcade #boardContainer {
+    height: calc(100dvh - 80px) !important;
+    min-height: 480px !important;
+  }
+}
+
+/* Fix Mobile Topbar Hero Nav & Coin Pills Scaling */
+@media (max-width: 480px) {
+  .topbar {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+    max-width: 100% !important;
+    overflow: hidden;
+  }
+  .topbar-left,
+  .user-profile-badge {
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    overflow: hidden !important;
+  }
+  .user-display-name,
+  .user-handle {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .topbar-right {
+    flex: 0 0 auto !important;
+    gap: 4px !important;
+  }
+  .currency-pill {
+    padding: 4px 7px !important;
+    font-size: 0.72rem !important;
+    gap: 3px !important;
+  }
+  .theme-switch-pill {
+    transform: scale(0.84);
+    transform-origin: right center;
+  }
+}
