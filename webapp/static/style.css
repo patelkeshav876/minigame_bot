@@ -7614,9 +7614,14 @@ body.theme-light .tourn-podium-card {
 
 html,
 body {
-  overflow-x: hidden;
-  max-width: 100vw;
+  overflow-x: clip;
+  overflow-y: auto;
+  height: auto;
+  min-height: 100dvh;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
 }
+.app,
 .app-shell,
 .view,
 .card,
@@ -7700,4 +7705,174 @@ body {
     padding: 10px 4px !important;
     font-size: 0.68rem !important;
   }
+}
+
+/* =========================================================
+   GHOST PLAYS — WARM EDITORIAL CREAM / SAGE / TERRACOTTA THEME
+   & REDESIGNED GAMING WINDOW (FIGMA)
+   ========================================================= */
+body.theme-light {
+  --bg: #f7f4ef;
+  --bg-gradient: linear-gradient(180deg, #faf8f4 0%, #f4efe6 100%);
+  --card: #ffffff;
+  --card-subtle: #f2efe9;
+  --text: #1c1b18;
+  --muted: #6e6a61;
+  --accent: #d95338;
+  --accent-2: #7d947e;
+  --accent-text: #ffffff;
+  --border: rgba(28, 27, 24, 0.1);
+  background: #f7f4ef !important;
+  color: #1c1b18 !important;
+}
+body.theme-light .topbar {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border: 1px solid rgba(28, 27, 24, 0.09) !important;
+  box-shadow: 0 6px 20px rgba(28, 27, 24, 0.05) !important;
+}
+body.theme-light .card,
+body.theme-light .custom-game-card,
+body.theme-light .arena-mode-card,
+body.theme-light .arena-tourn-row,
+body.theme-light .admin-banner-card {
+  background: #ffffff !important;
+  border-color: rgba(28, 27, 24, 0.1) !important;
+  box-shadow: 0 4px 16px rgba(28, 27, 24, 0.05) !important;
+}
+body.theme-light .btn.primary,
+body.theme-light .cat-filter-btn.active {
+  background: #d95338 !important;
+  border-color: #d95338 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(217, 83, 56, 0.25) !important;
+}
+body.theme-light .bottom-nav {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border-top: 1px solid rgba(28, 27, 24, 0.1) !important;
+}
+body.theme-light .nav-item.active {
+  color: #d95338 !important;
+}
+
+/* Sage & Cream Chess Board */
+body.theme-light .chess-sq.light {
+  background: #eeece2 !important;
+  color: #7d947e !important;
+}
+body.theme-light .chess-sq.dark {
+  background: #7d947e !important;
+  color: #eeece2 !important;
+}
+
+/* Gaming Window (#view-match) Redesign */
+#view-match .lichess-top-header {
+  width: 100%;
+  max-width: 720px;
+  border-radius: 16px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+}
+#view-match .lichess-player-card {
+  width: 100%;
+  max-width: 720px;
+  border-radius: 14px;
+  padding: 10px 14px;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+#view-match #boardContainer {
+  width: 100%;
+  max-width: 520px;
+  margin: 8px auto;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+}
+#view-match .status-banner {
+  width: 100%;
+  max-width: 520px;
+  border-radius: 12px;
+  padding: 7px 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: center;
+  margin: 4px auto;
+}
+#view-match .lichess-controls-bar {
+  width: 100%;
+  max-width: 520px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px;
+  border-radius: 16px;
+}
+#view-match .btn-lichess-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px 4px;
+  border-radius: 12px;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+body.theme-light #view-match {
+  background: #f7f4ef !important;
+  color: #1c1b18 !important;
+}
+body.theme-light #view-match .lichess-top-header,
+body.theme-light #view-match .lichess-player-card,
+body.theme-light #view-match .lichess-controls-bar {
+  background: #ffffff !important;
+  border: 1px solid rgba(28, 27, 24, 0.1) !important;
+  color: #1c1b18 !important;
+  box-shadow: 0 4px 14px rgba(28, 27, 24, 0.05) !important;
+}
+body.theme-light #view-match .lichess-player-card.active-turn {
+  background: #e4efe4 !important;
+  border-color: rgba(125, 148, 126, 0.45) !important;
+}
+body.theme-light #view-match .lichess-name {
+  color: #1c1b18 !important;
+}
+body.theme-light #view-match .lichess-elo,
+body.theme-light #view-match .chess-move-ticker,
+body.theme-light #view-match .room-pill {
+  color: #6e6a61 !important;
+}
+body.theme-light #view-match .lichess-clock {
+  background: #f2efe9 !important;
+  color: #1c1b18 !important;
+  border-radius: 10px;
+  padding: 6px 12px;
+  font-weight: 900;
+}
+body.theme-light #view-match .lichess-player-card.active-turn .lichess-clock {
+  background: #d95338 !important;
+  color: #ffffff !important;
+}
+body.theme-light #view-match .status-banner {
+  background: #e4efe4 !important;
+  color: #2f4f32 !important;
+  border: 1px solid rgba(125, 148, 126, 0.35) !important;
+}
+body.theme-light #view-match .btn-match-invite {
+  background: #fdeae5 !important;
+  color: #d95338 !important;
+  border: 1px solid rgba(217, 83, 56, 0.25) !important;
+  border-radius: 999px !important;
+}
+body.theme-light #view-match .btn-match-exit,
+body.theme-light #view-match .btn-lichess-tool {
+  background: #f7f4ef !important;
+  color: #1c1b18 !important;
+  border: 1px solid rgba(28, 27, 24, 0.08) !important;
+}
+body.theme-light #view-match .btn-tool-chat {
+  background: #fdeae5 !important;
+  color: #d95338 !important;
+  border-color: rgba(217, 83, 56, 0.25) !important;
 }
