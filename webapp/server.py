@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 import json
+import mimetypes
 from pathlib import Path
 import shutil
 from typing import Any
 import uuid
 
-from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -51,6 +52,100 @@ async def add_no_cache_headers(request, call_next):
         response.headers["Pragma"] = "no-cache"
         response.headers["Expires"] = "0"
     return response
+
+
+_MEDIA_MIME_MAP: dict[str, str] = {
+    ".mp4": "video/mp4",
+    ".m4v": "video/x-m4v",
+    ".mov": "video/quicktime",
+    ".webm": "video/webm",
+    ".ogg": "video/ogg",
+    ".ogv": "video/ogg",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+}
+
+
+def _infer_media_content_type(filename: str, fallback: str = "") -> str:
+    ext = Path(filename).suffix.lower()
+    if ext in _MEDIA_MIME_MAP:
+        return _MEDIA_MIME_MAP[ext]
+    guessed, _ = mimetypes.guess_type(filename)
+    return guessed or fallback or "application/octet-stream"
+
+
+def _serve_media_with_range(request: Request, filename: str) -> Response:
+    """Serve uploaded ad videos/images with DB persistence fallback and HTTP Range support."""
+    safe_name = Path(filename).name
+    if not safe_name or safe_name != filename or ".." in filename:
+        raise HTTPException(status_code=400, detail="Invalid filename")
+
+    disk_path = UPLOAD_DIR / safe_name
+    content_type = _infer_media_content_type(safe_name)
+    raw_bytes: bytes | None = None
+
+    if disk_path.is_file():
+        raw_bytes = disk_path.read_bytes()
+    else:
+        stored = storage.get_uploaded_media(safe_name)
+        if stored:
+            stored_ctype, raw_bytes = stored
+            content_type = stored_ctype or content_type
+            try:
+                disk_path.write_bytes(raw_bytes)
+            except OSError:
+                pass
+
+    if raw_bytes is None:
+        raise HTTPException(status_code=404, detail="Media not found")
+
+    total = len(raw_bytes)
+    base_headers = {
+        "Accept-Ranges": "bytes",
+        "Cache-Control": "public, max-age=86400",
+    }
+
+    range_header = request.headers.get("range", "").strip()
+    if range_header.startswith("bytes=") and total > 0:
+        spec = range_header[6:].split(",")[0].strip()
+        start_str, _, end_str = spec.partition("-")
+        try:
+            if not start_str and end_str:
+                suffix = int(end_str)
+                start = max(0, total - suffix)
+                end = total - 1
+            else:
+                start = int(start_str) if start_str else 0
+                end = int(end_str) if end_str else total - 1
+        except ValueError:
+            raise HTTPException(status_code=416, detail="Invalid range")
+        if start < 0 or start >= total or end < start:
+            raise HTTPException(status_code=416, detail="Requested range not satisfiable")
+        end = min(end, total - 1)
+        chunk = raw_bytes[start : end + 1] if request.method != "HEAD" else b""
+        headers = {
+            **base_headers,
+            "Content-Range": f"bytes {start}-{end}/{total}",
+            "Content-Length": str(end - start + 1),
+        }
+        return Response(content=chunk, status_code=206, media_type=content_type, headers=headers)
+
+    body = raw_bytes if request.method != "HEAD" else b""
+    headers = {**base_headers, "Content-Length": str(total)}
+    return Response(content=body, status_code=200, media_type=content_type, headers=headers)
+
+
+@app.api_route("/api/media/{filename}", methods=["GET", "HEAD"])
+async def serve_uploaded_media_api(request: Request, filename: str) -> Response:
+    return _serve_media_with_range(request, filename)
+
+
+@app.api_route("/static/uploads/{filename}", methods=["GET", "HEAD"])
+async def serve_uploaded_media_static_fallback(request: Request, filename: str) -> Response:
+    return _serve_media_with_range(request, filename)
 
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -994,8 +1089,22 @@ async def delete_admin_task(task_id: int, user_id: str = Query(default=""), admi
     return {"status": "deleted", "task_id": task_id}
 
 
-ALLOWED_MEDIA_EXTS = {".mp4", ".webm", ".mov", ".m4v", ".png", ".jpg", ".jpeg", ".webp", ".gif"}
+ALLOWED_MEDIA_EXTS = {".mp4", ".webm", ".mov", ".m4v", ".ogg", ".ogv", ".png", ".jpg", ".jpeg", ".webp", ".gif"}
 MAX_MEDIA_BYTES = 30 * 1024 * 1024
+
+
+def _persist_uploaded_media(filename: str, raw_content_type: str, data: bytes) -> dict[str, Any]:
+    ext = Path(filename or "").suffix.lower()
+    if ext not in ALLOWED_MEDIA_EXTS:
+        raise HTTPException(status_code=400, detail="Unsupported file format. Use MP4, WebM, MOV, or image.")
+    if len(data) > MAX_MEDIA_BYTES:
+        raise HTTPException(status_code=400, detail="File too large (max 30 MB)")
+    fname = f"{uuid.uuid4().hex[:12]}{ext}"
+    content_type = _infer_media_content_type(fname, raw_content_type)
+    dest = UPLOAD_DIR / fname
+    dest.write_bytes(data)
+    storage.save_uploaded_media(fname, content_type, data)
+    return {"url": f"/api/media/{fname}", "filename": fname, "content_type": content_type}
 
 
 @app.post("/api/admin/upload-media")
@@ -1006,16 +1115,8 @@ async def upload_admin_media(
 ) -> dict[str, Any]:
     if not _is_admin(user_id, admin_secret):
         raise HTTPException(status_code=403, detail="Admin permissions required")
-    ext = Path(file.filename or "").suffix.lower()
-    if ext not in ALLOWED_MEDIA_EXTS:
-        raise HTTPException(status_code=400, detail="Unsupported file format. Use MP4, WebM, MOV, or image.")
     data = await file.read()
-    if len(data) > MAX_MEDIA_BYTES:
-        raise HTTPException(status_code=400, detail="File too large (max 30 MB)")
-    fname = f"{uuid.uuid4().hex[:12]}{ext}"
-    dest = UPLOAD_DIR / fname
-    dest.write_bytes(data)
-    return {"url": f"/static/uploads/{fname}", "filename": fname}
+    return _persist_uploaded_media(file.filename or "", file.content_type or "", data)
 
 
 # ── Tournaments ──

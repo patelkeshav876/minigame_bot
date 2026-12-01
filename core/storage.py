@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import logging
 import re
@@ -473,6 +474,13 @@ class GameStorage:
                                 updated_at REAL NOT NULL,
                                 PRIMARY KEY (tournament_id, user_id)
                             );
+                            CREATE TABLE IF NOT EXISTS uploaded_media (
+                                filename TEXT PRIMARY KEY,
+                                content_type TEXT NOT NULL DEFAULT 'application/octet-stream',
+                                data_b64 TEXT NOT NULL,
+                                size_bytes INTEGER NOT NULL DEFAULT 0,
+                                created_at REAL NOT NULL
+                            );
                             """
                         )
                         count = conn.execute("SELECT COUNT(*) AS c FROM custom_games").fetchone()["c"]
@@ -665,6 +673,13 @@ class GameStorage:
                     joined_at REAL NOT NULL,
                     updated_at REAL NOT NULL,
                     PRIMARY KEY (tournament_id, user_id)
+                );
+                CREATE TABLE IF NOT EXISTS uploaded_media (
+                    filename TEXT PRIMARY KEY,
+                    content_type TEXT NOT NULL DEFAULT 'application/octet-stream',
+                    data_b64 TEXT NOT NULL,
+                    size_bytes INTEGER NOT NULL DEFAULT 0,
+                    created_at REAL NOT NULL
                 );
                 """
             )
@@ -1881,6 +1896,36 @@ class GameStorage:
             )
             conn.commit()
             return True
+
+    def save_uploaded_media(self, filename: str, content_type: str, data: bytes) -> None:
+        clean_name = Path(filename).name[:120]
+        encoded = base64.b64encode(data).decode("ascii")
+        now = time.time()
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO uploaded_media (filename, content_type, data_b64, size_bytes, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(filename) DO UPDATE SET
+                    content_type = excluded.content_type,
+                    data_b64 = excluded.data_b64,
+                    size_bytes = excluded.size_bytes,
+                    created_at = excluded.created_at
+                """,
+                (clean_name, (content_type or "application/octet-stream")[:120], encoded, len(data), now),
+            )
+            conn.commit()
+
+    def get_uploaded_media(self, filename: str) -> tuple[str, bytes] | None:
+        clean_name = Path(filename).name[:120]
+        with self._lock, self._connect() as conn:
+            row = conn.execute(
+                "SELECT content_type, data_b64 FROM uploaded_media WHERE filename = ?",
+                (clean_name,),
+            ).fetchone()
+            if not row:
+                return None
+            return str(row["content_type"] or "application/octet-stream"), base64.b64decode(row["data_b64"])
 
 
 storage = GameStorage()

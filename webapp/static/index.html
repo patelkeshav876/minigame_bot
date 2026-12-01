@@ -12,7 +12,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Google model-viewer for 3D GLB mascot -->
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=20261201_3" />
+  <link rel="stylesheet" href="/static/style.css?v=20261201_4" />
   <script>
     if (localStorage.getItem("app_theme") === "light") {
       document.documentElement.classList.add("theme-light");
@@ -1677,11 +1677,11 @@
 
             <div class="form-row-2">
               <div>
-                <label>Media URL (MP4 Video or Image)</label>
+                <label>Media URL (MP4, WebM, MOV Video or Image)</label>
                 <input id="adMediaUrlInput" type="text" placeholder="https://.../promo.mp4 or upload below" />
                 <label class="btn-file-upload" style="margin-top:6px;">
                   <i data-lucide="upload" class="lucide-sm"></i> Upload Promotion Video / Image
-                  <input id="adVideoFileInput" type="file" accept="video/mp4,video/webm,video/quicktime,image/*" class="hidden-file-input" />
+                  <input id="adVideoFileInput" type="file" accept="video/*,image/*" class="hidden-file-input" />
                 </label>
                 <span id="adUploadStatus" class="studio-section-sub" style="display:block;margin-top:4px;"></span>
               </div>
@@ -1929,12 +1929,14 @@
           <div class="rvc-timer-pill" id="rvcTimerPill">⏳ Reward in 30s</div>
         </div>
         <div class="rvc-media-wrap" id="rvcMediaWrap">
-          <video id="rvcVideoPlayer" playsinline webkit-playsinline muted loop style="width:100%;height:100%;object-fit:cover;display:none;"></video>
+          <video id="rvcVideoPlayer" playsinline webkit-playsinline muted autoplay loop preload="auto" style="width:100%;height:100%;object-fit:contain;background:#050814;display:none;"></video>
+          <img id="rvcImagePreview" src="" alt="Sponsored Promotion" style="width:100%;height:100%;object-fit:contain;background:#050814;display:none;" />
           <div id="rvcFallbackShowcase" class="rvc-fallback-showcase">
             <div class="rvc-fb-icon">🚀</div>
             <h3 id="rvcAdTitle">Sponsored Promotion</h3>
             <p id="rvcAdDesc">Watch until the timer finishes to claim your free coin reward!</p>
           </div>
+          <button type="button" id="btnRvcPlayOverlay" class="rvc-play-overlay hidden">▶ Tap to Play Video</button>
           <button type="button" id="btnRvcMuteToggle" class="rvc-mute-btn" title="Mute / Unmute">🔇</button>
         </div>
         <div class="rvc-progress-track"><div id="rvcProgressFill" class="rvc-progress-fill" style="width:0%;"></div></div>
@@ -2233,6 +2235,6 @@
     <div id="reactionToastPill" class="reaction-toast-pill hidden"></div>
   </div>
 
-  <script src="/static/app.js?v=20261201_3"></script>
+  <script src="/static/app.js?v=20261201_4"></script>
 </body>
 </html>

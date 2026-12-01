@@ -185,3 +185,46 @@ def test_postgres_cursor_wrapper_returning_id_and_rowcount():
     del_cur.execute("DELETE FROM promo_ads WHERE id = ?", (42,))
     assert "RETURNING" not in fake_del.last_sql
     assert del_cur.rowcount == 1
+
+
+def test_uploaded_media_persistence_and_range_streaming():
+    import os
+    os.environ["TESTING"] = "1"
+    from starlette.requests import Request
+    from webapp.server import (
+        UPLOAD_DIR,
+        _persist_uploaded_media,
+        _serve_media_with_range,
+    )
+
+    payload = b"0123456789ABCDEF"
+    res = _persist_uploaded_media("promo_clip.mp4", "video/mp4", payload)
+    assert res["url"].startswith("/api/media/")
+    fname = res["filename"]
+    disk_file = UPLOAD_DIR / fname
+    assert disk_file.exists()
+
+    try:
+        # Remove local file to simulate ephemeral container restart (Render)
+        disk_file.unlink()
+        assert not disk_file.exists()
+
+        # Should recover seamlessly from DB
+        req_full = Request({"type": "http", "method": "GET", "path": f"/api/media/{fname}", "headers": []})
+        r_full = _serve_media_with_range(req_full, fname)
+        assert r_full.status_code == 200
+        assert r_full.body == payload
+        assert r_full.headers.get("accept-ranges") == "bytes"
+        assert "video/mp4" in (r_full.media_type or "")
+
+        # Range request (206 Partial Content) required for HTML5 <video> streaming
+        req_rng = Request(
+            {"type": "http", "method": "GET", "path": f"/static/uploads/{fname}", "headers": [(b"range", b"bytes=2-5")]}
+        )
+        r_range = _serve_media_with_range(req_rng, fname)
+        assert r_range.status_code == 206
+        assert r_range.body == b"2345"
+        assert r_range.headers.get("content-range") == f"bytes 2-5/{len(payload)}"
+    finally:
+        if disk_file.exists():
+            disk_file.unlink()

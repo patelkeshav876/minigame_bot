@@ -6990,7 +6990,7 @@ body.theme-light .perk-pill {
 .rvc-media-wrap {
   position: relative;
   width: 100%;
-  height: 220px;
+  height: 240px;
   border-radius: 16px;
   overflow: hidden;
   background: radial-gradient(circle at 50% 30%, #1e1b4b, #090d16);
@@ -6998,6 +6998,24 @@ body.theme-light .perk-pill {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+@media (min-width: 768px) {
+  .rvc-media-wrap {
+    height: 270px;
+  }
+}
+.rvc-play-overlay {
+  position: absolute;
+  z-index: 4;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(15, 23, 42, 0.86);
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
 }
 .rvc-fallback-showcase {
   text-align: center;
@@ -7021,6 +7039,7 @@ body.theme-light .perk-pill {
 }
 .rvc-mute-btn {
   position: absolute;
+  z-index: 5;
   bottom: 10px;
   right: 10px;
   background: rgba(15, 23, 42, 0.85);

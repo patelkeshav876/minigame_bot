@@ -5178,6 +5178,11 @@
     document.getElementById("modalPopupAd")?.classList.add("hidden");
   });
 
+  function isAdVideoUrl(url) {
+    const clean = String(url || "").trim();
+    return /\.(mp4|webm|ogg|ogv|mov|m4v)(\?.*)?$/i.test(clean) || /^data:video\//i.test(clean);
+  }
+
   function openRewardedVideoAd(ad) {
     if (!publicAdsState.ads_enabled) return;
     const videoAd = ad || publicAdsState.ads.find((a) => a.ad_type === "video_reward") || {
@@ -5193,7 +5198,10 @@
 
     const modal = document.getElementById("modalRewardedVideoAd");
     const vid = document.getElementById("rvcVideoPlayer");
+    const imgEl = document.getElementById("rvcImagePreview");
     const fb = document.getElementById("rvcFallbackShowcase");
+    const playOverlay = document.getElementById("btnRvcPlayOverlay");
+    const muteBtn = document.getElementById("btnRvcMuteToggle");
     const titleEl = document.getElementById("rvcAdTitle");
     const descEl = document.getElementById("rvcAdDesc");
     const pill = document.getElementById("rvcTimerPill");
@@ -5214,16 +5222,85 @@
       }
     }
 
-    const isVideoUrl = /\.(mp4|webm|ogg)(\?.*)?$/i.test(videoAd.media_url || "");
+    // Reveal modal BEFORE calling vid.load() / vid.play() so WebViews render video frames
+    modal.classList.remove("hidden");
+
+    const mediaUrl = String(videoAd.media_url || "").trim();
+    const isVideo = isAdVideoUrl(mediaUrl);
+    playOverlay?.classList.add("hidden");
+
     if (vid && fb) {
-      if (isVideoUrl) {
-        vid.src = videoAd.media_url;
-        vid.style.display = "block";
+      vid.onerror = null;
+      vid.onplaying = null;
+
+      if (isVideo && mediaUrl) {
+        if (imgEl) {
+          imgEl.style.display = "none";
+          imgEl.src = "";
+        }
         fb.style.display = "none";
-        vid.play().catch(() => {});
+        vid.style.display = "block";
+        if (muteBtn) {
+          muteBtn.style.display = "inline-flex";
+          muteBtn.textContent = "🔇";
+        }
+        vid.muted = true;
+        vid.autoplay = true;
+        vid.playsInline = true;
+        vid.setAttribute("playsinline", "");
+        vid.setAttribute("webkit-playsinline", "");
+        vid.src = mediaUrl;
+        vid.load();
+
+        vid.onplaying = () => playOverlay?.classList.add("hidden");
+        vid.onerror = () => {
+          vid.style.display = "none";
+          playOverlay?.classList.add("hidden");
+          if (muteBtn) muteBtn.style.display = "none";
+          fb.style.display = "block";
+        };
+
+        if (playOverlay) {
+          playOverlay.onclick = () => {
+            vid.muted = false;
+            if (muteBtn) muteBtn.textContent = "🔊";
+            vid.play().then(() => playOverlay.classList.add("hidden")).catch(() => {
+              vid.muted = true;
+              if (muteBtn) muteBtn.textContent = "🔇";
+              vid.play().catch(() => {});
+            });
+          };
+        }
+
+        const p = vid.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => {
+            playOverlay?.classList.remove("hidden");
+          });
+        }
+      } else if (mediaUrl && imgEl) {
+        vid.pause();
+        vid.removeAttribute("src");
+        vid.load();
+        vid.style.display = "none";
+        if (muteBtn) muteBtn.style.display = "none";
+        fb.style.display = "none";
+        imgEl.style.display = "block";
+        imgEl.onerror = () => {
+          imgEl.style.display = "none";
+          fb.style.display = "block";
+        };
+        imgEl.src = mediaUrl;
       } else {
         vid.pause();
+        vid.removeAttribute("src");
+        vid.load();
         vid.style.display = "none";
+        if (imgEl) {
+          imgEl.style.display = "none";
+          imgEl.src = "";
+        }
+        if (muteBtn) muteBtn.style.display = "none";
         fb.style.display = "block";
       }
     }
@@ -5240,8 +5317,6 @@
     if (pill) pill.textContent = `⏳ Skip in ${remaining}s`;
     if (fill) fill.style.width = "0%";
 
-    modal.classList.remove("hidden");
-
     activeVideoAdTimer = setInterval(() => {
       remaining--;
       const pct = Math.min(100, Math.round(((totalSec - remaining) / totalSec) * 100));
@@ -5256,7 +5331,15 @@
           claimBtn.textContent = `✅ Skip & Claim +${reward} 🪙`;
           claimBtn.onclick = async () => {
             modal.classList.add("hidden");
-            if (vid) vid.pause();
+            if (vid) {
+              vid.pause();
+              vid.removeAttribute("src");
+              vid.load();
+            }
+            if (imgEl) {
+              imgEl.style.display = "none";
+              imgEl.src = "";
+            }
             if (videoAd.id) {
               await fetch("/api/ads/claim-reward", {
                 method: "POST",
@@ -5289,8 +5372,11 @@
     }
   });
 
-  document.getElementById("btnHomeWatchAd")?.addEventListener("click", () => {
+  document.getElementById("btnHomeWatchAd")?.addEventListener("click", async () => {
     haptic("light");
+    if (!publicAdsState.ads || !publicAdsState.ads.length) {
+      await loadPublicAds();
+    }
     openRewardedVideoAd();
   });
 
@@ -6867,12 +6953,13 @@
     if (!file) return;
     const statusEl = document.getElementById("adUploadStatus");
     const urlInput = document.getElementById("adMediaUrlInput");
-    const secret = getAdminSecret();
+    const secret = getAdminSecret("adsAdminSecret");
     if (!secret) {
       if (statusEl) statusEl.textContent = "Please enter Admin Secret first.";
       e.target.value = "";
       return;
     }
+    syncAdminSecret(secret);
     if (statusEl) statusEl.textContent = "Uploading media...";
     const fd = new FormData();
     fd.append("file", file);
