@@ -12,7 +12,16 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Google model-viewer for 3D GLB mascot -->
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=20261201_6" />
+  <!-- Three.js importmap for real skeletal actions & live facial expressions -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.162.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.162.0/examples/jsm/"
+    }
+  }
+  </script>
+  <link rel="stylesheet" href="/static/style.css?v=20261202_1" />
   <script>
     if (localStorage.getItem("app_theme") === "light") {
       document.documentElement.classList.add("theme-light");
@@ -85,14 +94,16 @@
           <div class="bms-3d-wrap" id="homeMascotLogoWrap" title="Tap to interact with our 3D mascot!">
             <model-viewer
               id="homeMascotViewer"
-              src="/static/ghost_mascot.glb"
-              poster="/static/bot_avatar.jpg"
-              alt="Ghost Plays 3D Logo"
+              src="/static/gamebot_rigged.glb?v=20261202_1"
+              poster="/static/gamebot_poster.png"
+              alt="Starry Gamebot 3D Logo"
+              autoplay
+              animation-name="Walk"
               auto-rotate
-              rotation-per-second="30deg"
+              rotation-per-second="22deg"
               camera-controls
               disable-zoom
-              camera-orbit="0deg 82deg 105%"
+              camera-orbit="12deg 82deg 112%"
               field-of-view="30deg"
               shadow-intensity="0.5"
               exposure="1.05"
@@ -1096,52 +1107,50 @@
         </div>
       </div>
 
-        <!-- 3D GLB Logo Mascot Stage (Walking, Stunts, Drag-3D) -->
+        <!-- 3D Rigged Starry Gamebot Playground (Skeletal Actions, Props, Emotions) -->
         <div class="card mascot-stage-card" id="profileMascotStage">
           <div class="mascot-stage-head">
             <div class="msh-title icon-title-row">
               <i data-lucide="gamepad-2" class="lucide-xs anim-pulse"></i>
-              <span>GHOST MASCOT 3D</span>
+              <span>STARRY GAMEBOT 3D</span>
             </div>
-            <span class="mascot-action-pill" id="mascotActionLabel">WALKING</span>
+            <div class="msh-pills-row">
+              <span class="mascot-emotion-pill" id="mascotEmotionLabel">HAPPY</span>
+              <span class="mascot-action-pill" id="mascotActionLabel">WALKING</span>
+            </div>
           </div>
 
           <div class="mascot-stunt-track" id="mascotStuntTrack">
             <div class="mascot-ambient-glow"></div>
             <div class="mascot-particles-layer" id="mascotParticles"></div>
-            <div class="mascot-speech-bubble" id="mascotStatusBubble">Patrol Mode • Tap for Stunt!</div>
+            <div class="mascot-speech-bubble" id="mascotStatusBubble">Walking Arena • Drag to Orbit, Tap for Action!</div>
 
-            <div class="mascot-walk-lane is-walking" id="mascotWalkLane">
-              <div class="mascot-stunt-rig stunt-walk" id="mascotStuntRig">
-                <model-viewer
-                  id="profileMascotViewer"
-                  src="/static/ghost_mascot.glb"
-                  poster="/static/bot_avatar.jpg"
-                  alt="Ghost Plays 3D Mascot"
-                  camera-controls
-                  disable-zoom
-                  auto-rotate
-                  rotation-per-second="18deg"
-                  camera-orbit="0deg 80deg 108%"
-                  field-of-view="30deg"
-                  shadow-intensity="0.7"
-                  exposure="1.06"
-                  interaction-prompt="none"
-                  class="ghost-mascot-3d">
-                </model-viewer>
-              </div>
-              <div class="mascot-floor-shadow"></div>
+            <div class="mascot-stage-viewport">
+              <canvas id="profileGamebotCanvas" class="gamebot-stage-canvas"></canvas>
+              <img id="profileGamebotFallback" src="/static/gamebot_poster.png" alt="Starry Gamebot 3D" class="gamebot-fallback-img" />
             </div>
 
             <div class="mascot-track-floor"></div>
           </div>
 
-          <div class="mascot-stunt-controls" id="mascotStuntControls">
+          <div class="mascot-stunt-controls mascot-stunt-controls-6" id="mascotStuntControls">
             <button type="button" class="mascot-stunt-btn active icon-title-row" data-stunt="walk"><i data-lucide="footprints" class="lucide-xs"></i> Walk</button>
-            <button type="button" class="mascot-stunt-btn icon-title-row" data-stunt="flip"><i data-lucide="rotate-ccw" class="lucide-xs"></i> Flip</button>
-            <button type="button" class="mascot-stunt-btn icon-title-row" data-stunt="spin"><i data-lucide="refresh-cw" class="lucide-xs"></i> Spin</button>
+            <button type="button" class="mascot-stunt-btn icon-title-row" data-stunt="sit"><i data-lucide="armchair" class="lucide-xs"></i> Sit</button>
+            <button type="button" class="mascot-stunt-btn icon-title-row" data-stunt="kick"><i data-lucide="zap" class="lucide-xs"></i> Kick</button>
             <button type="button" class="mascot-stunt-btn icon-title-row" data-stunt="jump"><i data-lucide="arrow-up" class="lucide-xs"></i> Jump</button>
             <button type="button" class="mascot-stunt-btn icon-title-row" data-stunt="dance"><i data-lucide="music" class="lucide-xs"></i> Dance</button>
+            <button type="button" class="mascot-stunt-btn icon-title-row" data-stunt="wave"><i data-lucide="hand" class="lucide-xs"></i> Wave</button>
+          </div>
+
+          <div class="mascot-emotion-controls" id="mascotEmotionControls">
+            <button type="button" class="mascot-emo-btn active" data-emotion="happy" title="Happy"><span>😊</span><span>Happy</span></button>
+            <button type="button" class="mascot-emo-btn" data-emotion="love" title="Love"><span>😍</span><span>Love</span></button>
+            <button type="button" class="mascot-emo-btn" data-emotion="wink" title="Wink"><span>😉</span><span>Wink</span></button>
+            <button type="button" class="mascot-emo-btn" data-emotion="cool" title="Cool"><span>😎</span><span>Cool</span></button>
+            <button type="button" class="mascot-emo-btn" data-emotion="shock" title="Shock"><span>😲</span><span>Shock</span></button>
+            <button type="button" class="mascot-emo-btn" data-emotion="hype" title="Hype"><span>🔥</span><span>Hype</span></button>
+            <button type="button" class="mascot-emo-btn" data-emotion="laugh" title="Laugh"><span>😄</span><span>Laugh</span></button>
+            <button type="button" class="mascot-emo-btn" data-emotion="sleepy" title="Sleepy"><span>😴</span><span>Sleep</span></button>
           </div>
         </div>
       </div>
@@ -2296,6 +2305,19 @@
     <div id="reactionToastPill" class="reaction-toast-pill hidden"></div>
   </div>
 
-  <script src="/static/app.js?v=20261201_6"></script>
+  <!-- SITE-WIDE ROAMING 3D STARRY GAMEBOT BUDDY -->
+  <div id="siteMascotCompanion" class="site-mascot-companion" aria-hidden="true">
+    <div id="siteMascotWrap" class="site-mascot-wrap is-hidden" title="Starry Gamebot Buddy — Tap me!">
+      <div id="siteMascotBubble" class="site-mascot-bubble"></div>
+      <canvas id="siteMascotCanvas" class="site-mascot-canvas" width="124" height="124"></canvas>
+    </div>
+  </div>
+  <button type="button" id="btnToggleSiteBuddy" class="site-buddy-toggle-pill" title="Toggle Starry Buddy">
+    <span class="smb-dot"></span>
+    <span class="smb-lbl">Buddy</span>
+  </button>
+
+  <script type="module" src="/static/gamebot3d.js?v=20261202_1"></script>
+  <script src="/static/app.js?v=20261202_1"></script>
 </body>
 </html>

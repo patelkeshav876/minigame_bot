@@ -152,6 +152,7 @@
     const isFullscreen = name === "match" || name === "player" || name === "addGame";
     document.getElementById("bottomNav")?.classList.toggle("hidden", isFullscreen);
     document.querySelector(".topbar")?.classList.toggle("hidden", isFullscreen);
+    document.getElementById("btnToggleSiteBuddy")?.classList.toggle("hidden", isFullscreen);
 
     // Expand view to comfortable full viewport with safe headroom (no aggressive requestFullscreen to prevent overlapping top controls)
     try { tg?.expand(); } catch (_) {}
@@ -160,6 +161,7 @@
       setTimeout(() => { window.lucide.createIcons(); }, 10);
     }
     setTimeout(initBubbleText, 30);
+    window.__siteBuddyCtrl?.updateVisibility?.();
   }
 
   function haptic(type = "light") {
@@ -944,58 +946,76 @@
     mascot_hello: {
       id: "mascot_hello",
       pack: "mascot",
-      title: "JOIN THE FUN!",
-      tag: "Ghost Mascot",
-      emoji: "👾",
+      title: "WAVE HI!",
+      tag: "3D Motion",
+      emoji: "👋",
       fx: "float",
-      svg: buildGhostMascotSvg({ uid: "stk_m_hi", ring: true, eyeMode: "happy", mouthMode: "smile", prop: "wave" }),
+      svg: `<img src="/static/stickers/stk_wave.webp?v=20261202_1" alt="Wave Hi!" class="gamebot-sticker-img" loading="lazy" />`,
+    },
+    mascot_sit: {
+      id: "mascot_sit",
+      pack: "mascot",
+      title: "CHILL SIT",
+      tag: "3D Motion",
+      emoji: "🪑",
+      fx: "float",
+      svg: `<img src="/static/stickers/stk_sit.webp?v=20261202_1" alt="Chill Sit" class="gamebot-sticker-img" loading="lazy" />`,
+    },
+    mascot_kick: {
+      id: "mascot_kick",
+      pack: "mascot",
+      title: "POWER KICK!",
+      tag: "3D Motion",
+      emoji: "⚽",
+      fx: "blast",
+      svg: `<img src="/static/stickers/stk_kick.webp?v=20261202_1" alt="Power Kick!" class="gamebot-sticker-img" loading="lazy" />`,
     },
     mascot_gg: {
       id: "mascot_gg",
       pack: "mascot",
-      title: "GG ROYALE!",
-      tag: "Victory King",
-      emoji: "👑",
+      title: "WALK ON!",
+      tag: "3D Motion",
+      emoji: "🚶",
       fx: "rain",
-      svg: buildGhostMascotSvg({ uid: "stk_m_gg", ring: true, eyeMode: "wink", mouthMode: "open", prop: "trophy", hat: "crown" }),
+      svg: `<img src="/static/stickers/stk_walk.webp?v=20261202_1" alt="Walk On!" class="gamebot-sticker-img" loading="lazy" />`,
     },
     mascot_stunt: {
       id: "mascot_stunt",
       pack: "mascot",
-      title: "BACKFLIP!",
-      tag: "Pro Stunt",
-      emoji: "🤸",
-      fx: "blast",
-      svg: buildGhostMascotSvg({ uid: "stk_m_stunt", ring: false, eyeMode: "wink", mouthMode: "open", prop: "gamepad", flipPose: true }),
+      title: "SKY JUMP!",
+      tag: "3D Motion",
+      emoji: "🚀",
+      fx: "rocket",
+      svg: `<img src="/static/stickers/stk_jump.webp?v=20261202_1" alt="Sky Jump!" class="gamebot-sticker-img" loading="lazy" />`,
     },
     mascot_hype: {
       id: "mascot_hype",
       pack: "mascot",
-      title: "HYPE BLAST!",
-      tag: "Rocket Mode",
-      emoji: "🚀",
-      fx: "rocket",
-      svg: buildGhostMascotSvg({ uid: "stk_m_hype", ring: false, eyeMode: "happy", mouthMode: "open", prop: "rocket", hat: "goggles" }),
+      title: "TOO COOL!",
+      tag: "3D Motion",
+      emoji: "😎",
+      fx: "rain",
+      svg: `<img src="/static/stickers/stk_cool.webp?v=20261202_1" alt="Too Cool!" class="gamebot-sticker-img" loading="lazy" />`,
     },
     mascot_love: {
       id: "mascot_love",
       pack: "mascot",
-      title: "RESPECT!",
-      tag: "Pure Love",
+      title: "DANCE LOVE",
+      tag: "3D Motion",
       emoji: "💖",
       fx: "float",
       premium: true,
-      svg: buildGhostMascotSvg({ uid: "stk_m_love", ring: true, eyeMode: "love", mouthMode: "smile", prop: "gamepad" }),
+      svg: `<img src="/static/stickers/stk_dance.webp?v=20261202_1" alt="Dance Love" class="gamebot-sticker-img" loading="lazy" />`,
     },
     mascot_shock: {
       id: "mascot_shock",
       pack: "mascot",
-      title: "WAIT WHAT?!",
-      tag: "Mindblown",
-      emoji: "🤯",
+      title: "LOL HAHA!",
+      tag: "3D Motion",
+      emoji: "😄",
       fx: "blast",
       premium: true,
-      svg: buildGhostMascotSvg({ uid: "stk_m_shock", ring: false, eyeMode: "shock", mouthMode: "jawdrop", prop: "sabers" }),
+      svg: `<img src="/static/stickers/stk_laugh.webp?v=20261202_1" alt="LOL Haha!" class="gamebot-sticker-img" loading="lazy" />`,
     },
     bot_gg: {
       id: "bot_gg",
@@ -1450,6 +1470,8 @@
 
   const STICKER_PACK_MAP = {
     mascot_hello: "mascot",
+    mascot_sit: "mascot",
+    mascot_kick: "mascot",
     mascot_gg: "mascot",
     mascot_stunt: "mascot",
     mascot_hype: "mascot",
@@ -6978,30 +7000,29 @@
   });
 
   // =========================================================
-  // 3D GLB MASCOT WALKING & STUNT ENGINE (PROFILE + HOME)
+  // 3D RIGGED STARRY GAMEBOT PLAYGROUND (PROFILE + SITE BUDDY)
   // =========================================================
   function initProfileMascotStage() {
-    const stage = document.getElementById("profileMascotStage");
-    const viewer = document.getElementById("profileMascotViewer");
-    const lane = document.getElementById("mascotWalkLane");
-    const rig = document.getElementById("mascotStuntRig");
+    const canvas = document.getElementById("profileGamebotCanvas");
+    const fallbackEl = document.getElementById("profileGamebotFallback");
     const actionLbl = document.getElementById("mascotActionLabel");
+    const emotionLbl = document.getElementById("mascotEmotionLabel");
     const bubble = document.getElementById("mascotStatusBubble");
     const particles = document.getElementById("mascotParticles");
     const ctrlWrap = document.getElementById("mascotStuntControls");
+    const emoWrap = document.getElementById("mascotEmotionControls");
 
-    const stuntMeta = {
-      walk: { label: "WALKING", line: "Patrolling the Arena • Tap for Stunt!", duration: 0 },
-      flip: { label: "BACKFLIP", line: "Whoa! 360° Aerial Flip!", duration: 1200 },
-      spin: { label: "TURBO SPIN", line: "Hyperspeed 720° Spin!", duration: 1000 },
-      jump: { label: "SUPER JUMP", line: "Sky High Power Leap!", duration: 1150 },
-      dance: { label: "DANCING", line: "Victory Groove Mode!", duration: 0 },
+    const actionMeta = {
+      walk: { label: "WALKING", line: "Walking Arena • Tap Action or Drag 3D!" },
+      sit: { label: "SITTING", line: "Taking a seat on the Gaming Block!" },
+      kick: { label: "KICKING", line: "POW! Kicking the Glowing Star Orb!" },
+      jump: { label: "JUMPING", line: "Boing! Leaping onto the Platform!" },
+      dance: { label: "DANCING", line: "Victory Dance Groove Mode!" },
+      wave: { label: "WAVING", line: "Hey Player! Let's play a game!" },
     };
 
     const particleColors = ["#fde047", "#67e8f9", "#a7eed9", "#f472b6", "#c4b5fd"];
-    let resumeWalkTimer = null;
-    let manualModeLock = false;
-    let lastInteractTs = 0;
+    let profileStageCtrl = null;
 
     function spawnMascotSparkles(count = 7) {
       if (!particles) return;
@@ -7019,109 +7040,86 @@
       }
     }
 
-    function setActiveStuntBtn(mode) {
-      if (!ctrlWrap) return;
-      ctrlWrap.querySelectorAll(".mascot-stunt-btn").forEach((btn) => {
+    function updateActionUi(mode) {
+      const meta = actionMeta[mode] || actionMeta.walk;
+      if (actionLbl) actionLbl.textContent = meta.label;
+      if (bubble) bubble.textContent = meta.line;
+      ctrlWrap?.querySelectorAll(".mascot-stunt-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.stunt === mode);
       });
     }
 
-    function runMascotStunt(stuntName, isManual = false) {
-      if (!rig || !lane) return;
-      const meta = stuntMeta[stuntName] || stuntMeta.walk;
-
-      if (resumeWalkTimer) {
-        clearTimeout(resumeWalkTimer);
-        resumeWalkTimer = null;
-      }
-
-      rig.classList.remove("stunt-walk", "stunt-flip", "stunt-spin", "stunt-jump", "stunt-dance");
-      void rig.offsetWidth;
-      rig.classList.add(`stunt-${stuntName}`);
-
-      const shouldWalkLane = stuntName === "walk" || stuntName === "dance";
-      lane.classList.toggle("is-walking", shouldWalkLane);
-
-      if (actionLbl) actionLbl.textContent = meta.label;
-      if (bubble) bubble.textContent = meta.line;
-      setActiveStuntBtn(stuntName);
-
-      if (viewer) {
-        if (stuntName === "spin") {
-          viewer.setAttribute("rotation-per-second", "320deg");
-        } else {
-          viewer.setAttribute("rotation-per-second", "22deg");
-        }
-      }
-
-      if (stuntName !== "walk") {
-        spawnMascotSparkles(stuntName === "dance" ? 5 : 8);
-      }
-
-      if (meta.duration > 0) {
-        resumeWalkTimer = setTimeout(() => {
-          if (!manualModeLock) {
-            runMascotStunt("walk", false);
-          }
-        }, meta.duration);
-      }
-
-      if (isManual) {
-        lastInteractTs = Date.now();
-        manualModeLock = stuntName === "dance";
-      }
+    function updateEmotionUi(emotion) {
+      if (emotionLbl) emotionLbl.textContent = String(emotion || "happy").toUpperCase();
+      emoWrap?.querySelectorAll(".mascot-emo-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.emotion === emotion);
+      });
     }
 
-    if (stage && ctrlWrap) {
-      ctrlWrap.querySelectorAll(".mascot-stunt-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const mode = btn.dataset.stunt || "walk";
-          haptic("medium");
-          manualModeLock = mode === "dance";
-          runMascotStunt(mode, true);
+    function boot3DEngines() {
+      if (!window.Gamebot3D) return;
+      if (canvas && !profileStageCtrl) {
+        window.Gamebot3D.initProfileStage({
+          canvas,
+          fallbackEl,
+          onActionChange: updateActionUi,
+          onEmotionChange: updateEmotionUi,
+          onSparkle: spawnMascotSparkles,
+        }).then((ctrl) => {
+          if (ctrl) profileStageCtrl = ctrl;
         });
-      });
-
-      let pDown = null;
-      viewer?.addEventListener("pointerdown", (e) => {
-        lastInteractTs = Date.now();
-        pDown = { x: e.clientX, y: e.clientY };
-      });
-      viewer?.addEventListener("pointerup", (e) => {
-        if (!pDown) return;
-        const dist = Math.hypot(e.clientX - pDown.x, e.clientY - pDown.y);
-        pDown = null;
-        if (dist < 7) {
-          const pool = ["flip", "spin", "jump"];
-          const pick = pool[Math.floor(Math.random() * pool.length)];
-          haptic("medium");
-          manualModeLock = false;
-          runMascotStunt(pick, true);
-        }
-      });
-
-      const autoSequence = ["flip", "spin", "jump", "dance"];
-      let autoIdx = 0;
-      setInterval(() => {
-        const profActive = views.profile?.classList.contains("active");
-        if (!profActive || manualModeLock) return;
-        if (Date.now() - lastInteractTs < 6500) return;
-        const nextStunt = autoSequence[autoIdx % autoSequence.length];
-        autoIdx++;
-        runMascotStunt(nextStunt, false);
-        if (nextStunt === "dance") {
-          setTimeout(() => {
-            if (!manualModeLock) runMascotStunt("walk", false);
-          }, 2600);
-        }
-      }, 6000);
+      }
+      const overlayEl = document.getElementById("siteMascotCompanion");
+      const wrapEl = document.getElementById("siteMascotWrap");
+      const buddyCanvas = document.getElementById("siteMascotCanvas");
+      const bubbleEl = document.getElementById("siteMascotBubble");
+      const toggleBtn = document.getElementById("btnToggleSiteBuddy");
+      if (overlayEl && buddyCanvas && !window.__siteBuddyCtrl) {
+        window.Gamebot3D.initSiteCompanion({
+          overlayEl,
+          wrapEl,
+          canvas: buddyCanvas,
+          bubbleEl,
+          toggleBtn,
+        }).then((ctrl) => {
+          if (ctrl) {
+            window.__siteBuddyCtrl = ctrl;
+            ctrl.updateVisibility();
+          }
+        });
+      }
     }
+
+    if (window.Gamebot3D) {
+      boot3DEngines();
+    } else {
+      window.addEventListener("gamebot3d:ready", boot3DEngines, { once: true });
+    }
+
+    ctrlWrap?.querySelectorAll(".mascot-stunt-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.stunt || "walk";
+        haptic("medium");
+        updateActionUi(mode);
+        profileStageCtrl?.setMode(mode, { manual: true });
+      });
+    });
+
+    emoWrap?.querySelectorAll(".mascot-emo-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const emo = btn.dataset.emotion || "happy";
+        haptic("light");
+        updateEmotionUi(emo);
+        profileStageCtrl?.setEmotion(emo, { pin: true });
+        spawnMascotSparkles(4);
+      });
+    });
 
     // Wire Home 3D Logo Bar -> Profile Stunt Showcase
     document.getElementById("btnHomeOpenMascot")?.addEventListener("click", () => {
       haptic("medium");
       showView("profile");
-      setTimeout(() => runMascotStunt("flip", false), 220);
+      setTimeout(() => profileStageCtrl?.setMode("kick", { manual: true }), 220);
     });
 
     const homeLogoWrap = document.getElementById("homeMascotLogoWrap");
@@ -7138,14 +7136,21 @@
           const hv = document.getElementById("homeMascotViewer");
           if (hv) {
             haptic("light");
-            hv.setAttribute("rotation-per-second", "360deg");
-            setTimeout(() => hv.setAttribute("rotation-per-second", "30deg"), 900);
+            hv.setAttribute("animation-name", "Wave");
+            hv.setAttribute("rotation-per-second", "180deg");
+            setTimeout(() => {
+              hv.setAttribute("animation-name", "Walk");
+              hv.setAttribute("rotation-per-second", "22deg");
+            }, 1600);
           }
         }
       });
     }
 
-    window.triggerMascotProfileStunt = (name = "jump") => runMascotStunt(name, false);
+    window.triggerMascotProfileStunt = (name = "jump") => {
+      profileStageCtrl?.setMode(name, { manual: false });
+      window.__siteBuddyCtrl?.react?.("love", name === "kick" ? "Kick" : "Dance", "Awesome!!");
+    };
 
     document.getElementById("btnRanksFindMatch")?.addEventListener("click", () => {
       haptic("medium");
