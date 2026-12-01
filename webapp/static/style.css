@@ -82,11 +82,10 @@ body {
   margin-bottom: 14px;
   padding: 10px 14px;
   border-radius: 22px;
-  background: rgba(15, 23, 42, 0.72);
+  background: rgba(15, 23, 42, 0.96);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  isolation: isolate;
 }
 
 .topbar-right {
@@ -1970,8 +1969,6 @@ body {
   max-width: 440px;
   height: 64px;
   background: var(--dock-bg);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
   border: 1.5px solid var(--dock-border);
   box-shadow: var(--dock-shadow);
   border-radius: 36px;
@@ -4557,7 +4554,7 @@ body.theme-light {
 }
 
 body.theme-light .topbar {
-  background: rgba(255, 255, 255, 0.94);
+  background: #ffffff;
   border: 1.5px solid rgba(15, 23, 42, 0.08);
   border-radius: 22px;
   box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
@@ -4603,7 +4600,7 @@ body.theme-light .cgc-desc {
 }
 
 body.theme-light .bottom-nav {
-  background: rgba(255, 255, 255, 0.96);
+  background: #ffffff;
   border-top: 1px solid #e2e8f0;
   box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.08);
 }
@@ -4720,10 +4717,7 @@ body.theme-light .admin-banner-card {
   transform: scale(1.14);
 }
 
-/* Dynamic breathing zoom on hero banner promotional logos & avatar */
-.user-avatar-wrap img {
-  animation: logoBreathingZoom 4s infinite ease-in-out;
-}
+/* Dynamic breathing zoom on hero banner promotional logos */
 .hero-art-box {
   animation: logoBreathingZoom 3.6s infinite ease-in-out;
 }
@@ -5276,7 +5270,6 @@ body.theme-light .category-card:hover {
               transform 0.22s cubic-bezier(0.23, 1, 0.32, 1),
               color 0.22s ease,
               text-shadow 0.22s ease;
-  will-change: transform, font-weight;
   white-space: pre;
 }
 
@@ -5982,9 +5975,7 @@ body.theme-light .btn-page-back {
   top: 20px;
   left: 50%;
   transform: translateX(-50%) translateY(-24px);
-  background: rgba(13, 21, 39, 0.92);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(13, 21, 39, 0.96);
   border: 1px solid rgba(56, 189, 248, 0.45);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7), 0 0 22px rgba(56, 189, 248, 0.35);
   padding: 8px 20px;
@@ -5996,12 +5987,14 @@ body.theme-light .btn-page-back {
   font-weight: 800;
   color: #ffffff;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   z-index: 100;
-  transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.22s ease;
+  transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.22s ease, visibility 0.22s ease;
 }
 .reaction-toast-pill.show {
   opacity: 1;
+  visibility: visible;
   transform: translateX(-50%) translateY(0);
 }
 .reaction-toast-pill .rtp-icon {
@@ -6079,11 +6072,11 @@ body.theme-light .btn-page-back {
   --py: 50%;
   --card-glow: rgba(56, 189, 248, 0.45);
   --card-glow2: rgba(168, 85, 247, 0.28);
-  transform: rotateX(var(--rx)) rotateY(var(--ry));
   box-shadow: 0 22px 48px rgba(0, 0, 0, 0.65), 0 0 28px var(--card-glow), 0 0 54px var(--card-glow2);
 }
 
 .holo-card.is-tilting {
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
   transition: transform 0.08s ease-out;
 }
 
@@ -6193,7 +6186,8 @@ body.theme-light .btn-page-back {
   justify-content: center;
   padding: 22px 16px;
   text-align: center;
-  transform: translateZ(24px);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .holo-avatar-wrap {
@@ -7734,7 +7728,9 @@ body.theme-light {
   color: #1c1b18 !important;
 }
 body.theme-light .topbar {
-  background: rgba(255, 255, 255, 0.94) !important;
+  background: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border: 1px solid rgba(28, 27, 24, 0.09) !important;
   box-shadow: 0 6px 20px rgba(28, 27, 24, 0.05) !important;
 }

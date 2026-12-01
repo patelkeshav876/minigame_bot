@@ -6510,15 +6510,9 @@
       const rect = card.getBoundingClientRect();
       const x = clientX - rect.left;
       const y = clientY - rect.top;
-      const centerX = rect.width / 2;
-      const centerY = rect.height / 2;
-
-      // Max +/- 14 degree 3D rotation (matching Aceternity 3d-card physics)
-      const rotateX = ((y - centerY) / centerY) * -14;
-      const rotateY = ((x - centerX) / centerX) * 14;
 
       card.classList.add("is-tilting");
-      card.style.transform = `perspective(1100px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale3d(1.035, 1.035, 1.035)`;
+      card.style.transform = "translateY(-4px) scale(1.02)";
       card.style.setProperty("--mouse-x", `${((x / rect.width) * 100).toFixed(1)}%`);
       card.style.setProperty("--mouse-y", `${((y / rect.height) * 100).toFixed(1)}%`);
     }
@@ -6526,7 +6520,7 @@
     function reset3DTilt(card) {
       if (!card) return;
       card.classList.remove("is-tilting");
-      card.style.transform = "perspective(1100px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)";
+      card.style.transform = "";
     }
 
     // High performance global event delegation
