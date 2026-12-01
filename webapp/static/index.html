@@ -12,7 +12,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Google model-viewer for 3D GLB mascot -->
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=20261201_2" />
+  <link rel="stylesheet" href="/static/style.css?v=20261201_3" />
   <script>
     if (localStorage.getItem("app_theme") === "light") {
       document.documentElement.classList.add("theme-light");
@@ -103,7 +103,7 @@
           <div class="bms-info">
             <div class="bms-title-row">
               <span class="bms-title">GHOST PLAYS</span>
-              <span class="bms-badge"><i data-lucide="sparkles" class="lucide-xs anim-pulse"></i> 3D HUB</span>
+              <span class="bms-badge"><i data-lucide="box" class="lucide-xs anim-pulse"></i> 3D HUB</span>
             </div>
             <div class="bms-sub">Minigame Bot • Play, Battle &amp; Collect Rewards</div>
           </div>
@@ -654,16 +654,16 @@
       <!-- Promotion, Submit Game & Partnership Box -->
       <div class="card promo-inquiry-card">
         <div class="promo-head">
-          <i data-lucide="sparkles" class="promo-star text-yellow"></i>
+          <i data-lucide="rocket" class="promo-star text-yellow"></i>
           <div>
             <h3>Submit Your Game or Promote Channel</h3>
             <p class="promo-sub">Want to add your own HTML5 game to Ghost Plays, or feature your channel to thousands of daily active gamers?</p>
           </div>
         </div>
         <div class="promo-perks">
-          <div class="perk-pill">✨ Featured Channel Spot</div>
-          <div class="perk-pill">🎮 Add Your Own Game to Bot</div>
-          <div class="perk-pill">📢 Broadcast to All Players</div>
+          <div class="perk-pill icon-title-row"><i data-lucide="award" class="lucide-xs"></i> Featured Channel Spot</div>
+          <div class="perk-pill icon-title-row"><i data-lucide="gamepad-2" class="lucide-xs"></i> Add Your Own Game to Bot</div>
+          <div class="perk-pill icon-title-row"><i data-lucide="megaphone" class="lucide-xs"></i> Broadcast to All Players</div>
         </div>
         <a href="https://t.me/ghost_help_and_support_bot" target="_blank" class="btn primary full btn-contact-admin-promo">
           <i data-lucide="send" class="lucide-sm"></i> Chat with Support @ghost_help_and_support_bot
@@ -792,8 +792,8 @@
             <span>Chat</span>
             <span id="chatBadge" class="chat-badge hidden">0</span>
           </button>
-          <button id="btnQuickReaction" class="btn-lichess-tool btn-tool-react hidden-mobile-tool" title="Send Magical Reaction">
-            <i data-lucide="sparkles" class="lucide-sm"></i>
+          <button id="btnQuickReaction" class="btn-lichess-tool btn-tool-react hidden-mobile-tool" title="Send Reaction">
+            <i data-lucide="zap" class="lucide-sm"></i>
             <span>React</span>
           </button>
           <button id="btnRematch" class="btn-lichess-tool btn-tool-rematch hidden" title="Request Rematch">
@@ -887,7 +887,7 @@
 
           <!-- Telegram Premium Reactions Strip -->
           <div class="chat-reactions-strip" id="chatReactionsStrip">
-            <span class="reactions-strip-lbl">✨ Blast:</span>
+            <span class="reactions-strip-lbl icon-title-row"><i data-lucide="zap" class="lucide-xs"></i> Blast:</span>
             <button type="button" class="btn-screen-react" data-emoji="🔥" data-fx="float" title="Fire Surge">🔥</button>
             <button type="button" class="btn-screen-react" data-emoji="🚀" data-fx="rocket" title="Moon Shot">🚀</button>
             <button type="button" class="btn-screen-react" data-emoji="👑" data-fx="rain" title="Crown Royale">👑</button>
@@ -902,11 +902,11 @@
           <!-- MiniGame Bot Personal Mascot & Taunt Stickers Tray -->
           <div class="sticker-picker-tray hidden" id="stickerPickerTray">
             <div class="spt-header">
-              <span class="spt-title icon-title-row"><i data-lucide="sparkles" class="lucide-xs anim-pulse"></i> Sticker Packs</span>
-              <span class="spt-trial-badge" id="stickerTrialBanner">✨ 7-Day Free Trial</span>
+              <span class="spt-title icon-title-row"><i data-lucide="smile" class="lucide-xs anim-pulse"></i> Sticker Packs</span>
+              <span class="spt-trial-badge" id="stickerTrialBanner">🎁 7-Day Free Trial</span>
             </div>
             <div class="sticker-pack-tabs" id="stickerPackTabs">
-              <button type="button" class="sp-tab-btn active icon-title-row" data-pack="all"><i data-lucide="sparkles" class="lucide-xs"></i> All</button>
+              <button type="button" class="sp-tab-btn active icon-title-row" data-pack="all"><i data-lucide="layout-grid" class="lucide-xs"></i> All</button>
               <button type="button" class="sp-tab-btn icon-title-row" data-pack="mascot"><i data-lucide="smile" class="lucide-xs"></i> Mascot</button>
               <button type="button" class="sp-tab-btn icon-title-row" data-pack="originals"><i data-lucide="bot" class="lucide-xs"></i> Bot</button>
               <button type="button" class="sp-tab-btn icon-title-row" data-pack="taunts"><i data-lucide="flame" class="lucide-xs"></i> Taunts</button>
@@ -993,7 +993,7 @@
         <div class="card mascot-stage-card" id="profileMascotStage">
           <div class="mascot-stage-head">
             <div class="msh-title icon-title-row">
-              <i data-lucide="sparkles" class="lucide-xs anim-pulse"></i>
+              <i data-lucide="gamepad-2" class="lucide-xs anim-pulse"></i>
               <span>GHOST MASCOT 3D</span>
             </div>
             <span class="mascot-action-pill" id="mascotActionLabel">WALKING</span>
@@ -1182,7 +1182,7 @@
         <!-- Mini Apps 2.0 Feature: Add to Home Screen -->
         <div class="card homescreen-install-card">
           <div class="homescreen-install-content">
-            <div class="hs-badge"><i data-lucide="sparkles" class="lucide-xs anim-pulse"></i> BOT API 8.0 READY</div>
+            <div class="hs-badge"><i data-lucide="badge-check" class="lucide-xs anim-pulse"></i> BOT API 8.0 READY</div>
             <h3 class="hs-title icon-title-row"><i data-lucide="download" class="lucide-sm anim-bounce"></i> Install Ghost Plays on Phone</h3>
             <p class="hs-desc">Launch instantly from your mobile home screen with full-screen immersive mode, zero browser bars, and ultra-fast loading.</p>
             <div class="hs-btn-row">
@@ -1275,8 +1275,8 @@
         </button>
         <div id="gamePlayerTitle" class="game-player-watermark">Game</div>
         <div class="player-top-nav-actions">
-          <button id="btnPlayerReact" class="player-floating-btn player-btn-react" title="Send Magical Reaction">
-            <span class="btn-sym">✨</span> React
+          <button id="btnPlayerReact" class="player-floating-btn player-btn-react" title="Send Reaction">
+            <i data-lucide="zap" class="lucide-xs"></i> React
           </button>
           <button id="btnPauseGamePlayer" class="player-floating-btn player-btn-pause" title="Pause Game">
             <span class="btn-sym">⏸</span> Pause
@@ -1335,7 +1335,7 @@
           <i data-lucide="plus-circle" class="lucide-xs"></i> Add &amp; Manage Games
         </button>
         <button class="studio-tab-btn" id="tabBtnPromoBanners" data-tab="tabPromoBanners">
-          <i data-lucide="sparkles" class="lucide-xs"></i> Banners
+          <i data-lucide="image" class="lucide-xs"></i> Banners
         </button>
         <button class="studio-tab-btn" id="tabBtnPricing" data-tab="tabPricing">
           <i data-lucide="coins" class="lucide-xs"></i> Pricing
@@ -1439,7 +1439,7 @@
         <div class="card studio-form-card">
           <div class="studio-section-header">
             <div>
-              <h3 class="studio-section-title" id="bannerFormTitle">✨ Customize Sliding Window Banner</h3>
+              <h3 class="studio-section-title icon-title-row" id="bannerFormTitle"><i data-lucide="image" class="lucide-sm"></i> Customize Sliding Window Banner</h3>
               <p class="studio-section-sub">Promote newly built games on the home screen carousel with custom titles, badges, and artwork</p>
             </div>
             <button type="button" id="btnCancelEditBanner" class="btn small outline hidden">↩️ Cancel Edit</button>
@@ -1463,8 +1463,8 @@
                 <span class="bas-sub">1-Click Auto-Fill</span>
               </div>
               <div class="bas-btn-row">
-                <button type="button" id="btnAutoSuggestBanner" class="btn small primary bas-magic-btn">
-                  ✨ Auto-Suggest All Fields
+                <button type="button" id="btnAutoSuggestBanner" class="btn small primary bas-magic-btn icon-title-row">
+                  <i data-lucide="zap" class="lucide-xs"></i> Auto-Suggest All Fields
                 </button>
                 <button type="button" id="btnRandomizeHook" class="btn small outline bas-random-btn">
                   🎲 Randomize Creative Hook
@@ -1949,7 +1949,7 @@
     <div id="modalPopupAd" class="modal hidden" style="z-index:100055;">
       <div class="modal-card popup-ad-card">
         <button type="button" id="btnClosePopupAd" class="popup-ad-close">✕</button>
-        <div class="popup-ad-badge">✨ SPONSORED OFFER</div>
+        <div class="popup-ad-badge icon-title-row"><i data-lucide="megaphone" class="lucide-xs"></i> SPONSORED OFFER</div>
         <img id="popupAdImg" src="/static/banners/welcome_banner.jpg" alt="Promotion" class="popup-ad-img" />
         <h3 id="popupAdTitle" class="popup-ad-title">Special Offer</h3>
         <p id="popupAdDesc" class="popup-ad-desc">Check out this exclusive promotion!</p>
@@ -2233,6 +2233,6 @@
     <div id="reactionToastPill" class="reaction-toast-pill hidden"></div>
   </div>
 
-  <script src="/static/app.js?v=20261201_2"></script>
+  <script src="/static/app.js?v=20261201_3"></script>
 </body>
 </html>

@@ -1478,7 +1478,7 @@
     const elapsedDays = Math.floor((Date.now() - start) / 86400000);
     const daysLeft = Math.max(0, 7 - elapsedDays);
     if (daysLeft > 0) {
-      return { active: true, isPremium: false, daysLeft, label: `✨ ${daysLeft}d Free Trial` };
+      return { active: true, isPremium: false, daysLeft, label: `🎁 ${daysLeft}d Free Trial` };
     }
     return { active: false, isPremium: false, daysLeft: 0, label: "🔒 Trial Ended" };
   }
@@ -2001,7 +2001,7 @@
 
       const card = document.createElement("div");
       card.className = "sticker-card";
-      const premBadge = s.premium ? `<span class="sticker-premium-tag">${sub.active ? "PRO ✨" : "🔒 PRO"}</span>` : "";
+      const premBadge = s.premium ? `<span class="sticker-premium-tag">${sub.active ? "PRO ★" : "🔒 PRO"}</span>` : "";
       card.innerHTML = `
         ${premBadge}
         <div class="sticker-art-wrap">${s.svg}</div>
@@ -4692,7 +4692,11 @@
     }, 400);
   }
 
-  function getAdminSecret() {
+  function getAdminSecret(preferredInputId = "") {
+    if (preferredInputId) {
+      const preferred = document.getElementById(preferredInputId)?.value.trim();
+      if (preferred) return preferred;
+    }
     const fromTourn = document.getElementById("tournAdminSecret")?.value.trim();
     const fromAds = document.getElementById("adsAdminSecret")?.value.trim();
     const fromPricing = document.getElementById("pricingAdminSecret")?.value.trim();
@@ -5024,6 +5028,10 @@
 
   document.getElementById("formAddPromoAd")?.addEventListener("submit", async (e) => {
     e.preventDefault();
+    const secret = getAdminSecret("adsAdminSecret");
+    syncAdminSecret(secret);
+    const rawSkip = parseInt(document.getElementById("adSkipSecInput")?.value ?? "30", 10);
+    const rawReward = parseInt(document.getElementById("adRewardCoinsInput")?.value ?? "100", 10);
     const payload = {
       title: document.getElementById("adTitleInput")?.value.trim() || "Sponsored Offer",
       ad_type: document.getElementById("adTypeSelect")?.value || "video_reward",
@@ -5031,27 +5039,36 @@
       media_url: document.getElementById("adMediaUrlInput")?.value.trim() || "",
       target_url: document.getElementById("adTargetUrlInput")?.value.trim() || "",
       cta_label: document.getElementById("adCtaInput")?.value.trim() || "Visit Offer",
-      skip_seconds: parseInt(document.getElementById("adSkipSecInput")?.value || "30", 10) || 30,
-      reward_coins: parseInt(document.getElementById("adRewardCoinsInput")?.value || "100", 10) || 100,
+      skip_seconds: Number.isNaN(rawSkip) ? 30 : Math.max(0, rawSkip),
+      reward_coins: Number.isNaN(rawReward) ? 100 : Math.max(0, rawReward),
       is_active: 1,
-      user_id: state.userId,
-      admin_secret: getAdminSecret(),
+      user_id: String(state.userId || ""),
+      admin_secret: secret,
     };
-    const res = await fetch("/api/admin/ads", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    if (res.ok) {
-      e.target.reset();
-      document.getElementById("adSkipSecInput").value = "30";
-      document.getElementById("adRewardCoinsInput").value = "100";
-      loadAdminAdsAndTasks();
-      loadPublicAds();
-      alert("✅ Advertisement published!");
-    } else {
-      const err = await res.json().catch(() => ({}));
-      alert(err.detail || "Failed to publish ad");
+    try {
+      const res = await fetch("/api/admin/ads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        e.target.reset();
+        document.getElementById("adSkipSecInput").value = "30";
+        document.getElementById("adRewardCoinsInput").value = "100";
+        const statusEl = document.getElementById("adUploadStatus");
+        if (statusEl) statusEl.textContent = "";
+        loadAdminAdsAndTasks();
+        loadPublicAds();
+        alert("Advertisement published!");
+      } else {
+        const err = await res.json().catch(() => ({}));
+        const detail = Array.isArray(err.detail)
+          ? err.detail.map((d) => d.msg || JSON.stringify(d)).join(", ")
+          : err.detail;
+        alert(detail || `Failed to publish ad (HTTP ${res.status})`);
+      }
+    } catch (err) {
+      alert(`Network error publishing ad: ${err?.message || "unknown error"}`);
     }
   });
 
@@ -6186,7 +6203,7 @@
     const bannerSelectGame = document.getElementById("bannerSelectGame");
     if (bannerSelectGame) bannerSelectGame.value = "";
     const titleEl = document.getElementById("bannerFormTitle");
-    if (titleEl) titleEl.textContent = "✨ Customize Sliding Window Banner";
+    if (titleEl) titleEl.textContent = "Customize Sliding Window Banner";
     const submitBtn = document.getElementById("btnSubmitBanner");
     if (submitBtn) submitBtn.textContent = "💾 Save Sliding Window Banner";
     document.getElementById("btnCancelEditBanner")?.classList.add("hidden");

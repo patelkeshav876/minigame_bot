@@ -120,3 +120,68 @@ def test_promo_banners_storage_crud():
     # Delete
     deleted = storage.delete_promo_banner(new_b["id"])
     assert deleted is True
+
+
+def test_promo_ads_storage_crud():
+    from core.storage import storage
+
+    created = storage.add_promo_ad(
+        title="Ghost VIP Video Offer",
+        description="Watch 30s to earn coins!",
+        ad_type="video_reward",
+        media_url="/static/uploads/test_promo.mp4",
+        target_url="https://example.com/offer",
+        cta_label="Watch Now",
+        skip_seconds=30,
+        reward_coins=150,
+        is_active=1,
+    )
+    assert created["id"] is not None
+    assert created["title"] == "Ghost VIP Video Offer"
+    assert created["ad_type"] == "video_reward"
+    assert created["reward_coins"] == 150
+
+    active_ads = storage.list_promo_ads(only_active=True)
+    assert any(int(a["id"]) == int(created["id"]) for a in active_ads)
+
+    updated = storage.update_promo_ad(created["id"], is_active=0, reward_coins=200)
+    assert updated is not None
+    assert updated["is_active"] == 0
+    assert updated["reward_coins"] == 200
+
+    assert storage.delete_promo_ad(created["id"]) is True
+
+
+def test_postgres_cursor_wrapper_returning_id_and_rowcount():
+    from core.storage import PostgresCursorWrapper
+
+    class _FakeCursor:
+        def __init__(self):
+            self.last_sql = ""
+            self.last_params = ()
+            self.rowcount = 1
+
+        def execute(self, sql, params=()):
+            self.last_sql = sql
+            self.last_params = params
+
+        def fetchone(self):
+            return {"id": 42}
+
+        def fetchall(self):
+            return []
+
+    for table in ("promo_ads", "promo_banners", "subscribe_tasks", "tournaments"):
+        fake = _FakeCursor()
+        cur = PostgresCursorWrapper(fake)
+        cur.execute(f"  INSERT INTO {table} (title) VALUES (?)", ("Test",))
+        assert fake.last_sql.endswith(" RETURNING id")
+        assert "%s" in fake.last_sql
+        assert cur.lastrowid == 42
+
+    fake_del = _FakeCursor()
+    fake_del.rowcount = 1
+    del_cur = PostgresCursorWrapper(fake_del)
+    del_cur.execute("DELETE FROM promo_ads WHERE id = ?", (42,))
+    assert "RETURNING" not in fake_del.last_sql
+    assert del_cur.rowcount == 1

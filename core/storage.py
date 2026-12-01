@@ -144,9 +144,18 @@ DEFAULT_PROMO_BANNERS = [
 
 
 class PostgresCursorWrapper:
+    _RETURNING_ID_TABLES_RE = re.compile(
+        r"^\s*INSERT\s+INTO\s+(?:custom_games|pending_deposits|match_history|star_payments|promo_banners|promo_ads|subscribe_tasks|tournaments)\b",
+        re.IGNORECASE,
+    )
+
     def __init__(self, raw_cursor: Any) -> None:
         self.cursor = raw_cursor
         self.lastrowid: int | None = None
+
+    @property
+    def rowcount(self) -> int:
+        return int(getattr(self.cursor, "rowcount", 0) or 0)
 
     def execute(self, sql: str, params: tuple = ()) -> PostgresCursorWrapper:
         adapted_sql = sql.replace("?", "%s")
@@ -156,18 +165,15 @@ class PostgresCursorWrapper:
 
         needs_returning = False
         upper = adapted_sql.strip().upper()
-        if upper.startswith("INSERT INTO") and "RETURNING" not in upper:
-            for table in ("custom_games", "pending_deposits", "match_history", "star_payments"):
-                if f"INSERT INTO {table}" in adapted_sql or f"insert into {table}" in adapted_sql:
-                    adapted_sql += " RETURNING id"
-                    needs_returning = True
-                    break
+        if "RETURNING" not in upper and self._RETURNING_ID_TABLES_RE.search(adapted_sql):
+            adapted_sql += " RETURNING id"
+            needs_returning = True
 
         self.cursor.execute(adapted_sql, params)
         if needs_returning:
             row = self.cursor.fetchone()
-            if row:
-                self.lastrowid = row["id"] if (isinstance(row, dict) or hasattr(row, "__getitem__")) else row[0]
+            if row is not None:
+                self.lastrowid = row[0] if isinstance(row, (tuple, list)) else row["id"]
         return self
 
     def fetchone(self) -> Any:
@@ -1414,8 +1420,12 @@ class GameStorage:
                 (clean_title, badge.strip()[:48], badge2.strip()[:48], description.strip()[:240], image_url.strip(), game_url.strip(), game_title.strip()[:64], (game_icon or "🎮").strip()[:8], bg_theme.strip()[:32], int(order_idx), int(is_active), now),
             )
             conn.commit()
-            row = conn.execute("SELECT * FROM promo_banners WHERE id = ?", (cur.lastrowid,)).fetchone()
-            return dict(row)
+            row = (
+                conn.execute("SELECT * FROM promo_banners WHERE id = ?", (cur.lastrowid,)).fetchone()
+                if cur.lastrowid is not None
+                else conn.execute("SELECT * FROM promo_banners ORDER BY id DESC LIMIT 1").fetchone()
+            )
+            return dict(row) if row else {}
 
     def update_promo_banner(
         self,
@@ -1497,8 +1507,12 @@ class GameStorage:
                 ),
             )
             conn.commit()
-            row = conn.execute("SELECT * FROM promo_ads WHERE id = ?", (cur.lastrowid,)).fetchone()
-            return dict(row)
+            row = (
+                conn.execute("SELECT * FROM promo_ads WHERE id = ?", (cur.lastrowid,)).fetchone()
+                if cur.lastrowid is not None
+                else conn.execute("SELECT * FROM promo_ads ORDER BY id DESC LIMIT 1").fetchone()
+            )
+            return dict(row) if row else {}
 
     def update_promo_ad(
         self,
@@ -1584,8 +1598,12 @@ class GameStorage:
                 ),
             )
             conn.commit()
-            row = conn.execute("SELECT * FROM subscribe_tasks WHERE id = ?", (cur.lastrowid,)).fetchone()
-            return dict(row)
+            row = (
+                conn.execute("SELECT * FROM subscribe_tasks WHERE id = ?", (cur.lastrowid,)).fetchone()
+                if cur.lastrowid is not None
+                else conn.execute("SELECT * FROM subscribe_tasks ORDER BY id DESC LIMIT 1").fetchone()
+            )
+            return dict(row) if row else {}
 
     def delete_subscribe_task(self, task_id: int | str) -> bool:
         with self._lock, self._connect() as conn:
