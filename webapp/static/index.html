@@ -21,7 +21,7 @@
     }
   }
   </script>
-  <link rel="stylesheet" href="/static/style.css?v=20261202_2" />
+  <link rel="stylesheet" href="/static/style.css?v=20261202_3" />
   <script>
     if (localStorage.getItem("app_theme") === "light") {
       document.documentElement.classList.add("theme-light");
@@ -94,16 +94,16 @@
           <div class="bms-3d-wrap" id="homeMascotLogoWrap" title="Tap to interact with our 3D mascot!">
             <model-viewer
               id="homeMascotViewer"
-              src="/static/gamebot_rigged.glb?v=20261202_1"
-              poster="/static/gamebot_poster.png"
+              src="/static/chibi_rigged.glb?v=20261202_3"
+              poster="/static/chibi_poster.png"
               alt="Starry Gamebot 3D Logo"
               autoplay
-              animation-name="Walk"
+              animation-name="Idle"
               auto-rotate
-              rotation-per-second="22deg"
+              rotation-per-second="18deg"
               camera-controls
               disable-zoom
-              camera-orbit="12deg 82deg 112%"
+              camera-orbit="10deg 82deg 118%"
               field-of-view="30deg"
               shadow-intensity="0.5"
               exposure="1.05"
@@ -1116,31 +1116,41 @@
             </div>
             <div class="msh-pills-row">
               <span class="mascot-emotion-pill" id="mascotEmotionLabel">HAPPY</span>
-              <span class="mascot-action-pill" id="mascotActionLabel">WALKING</span>
+              <span class="mascot-action-pill" id="mascotActionLabel">IDLE</span>
             </div>
           </div>
 
-          <div class="mascot-variant-controls" id="mascotVariantControls">
-            <button type="button" class="mascot-var-btn active" data-variant="duo">🤝 Both Duo</button>
-            <button type="button" class="mascot-var-btn" data-variant="tall">🤖 Tall Bot</button>
-            <button type="button" class="mascot-var-btn" data-variant="chibi">👾 Chibi Bot</button>
+          <div class="mascot-toggle-row" id="mascotBotToggles">
+            <button type="button" id="toggleChibiBot" class="mascot-toggle-btn is-on" aria-pressed="true">
+              <span>👾 Chibi Bot</span>
+              <span class="mascot-toggle-state">ON</span>
+            </button>
+            <button type="button" id="toggleTallBot" class="mascot-toggle-btn" aria-pressed="false">
+              <span>🤖 Long Bot</span>
+              <span class="mascot-toggle-state">OFF</span>
+            </button>
           </div>
 
           <div class="mascot-stunt-track" id="mascotStuntTrack">
             <div class="mascot-ambient-glow"></div>
             <div class="mascot-particles-layer" id="mascotParticles"></div>
-            <div class="mascot-speech-bubble" id="mascotStatusBubble">Walking Arena • Drag to Orbit, Tap for Action!</div>
+            <div class="mascot-speech-bubble" id="mascotStatusBubble">Chilling calmly • Acts every few seconds!</div>
 
             <div class="mascot-stage-viewport">
               <canvas id="profileGamebotCanvas" class="gamebot-stage-canvas"></canvas>
-              <img id="profileGamebotFallback" src="/static/gamebot_poster.png" alt="Starry Gamebot 3D" class="gamebot-fallback-img" />
+              <img id="profileGamebotFallback" src="/static/chibi_poster.png" alt="Starry Gamebot 3D" class="gamebot-fallback-img" />
+              <div id="mascotBotDisabledNotice" class="mascot-disabled-notice hidden">
+                <span>3D Bot Disabled</span>
+                <small>Turn ON Chibi Bot or Long Bot above</small>
+              </div>
             </div>
 
             <div class="mascot-track-floor"></div>
           </div>
 
-          <div class="mascot-stunt-controls mascot-stunt-controls-6" id="mascotStuntControls">
-            <button type="button" class="mascot-stunt-btn active icon-title-row" data-stunt="walk"><i data-lucide="footprints" class="lucide-xs"></i> Walk</button>
+          <div class="mascot-stunt-controls mascot-stunt-controls-7" id="mascotStuntControls">
+            <button type="button" class="mascot-stunt-btn active icon-title-row" data-stunt="idle"><i data-lucide="sparkles" class="lucide-xs"></i> Idle</button>
+            <button type="button" class="mascot-stunt-btn icon-title-row" data-stunt="walk"><i data-lucide="footprints" class="lucide-xs"></i> Walk</button>
             <button type="button" class="mascot-stunt-btn icon-title-row" data-stunt="sit"><i data-lucide="armchair" class="lucide-xs"></i> Sit</button>
             <button type="button" class="mascot-stunt-btn icon-title-row" data-stunt="kick"><i data-lucide="zap" class="lucide-xs"></i> Kick</button>
             <button type="button" class="mascot-stunt-btn icon-title-row" data-stunt="jump"><i data-lucide="arrow-up" class="lucide-xs"></i> Jump</button>
@@ -2323,7 +2333,7 @@
     <span class="smb-lbl">Buddy</span>
   </button>
 
-  <script type="module" src="/static/gamebot3d.js?v=20261202_2"></script>
-  <script src="/static/app.js?v=20261202_2"></script>
+  <script type="module" src="/static/gamebot3d.js?v=20261202_3"></script>
+  <script src="/static/app.js?v=20261202_3"></script>
 </body>
 </html>

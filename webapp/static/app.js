@@ -947,112 +947,75 @@
       id: "mascot_hello",
       pack: "mascot",
       title: "WAVE HI!",
-      tag: "3D Motion",
+      tag: "Chibi 3D",
       emoji: "👋",
       fx: "float",
-      svg: `<img src="/static/stickers/stk_wave.webp?v=20261202_1" alt="Wave Hi!" class="gamebot-sticker-img" loading="lazy" />`,
+      svg: `<img src="/static/stickers/chibi_wave.webp?v=20261202_3" alt="Wave Hi!" class="gamebot-sticker-img" loading="lazy" />`,
     },
     mascot_sit: {
       id: "mascot_sit",
       pack: "mascot",
       title: "CHILL SIT",
-      tag: "3D Motion",
+      tag: "Chibi 3D",
       emoji: "🪑",
       fx: "float",
-      svg: `<img src="/static/stickers/stk_sit.webp?v=20261202_1" alt="Chill Sit" class="gamebot-sticker-img" loading="lazy" />`,
+      svg: `<img src="/static/stickers/chibi_sit.webp?v=20261202_3" alt="Chill Sit" class="gamebot-sticker-img" loading="lazy" />`,
     },
     mascot_kick: {
       id: "mascot_kick",
       pack: "mascot",
       title: "POWER KICK!",
-      tag: "3D Motion",
+      tag: "Chibi 3D",
       emoji: "⚽",
       fx: "blast",
-      svg: `<img src="/static/stickers/stk_kick.webp?v=20261202_1" alt="Power Kick!" class="gamebot-sticker-img" loading="lazy" />`,
+      svg: `<img src="/static/stickers/chibi_kick.webp?v=20261202_3" alt="Power Kick!" class="gamebot-sticker-img" loading="lazy" />`,
     },
     mascot_gg: {
       id: "mascot_gg",
       pack: "mascot",
-      title: "WALK ON!",
-      tag: "3D Motion",
+      title: "STROLL ON!",
+      tag: "Chibi 3D",
       emoji: "🚶",
       fx: "rain",
-      svg: `<img src="/static/stickers/stk_walk.webp?v=20261202_1" alt="Walk On!" class="gamebot-sticker-img" loading="lazy" />`,
+      svg: `<img src="/static/stickers/chibi_walk.webp?v=20261202_3" alt="Stroll On!" class="gamebot-sticker-img" loading="lazy" />`,
     },
     mascot_stunt: {
       id: "mascot_stunt",
       pack: "mascot",
-      title: "SKY JUMP!",
-      tag: "3D Motion",
+      title: "HAPPY JUMP!",
+      tag: "Chibi 3D",
       emoji: "🚀",
       fx: "rocket",
-      svg: `<img src="/static/stickers/stk_jump.webp?v=20261202_1" alt="Sky Jump!" class="gamebot-sticker-img" loading="lazy" />`,
+      svg: `<img src="/static/stickers/chibi_jump.webp?v=20261202_3" alt="Happy Jump!" class="gamebot-sticker-img" loading="lazy" />`,
     },
     mascot_hype: {
       id: "mascot_hype",
       pack: "mascot",
       title: "TOO COOL!",
-      tag: "3D Motion",
+      tag: "Chibi 3D",
       emoji: "😎",
       fx: "rain",
-      svg: `<img src="/static/stickers/stk_cool.webp?v=20261202_1" alt="Too Cool!" class="gamebot-sticker-img" loading="lazy" />`,
+      svg: `<img src="/static/stickers/chibi_cool.webp?v=20261202_3" alt="Too Cool!" class="gamebot-sticker-img" loading="lazy" />`,
     },
     mascot_love: {
       id: "mascot_love",
       pack: "mascot",
       title: "DANCE LOVE",
-      tag: "3D Motion",
+      tag: "Chibi 3D",
       emoji: "💖",
       fx: "float",
       premium: true,
-      svg: `<img src="/static/stickers/stk_dance.webp?v=20261202_1" alt="Dance Love" class="gamebot-sticker-img" loading="lazy" />`,
+      svg: `<img src="/static/stickers/chibi_dance.webp?v=20261202_3" alt="Dance Love" class="gamebot-sticker-img" loading="lazy" />`,
     },
     mascot_shock: {
       id: "mascot_shock",
       pack: "mascot",
       title: "LOL HAHA!",
-      tag: "3D Motion",
+      tag: "Chibi 3D",
       emoji: "😄",
       fx: "blast",
       premium: true,
-      svg: `<img src="/static/stickers/stk_laugh.webp?v=20261202_2" alt="LOL Haha!" class="gamebot-sticker-img" loading="lazy" />`,
-    },
-    chibi_wave: {
-      id: "chibi_wave",
-      pack: "mascot",
-      title: "CHIBI HI!",
-      tag: "Chibi 3D",
-      emoji: "👾",
-      fx: "float",
-      svg: `<img src="/static/stickers/chibi_wave.webp?v=20261202_2" alt="Chibi Hi!" class="gamebot-sticker-img" loading="lazy" />`,
-    },
-    chibi_sit: {
-      id: "chibi_sit",
-      pack: "mascot",
-      title: "CHIBI CHILL",
-      tag: "Chibi 3D",
-      emoji: "🪑",
-      fx: "float",
-      svg: `<img src="/static/stickers/chibi_sit.webp?v=20261202_2" alt="Chibi Chill" class="gamebot-sticker-img" loading="lazy" />`,
-    },
-    chibi_kick: {
-      id: "chibi_kick",
-      pack: "mascot",
-      title: "CHIBI KICK",
-      tag: "Chibi 3D",
-      emoji: "⚡",
-      fx: "blast",
-      svg: `<img src="/static/stickers/chibi_kick.webp?v=20261202_2" alt="Chibi Kick" class="gamebot-sticker-img" loading="lazy" />`,
-    },
-    chibi_dance: {
-      id: "chibi_dance",
-      pack: "mascot",
-      title: "CHIBI LOVE",
-      tag: "Chibi 3D",
-      emoji: "💖",
-      fx: "rain",
-      premium: true,
-      svg: `<img src="/static/stickers/chibi_dance.webp?v=20261202_2" alt="Chibi Love" class="gamebot-sticker-img" loading="lazy" />`,
+      svg: `<img src="/static/stickers/chibi_laugh.webp?v=20261202_3" alt="LOL Haha!" class="gamebot-sticker-img" loading="lazy" />`,
     },
     bot_gg: {
       id: "bot_gg",
@@ -1514,10 +1477,6 @@
     mascot_hype: "mascot",
     mascot_love: "mascot",
     mascot_shock: "mascot",
-    chibi_wave: "mascot",
-    chibi_sit: "mascot",
-    chibi_kick: "mascot",
-    chibi_dance: "mascot",
     bot_gg: "originals",
     bot_fire: "originals",
     bot_rocket: "originals",
@@ -7046,25 +7005,32 @@
   function initProfileMascotStage() {
     const canvas = document.getElementById("profileGamebotCanvas");
     const fallbackEl = document.getElementById("profileGamebotFallback");
+    const emptyNoticeEl = document.getElementById("mascotBotDisabledNotice");
     const actionLbl = document.getElementById("mascotActionLabel");
     const emotionLbl = document.getElementById("mascotEmotionLabel");
     const bubble = document.getElementById("mascotStatusBubble");
     const particles = document.getElementById("mascotParticles");
-    const varWrap = document.getElementById("mascotVariantControls");
+    const toggleChibiBtn = document.getElementById("toggleChibiBot");
+    const toggleTallBtn = document.getElementById("toggleTallBot");
     const ctrlWrap = document.getElementById("mascotStuntControls");
     const emoWrap = document.getElementById("mascotEmotionControls");
 
     const actionMeta = {
-      walk: { label: "WALKING", line: "Walking Arena • Tap Action or Drag 3D!" },
-      sit: { label: "SITTING", line: "Taking a seat on the Gaming Block!" },
+      idle: { label: "IDLE", line: "Chilling calmly • Acts every few seconds!" },
+      walk: { label: "WALKING", line: "Strolling calmly • Drag to Orbit 3D!" },
+      sit: { label: "SITTING", line: "Sitting comfortably and swinging feet!" },
       kick: { label: "KICKING", line: "POW! Kicking the Glowing Star Orb!" },
-      jump: { label: "JUMPING", line: "Boing! Leaping onto the Platform!" },
+      jump: { label: "JUMPING", line: "Boing! Happy Jump!" },
       dance: { label: "DANCING", line: "Victory Dance Groove Mode!" },
       wave: { label: "WAVING", line: "Hey Player! Let's play a game!" },
     };
 
     const particleColors = ["#fde047", "#67e8f9", "#a7eed9", "#f472b6", "#c4b5fd"];
     let profileStageCtrl = null;
+    let botToggles = {
+      chibi: localStorage.getItem("gamebot_enable_chibi") !== "false",
+      tall: localStorage.getItem("gamebot_enable_tall") === "true",
+    };
 
     function spawnMascotSparkles(count = 7) {
       if (!particles) return;
@@ -7083,7 +7049,7 @@
     }
 
     function updateActionUi(mode) {
-      const meta = actionMeta[mode] || actionMeta.walk;
+      const meta = actionMeta[mode] || actionMeta.idle;
       if (actionLbl) actionLbl.textContent = meta.label;
       if (bubble) bubble.textContent = meta.line;
       ctrlWrap?.querySelectorAll(".mascot-stunt-btn").forEach((btn) => {
@@ -7098,10 +7064,36 @@
       });
     }
 
-    function updateVariantUi(variantKey) {
-      varWrap?.querySelectorAll(".mascot-var-btn").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.variant === variantKey);
-      });
+    function syncHomeViewerForToggles(t) {
+      const hv = document.getElementById("homeMascotViewer");
+      const wrap = document.getElementById("homeMascotLogoWrap");
+      if (!hv || !wrap) return;
+      if (!t.chibi && !t.tall) {
+        wrap.classList.add("hidden");
+        return;
+      }
+      wrap.classList.remove("hidden");
+      const desiredSrc = t.chibi
+        ? "/static/chibi_rigged.glb?v=20261202_3"
+        : "/static/gamebot_rigged.glb?v=20261202_3";
+      if (!hv.getAttribute("src")?.includes(t.chibi ? "chibi_rigged" : "gamebot_rigged")) {
+        hv.setAttribute("src", desiredSrc);
+        hv.setAttribute("poster", t.chibi ? "/static/chibi_poster.png" : "/static/gamebot_poster.png");
+      }
+    }
+
+    function updateTogglesUi(nextToggles) {
+      if (nextToggles) botToggles = { ...nextToggles };
+      const applyBtn = (btn, on) => {
+        if (!btn) return;
+        btn.classList.toggle("is-on", on);
+        btn.setAttribute("aria-pressed", String(on));
+        const st = btn.querySelector(".mascot-toggle-state");
+        if (st) st.textContent = on ? "ON" : "OFF";
+      };
+      applyBtn(toggleChibiBtn, botToggles.chibi);
+      applyBtn(toggleTallBtn, botToggles.tall);
+      syncHomeViewerForToggles(botToggles);
     }
 
     function boot3DEngines() {
@@ -7110,9 +7102,10 @@
         window.Gamebot3D.initProfileStage({
           canvas,
           fallbackEl,
+          emptyNoticeEl,
           onActionChange: updateActionUi,
           onEmotionChange: updateEmotionUi,
-          onVariantChange: updateVariantUi,
+          onTogglesChange: updateTogglesUi,
           onSparkle: spawnMascotSparkles,
         }).then((ctrl) => {
           if (ctrl) profileStageCtrl = ctrl;
@@ -7139,26 +7132,28 @@
       }
     }
 
+    updateTogglesUi(botToggles);
     if (window.Gamebot3D) {
       boot3DEngines();
     } else {
       window.addEventListener("gamebot3d:ready", boot3DEngines, { once: true });
     }
 
-    varWrap?.querySelectorAll(".mascot-var-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const nextVar = btn.dataset.variant || "duo";
-        haptic("light");
-        updateVariantUi(nextVar);
-        profileStageCtrl?.setVariant(nextVar);
-        window.__siteBuddyCtrl?.setVariant?.(nextVar);
-        spawnMascotSparkles(5);
-      });
-    });
+    function handleToggleChange(which) {
+      haptic("light");
+      const next = { ...botToggles, [which]: !botToggles[which] };
+      updateTogglesUi(next);
+      profileStageCtrl?.setBotToggles(next);
+      window.__siteBuddyCtrl?.setBotToggles?.(next);
+      if (next[which]) spawnMascotSparkles(5);
+    }
+
+    toggleChibiBtn?.addEventListener("click", () => handleToggleChange("chibi"));
+    toggleTallBtn?.addEventListener("click", () => handleToggleChange("tall"));
 
     ctrlWrap?.querySelectorAll(".mascot-stunt-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const mode = btn.dataset.stunt || "walk";
+        const mode = btn.dataset.stunt || "idle";
         haptic("medium");
         updateActionUi(mode);
         profileStageCtrl?.setMode(mode, { manual: true });
@@ -7179,7 +7174,7 @@
     document.getElementById("btnHomeOpenMascot")?.addEventListener("click", () => {
       haptic("medium");
       showView("profile");
-      setTimeout(() => profileStageCtrl?.setMode("kick", { manual: true }), 220);
+      setTimeout(() => profileStageCtrl?.setMode("wave", { manual: true, autoReturnMs: 3200 }), 220);
     });
 
     const homeLogoWrap = document.getElementById("homeMascotLogoWrap");
@@ -7197,11 +7192,11 @@
           if (hv) {
             haptic("light");
             hv.setAttribute("animation-name", "Wave");
-            hv.setAttribute("rotation-per-second", "180deg");
+            hv.setAttribute("rotation-per-second", "120deg");
             setTimeout(() => {
-              hv.setAttribute("animation-name", "Walk");
-              hv.setAttribute("rotation-per-second", "22deg");
-            }, 1600);
+              hv.setAttribute("animation-name", "Idle");
+              hv.setAttribute("rotation-per-second", "18deg");
+            }, 1800);
           }
         }
       });

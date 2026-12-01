@@ -8795,16 +8795,95 @@ body.theme-light .mascot-var-btn.active {
   border-color: #1c1b18;
 }
 
-.mascot-stunt-controls-6 {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 6px !important;
-  margin-bottom: 8px;
+.mascot-toggle-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+  z-index: 3;
 }
 
-@media (min-width: 520px) {
-  .mascot-stunt-controls-6 {
-    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
-  }
+.mascot-toggle-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(15, 23, 42, 0.65);
+  color: #94a3b8;
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.mascot-toggle-state {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.6rem;
+  font-weight: 900;
+  background: rgba(148, 163, 184, 0.18);
+  color: #94a3b8;
+}
+
+.mascot-toggle-btn.is-on {
+  border-color: rgba(103, 232, 249, 0.55);
+  background: rgba(56, 189, 248, 0.16);
+  color: #ffffff;
+}
+
+.mascot-toggle-btn.is-on .mascot-toggle-state {
+  background: #10b981;
+  color: #ffffff;
+}
+
+body.theme-light .mascot-toggle-btn {
+  background: #ffffff;
+  color: #6b685f;
+  border-color: rgba(28, 27, 24, 0.12);
+}
+
+body.theme-light .mascot-toggle-btn.is-on {
+  border-color: #1c1b18;
+  background: #f4efe6;
+  color: #1c1b18;
+}
+
+body.theme-light .mascot-toggle-btn.is-on .mascot-toggle-state {
+  background: #d95338;
+  color: #ffffff;
+}
+
+.mascot-disabled-notice {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  color: var(--muted);
+  font-weight: 800;
+  font-size: 0.86rem;
+  pointer-events: none;
+}
+
+.mascot-disabled-notice small {
+  font-size: 0.7rem;
+  opacity: 0.78;
+}
+
+.gamebot-stage-canvas.is-paused {
+  opacity: 0;
+}
+
+.mascot-stunt-controls-7 {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  margin-bottom: 8px;
 }
 
 .mascot-emotion-controls {

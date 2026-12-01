@@ -6,7 +6,7 @@ const TEX_SIZE = 1024;
 
 const MODEL_CONFIGS = {
   tall: {
-    url: "/static/gamebot_rigged.glb?v=20261202_2",
+    url: "/static/gamebot_rigged.glb?v=20261202_3",
     visor: {
       x: 230,
       y: 345,
@@ -21,11 +21,10 @@ const MODEL_CONFIGS = {
     },
     scale: 1.0,
     baseY: 0.0,
-    sitY: 0.17,
-    jumpBenchY: 0.33,
+    sitFloorY: 0.0,
   },
   chibi: {
-    url: "/static/chibi_rigged.glb?v=20261202_2",
+    url: "/static/chibi_rigged.glb?v=20261202_3",
     visor: {
       x: 388,
       y: 456,
@@ -38,14 +37,26 @@ const MODEL_CONFIGS = {
       ryMul: 0.46,
       drawScale: 1.12,
     },
-    scale: 0.62,
+    scale: 0.64,
     baseY: -0.5,
-    sitY: 0.21,
-    jumpBenchY: 0.33,
+    sitFloorY: 0.02,
   },
 };
 
 const _modelCache = {};
+
+function readBotToggles() {
+  const chibiOn = localStorage.getItem("gamebot_enable_chibi") !== "false";
+  const tallOn = localStorage.getItem("gamebot_enable_tall") === "true";
+  return { chibi: chibiOn, tall: tallOn };
+}
+
+function resolveVariant({ chibi, tall }) {
+  if (chibi && tall) return "duo";
+  if (chibi) return "chibi";
+  if (tall) return "tall";
+  return "off";
+}
 
 function buildCleanBaseCanvas(img, visor) {
   const c = document.createElement("canvas");
@@ -81,7 +92,7 @@ function buildCleanBaseCanvas(img, visor) {
 }
 
 async function loadModelPackage(key) {
-  const cfg = MODEL_CONFIGS[key] || MODEL_CONFIGS.tall;
+  const cfg = MODEL_CONFIGS[key] || MODEL_CONFIGS.chibi;
   if (_modelCache[key]) return _modelCache[key];
 
   const loader = new GLTFLoader();
@@ -122,7 +133,6 @@ function drawFaceArtwork(ctx, emCtx, visor, emotion, blink, phase) {
     if (emCtx) fn(emCtx, true);
   };
 
-  // Rosy cheek blush
   drawBoth((c, isEm) => {
     const alpha = emotion === "love" ? (isEm ? 0.45 : 0.72) : isEm ? 0.25 : 0.48;
     c.fillStyle = `rgba(244, 114, 182, ${alpha})`;
@@ -386,8 +396,8 @@ function createCharacterInstance(pkg) {
   });
 
   let activeActionName = null;
-  function playAction(name, { loop = true, fade = 0.22, timeScale = 1 } = {}) {
-    const targetName = actions[name] ? name : actions.Walk ? "Walk" : Object.keys(actions)[0];
+  function playAction(name, { loop = true, fade = 0.28, timeScale = 1 } = {}) {
+    const targetName = actions[name] ? name : actions.Idle ? "Idle" : Object.keys(actions)[0];
     if (!targetName) return null;
     const next = actions[targetName];
     next.enabled = true;
@@ -409,12 +419,12 @@ function createCharacterInstance(pkg) {
   let currentEmotion = "happy";
   let lastPaintKey = "";
   let blinkUntil = 0;
-  let nextBlinkAt = performance.now() + 2400 + Math.random() * 1400;
+  let nextBlinkAt = performance.now() + 2600 + Math.random() * 1400;
 
   function updateFace(nowMs) {
     if (nowMs >= nextBlinkAt) {
       blinkUntil = nowMs + 150;
-      nextBlinkAt = nowMs + 2400 + Math.random() * 2200;
+      nextBlinkAt = nowMs + 2600 + Math.random() * 2400;
     }
     const isBlinking = nowMs < blinkUntil;
     const lovePhase = currentEmotion === "love" ? Math.floor(nowMs / 100) : 0;
@@ -491,25 +501,21 @@ function makeFloorShadowMesh(scene) {
 }
 
 // =========================================================
-// 1. PROFILE PAGE INTERACTIVE 3D PLAYGROUND (TALL / CHIBI / BOTH DUO)
+// 1. PROFILE PAGE INTERACTIVE 3D PLAYGROUND (CHIBI DEFAULT, LONG OPTIONAL)
 // =========================================================
 async function initProfileStage({
   canvas,
   fallbackEl,
+  emptyNoticeEl,
   onActionChange,
   onEmotionChange,
-  onVariantChange,
+  onTogglesChange,
   onSparkle,
 } = {}) {
   if (!canvas) return null;
 
-  let tallPkg;
-  try {
-    tallPkg = await loadModelPackage("tall");
-  } catch (err) {
-    console.warn("Gamebot3D Profile load failed, keeping fallback:", err);
-    return null;
-  }
+  let toggles = readBotToggles();
+  let variant = resolveVariant(toggles);
 
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -536,31 +542,11 @@ async function initProfileStage({
   window.addEventListener("resize", resize);
 
   const shadowMain = makeFloorShadowMesh(scene);
-  const shadowChibi = makeFloorShadowMesh(scene);
-  shadowChibi.visible = false;
+  const shadowAlt = makeFloorShadowMesh(scene);
+  shadowMain.visible = false;
+  shadowAlt.visible = false;
 
-  // 3D Prop 1: Interactive Gaming Bench / Seat Block (Sit & Jump Upon!)
-  const benchGroup = new THREE.Group();
-  const benchBase = new THREE.Mesh(
-    new THREE.BoxGeometry(0.48, 0.28, 0.34),
-    new THREE.MeshStandardMaterial({ color: 0xd95338, roughness: 0.45, metalness: 0.12 })
-  );
-  const benchCushion = new THREE.Mesh(
-    new THREE.BoxGeometry(0.51, 0.075, 0.37),
-    new THREE.MeshStandardMaterial({ color: 0xf7dfc1, roughness: 0.5, metalness: 0.05 })
-  );
-  benchCushion.position.y = 0.16;
-  const benchStar = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.06, 0),
-    new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.35, roughness: 0.3 })
-  );
-  benchStar.position.set(0, 0.0, 0.18);
-  benchGroup.add(benchBase, benchCushion, benchStar);
-  benchGroup.position.set(0.56, -0.355, 0.02);
-  benchGroup.rotation.y = -0.28;
-  scene.add(benchGroup);
-
-  // 3D Prop 2: Kicking Glowing Star Orb
+  // Clean kick-only Glowing Star Orb (hidden unless Kick action runs!)
   const orbGroup = new THREE.Group();
   const orbMesh = new THREE.Mesh(
     new THREE.IcosahedronGeometry(0.11, 1),
@@ -578,19 +564,13 @@ async function initProfileStage({
   );
   orbRing.rotation.x = Math.PI * 0.42;
   orbGroup.add(orbMesh, orbRing);
-  const orbHome = { x: -0.46, y: -0.375, z: 0.18 };
+  const orbHome = { x: -0.32, y: -0.38, z: 0.16 };
   orbGroup.position.set(orbHome.x, orbHome.y, orbHome.z);
+  orbGroup.visible = false;
   scene.add(orbGroup);
 
-  let tallBot = createCharacterInstance(tallPkg);
-  let chibiBot = null;
-  scene.add(tallBot.model);
-
-  canvas.classList.add("is-ready");
-  if (fallbackEl) fallbackEl.style.display = "none";
-
-  let variant = localStorage.getItem("gamebot_character_mode") || "duo"; // tall | chibi | duo
-  let mode = "walk";
+  const instances = { chibi: null, tall: null };
+  let mode = "idle";
   let currentEmotion = "happy";
   let pinnedEmotion = false;
   let userYawOffset = 0;
@@ -599,18 +579,18 @@ async function initProfileStage({
 
   let posX = 0;
   let posY = 0;
-  let yaw = 0.22;
+  let yaw = 0.16;
   let walkDir = 1;
-  let cPosX = -0.36;
+  let cPosX = 0.24;
   let cPosY = 0;
-  let cYaw = 0.25;
+  let cYaw = -0.18;
   let cWalkDir = -1;
 
-  let sitElapsed = 0;
   let jumpElapsed = 0;
-  let kickState = { active: false, phase: 0, vx: 0, vy: 0, vz: 0, px: orbHome.x, py: orbHome.y, pz: orbHome.z, hitDone: false };
-  let benchBounce = 0;
-  let autoActionTimer = 0;
+  let kickState = { phase: 0, vx: 0, vy: 0, vz: 0, px: orbHome.x, py: orbHome.y, pz: orbHome.z, hitDone: false };
+  let idleWaitTimer = 0;
+  let autoEndTimer = null;
+  let nextAutoDelay = 8.5;
 
   const ACTION_DEFAULT_EMOTION = {
     idle: "happy",
@@ -623,74 +603,82 @@ async function initProfileStage({
   };
 
   function getActiveBots() {
-    if (variant === "chibi") return chibiBot ? [chibiBot] : [tallBot];
-    if (variant === "duo") return chibiBot ? [tallBot, chibiBot] : [tallBot];
-    return [tallBot];
+    const out = [];
+    if (toggles.chibi && instances.chibi) out.push(instances.chibi);
+    if (toggles.tall && instances.tall) out.push(instances.tall);
+    return out;
   }
 
-  async function ensureChibiLoaded() {
-    if (chibiBot) return chibiBot;
+  function applyVisibility() {
+    const active = getActiveBots();
+    if (instances.chibi) instances.chibi.model.visible = toggles.chibi;
+    if (instances.tall) instances.tall.model.visible = toggles.tall;
+    shadowMain.visible = active.length >= 1;
+    shadowAlt.visible = active.length >= 2;
+    if (emptyNoticeEl) emptyNoticeEl.classList.toggle("hidden", variant !== "off");
+    canvas.classList.toggle("is-paused", variant === "off");
+  }
+
+  async function ensureLoaded(key) {
+    if (instances[key]) return instances[key];
     try {
-      const pkg = await loadModelPackage("chibi");
-      chibiBot = createCharacterInstance(pkg);
-      chibiBot.setEmotion(currentEmotion);
-      scene.add(chibiBot.model);
-      applyVariantVisibility();
-      playBothClip(mode === "walk" ? "Walk" : mode[0].toUpperCase() + mode.slice(1));
-      return chibiBot;
-    } catch (_) {
+      const pkg = await loadModelPackage(key);
+      const inst = createCharacterInstance(pkg);
+      inst.setEmotion(currentEmotion);
+      scene.add(inst.model);
+      instances[key] = inst;
+      if (fallbackEl) fallbackEl.style.display = "none";
+      applyVisibility();
+      const clipName = mode === "idle" ? "Idle" : mode[0].toUpperCase() + mode.slice(1);
+      inst.playAction(clipName, { loop: mode !== "jump" && mode !== "kick", fade: 0.24 });
+      return inst;
+    } catch (err) {
+      console.warn(`Gamebot3D ${key} load failed:`, err);
       return null;
     }
   }
 
-  function applyVariantVisibility() {
-    const showTall = variant === "tall" || variant === "duo" || !chibiBot;
-    const showChibi = (variant === "chibi" || variant === "duo") && Boolean(chibiBot);
-    tallBot.model.visible = showTall;
-    shadowMain.visible = showTall;
-    if (chibiBot) {
-      chibiBot.model.visible = showChibi;
-      shadowChibi.visible = showChibi;
-    }
-  }
-
-  function playBothClip(clipName, opts = { loop: true, fade: 0.22, timeScale: 1 }) {
+  function playClipAll(clipName, opts = { loop: true, fade: 0.28, timeScale: 1 }) {
     getActiveBots().forEach((b) => b.playAction(clipName, opts));
   }
 
-  function setVariant(nextVar) {
-    variant = nextVar === "tall" || nextVar === "chibi" || nextVar === "duo" ? nextVar : "duo";
-    localStorage.setItem("gamebot_character_mode", variant);
-    if (variant !== "tall" && !chibiBot) {
-      ensureChibiLoaded();
+  function clearAutoTimer() {
+    if (autoEndTimer) {
+      clearTimeout(autoEndTimer);
+      autoEndTimer = null;
     }
-    applyVariantVisibility();
-    setMode(mode, { manual: false });
-    onVariantChange?.(variant);
   }
 
-  function setMode(nextMode, { manual = false, customEmotion = null } = {}) {
+  function setMode(nextMode, { manual = false, autoReturnMs = 0, customEmotion = null } = {}) {
+    clearAutoTimer();
     mode = nextMode;
-    autoActionTimer = 0;
+    idleWaitTimer = 0;
+
+    if (nextMode !== "kick") {
+      orbGroup.visible = false;
+    }
+
     if (nextMode === "idle") {
-      playBothClip("Idle", { loop: true, fade: 0.24 });
+      playClipAll("Idle", { loop: true, fade: 0.3 });
     } else if (nextMode === "walk") {
-      playBothClip("Walk", { loop: true, fade: 0.22 });
+      playClipAll("Walk", { loop: true, fade: 0.26 });
     } else if (nextMode === "sit") {
-      sitElapsed = 0;
-      playBothClip("Walk", { loop: true, fade: 0.18, timeScale: 1.1 });
+      playClipAll("Sit", { loop: true, fade: 0.28 });
+      onSparkle?.(4);
     } else if (nextMode === "jump") {
       jumpElapsed = 0;
-      playBothClip("Jump", { loop: false, fade: 0.12 });
+      playClipAll("Jump", { loop: false, fade: 0.14 });
       onSparkle?.(6);
     } else if (nextMode === "kick") {
-      kickState = { active: true, phase: 0, vx: 0, vy: 0, vz: 0, px: orbHome.x, py: orbHome.y, pz: orbHome.z, hitDone: false };
-      playBothClip("Walk", { loop: true, fade: 0.16, timeScale: 1.1 });
+      kickState = { phase: 0, vx: 0, vy: 0, vz: 0, px: orbHome.x, py: orbHome.y, pz: orbHome.z, hitDone: false };
+      orbGroup.position.set(orbHome.x, orbHome.y, orbHome.z);
+      orbGroup.visible = true;
+      playClipAll("Kick", { loop: false, fade: 0.14 });
     } else if (nextMode === "dance") {
-      playBothClip("Dance", { loop: true, fade: 0.22 });
+      playClipAll("Dance", { loop: true, fade: 0.24 });
       onSparkle?.(5);
     } else if (nextMode === "wave") {
-      playBothClip("Wave", { loop: true, fade: 0.2 });
+      playClipAll("Wave", { loop: true, fade: 0.24 });
       onSparkle?.(4);
     }
 
@@ -701,14 +689,36 @@ async function initProfileStage({
       onEmotionChange?.(chosenEmotion);
     }
     onActionChange?.(nextMode, manual);
+
+    if (autoReturnMs > 0) {
+      autoEndTimer = setTimeout(() => {
+        if (mode === nextMode) {
+          pinnedEmotion = false;
+          setMode("idle", { manual: false });
+        }
+      }, autoReturnMs);
+    }
   }
 
   function setEmotion(emotion, { pin = true } = {}) {
     if (pin) pinnedEmotion = true;
     currentEmotion = emotion || "happy";
-    tallBot.setEmotion(currentEmotion);
-    chibiBot?.setEmotion(currentEmotion);
+    getActiveBots().forEach((b) => b.setEmotion(currentEmotion));
     onEmotionChange?.(currentEmotion);
+  }
+
+  function setBotToggles(nextToggles) {
+    toggles = {
+      chibi: Boolean(nextToggles?.chibi),
+      tall: Boolean(nextToggles?.tall),
+    };
+    localStorage.setItem("gamebot_enable_chibi", String(toggles.chibi));
+    localStorage.setItem("gamebot_enable_tall", String(toggles.tall));
+    variant = resolveVariant(toggles);
+    if (toggles.chibi && !instances.chibi) ensureLoaded("chibi");
+    if (toggles.tall && !instances.tall) ensureLoaded("tall");
+    applyVisibility();
+    onTogglesChange?.(toggles, variant);
   }
 
   // Interactive Drag-to-Rotate & Tap-to-React
@@ -724,19 +734,21 @@ async function initProfileStage({
     dragStartX = e.clientX;
   });
   window.addEventListener("pointerup", () => {
-    if (dragStartX !== null && !dragMoved) {
+    if (dragStartX !== null && !dragMoved && variant !== "off") {
       const cycle = ["jump", "kick", "sit", "dance", "wave"];
-      const next = cycle[Math.floor(Math.random() * cycle.length)];
+      const pick = cycle[Math.floor(Math.random() * cycle.length)];
       pinnedEmotion = false;
-      setMode(next, { manual: true });
+      setMode(pick, { manual: true, autoReturnMs: pick === "sit" || pick === "dance" ? 5000 : 2800 });
     }
     dragStartX = null;
   });
 
-  if (variant !== "tall") ensureChibiLoaded();
-  applyVariantVisibility();
-  onVariantChange?.(variant);
-  setMode("walk", { manual: false });
+  // Boot ONLY enabled model(s) lazily! (Chibi enabled by default; Long bot untouched unless enabled)
+  if (toggles.chibi) await ensureLoaded("chibi");
+  if (toggles.tall) await ensureLoaded("tall");
+  applyVisibility();
+  onTogglesChange?.(toggles, variant);
+  setMode("idle", { manual: false });
 
   let lastTs = performance.now();
   let rafId = null;
@@ -744,201 +756,159 @@ async function initProfileStage({
   function tick(now) {
     rafId = requestAnimationFrame(tick);
     const profView = document.getElementById("view-profile");
-    if (document.hidden || (profView && !profView.classList.contains("active"))) {
+    if (document.hidden || variant === "off" || (profView && !profView.classList.contains("active"))) {
+      lastTs = now;
+      return;
+    }
+
+    const active = getActiveBots();
+    if (!active.length) {
       lastTs = now;
       return;
     }
 
     const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
     lastTs = now;
-    const active = getActiveBots();
     active.forEach((b) => {
       b.mixer.update(dt);
       b.updateFace(now);
     });
 
-    orbRing.rotation.y += dt * 1.8;
-    orbMesh.rotation.y += dt * 1.2;
-    benchStar.rotation.y += dt * 1.5;
+    const primary = active[0];
+    const secondary = active.length > 1 ? active[1] : null;
+    const isDuo = Boolean(secondary);
 
-    if (benchBounce > 0) {
-      benchBounce = Math.max(0, benchBounce - dt * 4);
-      benchGroup.position.y = -0.355 - Math.sin(benchBounce * Math.PI) * 0.04;
+    if (orbGroup.visible) {
+      orbRing.rotation.y += dt * 1.8;
+      orbMesh.rotation.y += dt * 1.2;
     }
 
-    const primary = variant === "chibi" && chibiBot ? chibiBot : tallBot;
-    const isDuo = variant === "duo" && Boolean(chibiBot);
-
-    if (mode === "idle") {
-      const tgtX = isDuo ? -0.22 : 0;
+    if (mode === "idle" || mode === "sit") {
+      const tgtX = isDuo ? -0.24 : 0;
+      const tgtY = mode === "sit" ? primary.cfg.sitFloorY : 0;
       posX += (tgtX - posX) * Math.min(1, dt * 6);
-      posY += (0 - posY) * Math.min(1, dt * 8);
-      yaw += (0.14 - yaw) * Math.min(1, dt * 6);
+      posY += (tgtY - posY) * Math.min(1, dt * 7);
+      yaw += (0.14 - yaw) * Math.min(1, dt * 5);
       if (isDuo) {
-        cPosX += (0.20 - cPosX) * Math.min(1, dt * 6);
-        cPosY += (0 - cPosY) * Math.min(1, dt * 8);
-        cYaw += (-0.18 - cYaw) * Math.min(1, dt * 6);
+        cPosX += (0.24 - cPosX) * Math.min(1, dt * 6);
+        cPosY += ((mode === "sit" ? secondary.cfg.sitFloorY : 0) - cPosY) * Math.min(1, dt * 7);
+        cYaw += (-0.18 - cYaw) * Math.min(1, dt * 5);
+      }
+      if (mode === "idle" && dragStartX === null) {
+        idleWaitTimer += dt;
+        if (idleWaitTimer >= nextAutoDelay) {
+          idleWaitTimer = 0;
+          nextAutoDelay = 8.0 + Math.random() * 4.5;
+          const pool = [
+            { m: "wave", ms: 2600 },
+            { m: "sit", ms: 4200 },
+            { m: "walk", ms: 3800 },
+            { m: "kick", ms: 0 },
+            { m: "dance", ms: 3600 },
+            { m: "jump", ms: 0 },
+          ];
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+          pinnedEmotion = false;
+          setMode(pick.m, { manual: false, autoReturnMs: pick.ms });
+        }
       }
     } else if (mode === "walk") {
-      posX += walkDir * 0.30 * dt;
-      posY += (0 - posY) * Math.min(1, dt * 10);
-      if (posX > 0.16) walkDir = -1;
-      if (posX < -0.58) walkDir = 1;
-      yaw += ((walkDir > 0 ? 0.85 : -0.85) - yaw) * Math.min(1, dt * 7);
+      posX += walkDir * 0.28 * dt;
+      posY += (0 - posY) * Math.min(1, dt * 8);
+      if (posX > 0.44) walkDir = -1;
+      if (posX < -0.44) walkDir = 1;
+      yaw += ((walkDir > 0 ? 0.82 : -0.82) - yaw) * Math.min(1, dt * 6);
       if (isDuo) {
         cPosX += cWalkDir * 0.24 * dt;
-        cPosY += (0 - cPosY) * Math.min(1, dt * 10);
-        if (cPosX > 0.22) cWalkDir = -1;
-        if (cPosX < -0.62) cWalkDir = 1;
-        cYaw += ((cWalkDir > 0 ? 0.82 : -0.82) - cYaw) * Math.min(1, dt * 7);
-      }
-    } else if (mode === "sit") {
-      sitElapsed += dt;
-      const dx = 0.52 - posX;
-      if (Math.abs(dx) > 0.04 && sitElapsed < 1.2) {
-        posX += Math.sign(dx) * Math.min(Math.abs(dx), 0.50 * dt);
-        yaw += ((dx > 0 ? 0.9 : -0.9) - yaw) * Math.min(1, dt * 8);
-      } else {
-        if (primary.getActionName() !== "Sit") {
-          primary.playAction("Sit", { loop: true, fade: 0.22 });
-          benchBounce = 1;
-          onSparkle?.(5);
-        }
-        posX += (0.52 - posX) * Math.min(1, dt * 8);
-        posY += (primary.cfg.sitY - posY) * Math.min(1, dt * 8);
-        yaw += (-0.28 - yaw) * Math.min(1, dt * 6);
-      }
-      if (isDuo) {
-        if (chibiBot.getActionName() !== "Sit") chibiBot.playAction("Sit", { loop: true, fade: 0.24 });
-        cPosX += (-0.18 - cPosX) * Math.min(1, dt * 5);
         cPosY += (0 - cPosY) * Math.min(1, dt * 8);
-        cYaw += (0.24 - cYaw) * Math.min(1, dt * 6);
+        if (cPosX > 0.46) cWalkDir = -1;
+        if (cPosX < -0.46) cWalkDir = 1;
+        cYaw += ((cWalkDir > 0 ? 0.82 : -0.82) - cYaw) * Math.min(1, dt * 6);
       }
     } else if (mode === "jump") {
       jumpElapsed += dt;
-      if (jumpElapsed < 0.72) {
-        const u = jumpElapsed / 0.72;
-        posX += (0.48 * u + posX * (1 - u) - posX) * Math.min(1, dt * 8);
-        posY = Math.sin(u * Math.PI) * 0.44 + (u > 0.5 ? primary.cfg.jumpBenchY * (u - 0.5) * 2 : 0);
-        yaw += (-0.22 - yaw) * Math.min(1, dt * 6);
+      if (jumpElapsed < 0.92) {
+        const u = jumpElapsed / 0.92;
+        posX += ((isDuo ? -0.22 : 0) - posX) * Math.min(1, dt * 6);
+        posY = Math.sin(u * Math.PI) * 0.34;
+        yaw += (0.14 - yaw) * Math.min(1, dt * 6);
         if (isDuo) {
-          cPosX += (-0.26 - cPosX) * Math.min(1, dt * 6);
-          cPosY = Math.sin(u * Math.PI) * 0.36;
-          cYaw += (0.22 - cYaw) * Math.min(1, dt * 6);
+          cPosX += (0.24 - cPosX) * Math.min(1, dt * 6);
+          cPosY = Math.sin(u * Math.PI) * 0.32;
         }
-      } else if (jumpElapsed < 1.35) {
-        if (jumpElapsed - dt < 0.72) {
-          benchBounce = 1;
-          active.forEach((b) => b.setEmotion("happy"));
-          onEmotionChange?.("happy");
-        }
-        posX += (0.48 - posX) * Math.min(1, dt * 10);
-        posY += (primary.cfg.jumpBenchY - posY) * Math.min(1, dt * 10);
-        if (primary.getActionName() !== "Wave") primary.playAction("Wave", { loop: true, fade: 0.18 });
-        if (isDuo && chibiBot.getActionName() !== "Dance") chibiBot.playAction("Dance", { loop: true, fade: 0.18 });
-      } else if (jumpElapsed < 1.95) {
-        if (jumpElapsed - dt < 1.35) playBothClip("Jump", { loop: false, fade: 0.12 });
-        const u = (jumpElapsed - 1.35) / 0.6;
-        posX += (0 - posX) * Math.min(1, dt * 4);
-        posY = Math.max(0, primary.cfg.jumpBenchY * (1 - u) + Math.sin(u * Math.PI) * 0.26);
-        if (isDuo) cPosY = Math.sin(u * Math.PI) * 0.22;
       } else {
         posY = 0;
         cPosY = 0;
-        setMode("walk", { manual: false });
+        pinnedEmotion = false;
+        setMode("idle", { manual: false });
       }
     } else if (mode === "kick") {
       kickState.phase += dt;
-      const walkToOrbX = orbHome.x + 0.22;
-      if (!kickState.hitDone && kickState.phase < 0.55) {
-        const dx = walkToOrbX - posX;
-        posX += Math.sign(dx) * Math.min(Math.abs(dx), 0.70 * dt);
-        posY += (0 - posY) * Math.min(1, dt * 10);
-        yaw += (-1.15 - yaw) * Math.min(1, dt * 10);
-        if (Math.abs(dx) < 0.08 && primary.getActionName() !== "Kick") {
-          primary.playAction("Kick", { loop: false, fade: 0.1 });
-        }
-      } else if (!kickState.hitDone) {
-        if (primary.getActionName() !== "Kick") primary.playAction("Kick", { loop: false, fade: 0.1 });
-        yaw += (-1.15 - yaw) * Math.min(1, dt * 10);
-        if (kickState.phase >= 0.72) {
-          kickState.hitDone = true;
-          kickState.vx = -1.55;
-          kickState.vy = 1.55;
-          kickState.vz = 0.35;
-          onSparkle?.(9);
-        }
-      } else {
+      posX += (0.04 - posX) * Math.min(1, dt * 8);
+      posY += (0 - posY) * Math.min(1, dt * 8);
+      yaw += (-0.72 - yaw) * Math.min(1, dt * 9);
+      if (!kickState.hitDone && kickState.phase >= 0.34) {
+        kickState.hitDone = true;
+        kickState.vx = -1.55;
+        kickState.vy = 1.65;
+        kickState.vz = 0.28;
+        onSparkle?.(8);
+      }
+      if (kickState.hitDone) {
         kickState.vy -= 4.8 * dt;
         kickState.px += kickState.vx * dt;
         kickState.py += kickState.vy * dt;
         kickState.pz += kickState.vz * dt;
-        if (kickState.py < -0.375) {
-          kickState.py = -0.375;
-          kickState.vy = Math.abs(kickState.vy) * 0.58;
+        if (kickState.py < -0.38) {
+          kickState.py = -0.38;
+          kickState.vy = Math.abs(kickState.vy) * 0.56;
           kickState.vx *= 0.72;
         }
-        if (kickState.px < -0.92 || kickState.px > 0.22) {
-          kickState.vx *= -0.78;
-          kickState.px = Math.max(-0.92, Math.min(0.22, kickState.px));
+        if (kickState.px < -0.88 || kickState.px > 0.45) {
+          kickState.vx *= -0.75;
+          kickState.px = Math.max(-0.88, Math.min(0.45, kickState.px));
         }
-        orbGroup.rotation.z -= kickState.vx * dt * 8;
-        if (kickState.phase > 1.9) {
-          orbGroup.position.set(orbHome.x, orbHome.y, orbHome.z);
-          setMode("walk", { manual: false });
-        }
-      }
-      if (kickState.hitDone) {
         orbGroup.position.set(kickState.px, kickState.py, kickState.pz);
+        orbGroup.rotation.z -= kickState.vx * dt * 8;
       }
       if (isDuo) {
-        cPosX += (0.14 - cPosX) * Math.min(1, dt * 5);
-        cPosY += (0 - cPosY) * Math.min(1, dt * 8);
-        cYaw += (-0.42 - cYaw) * Math.min(1, dt * 6);
-        if (chibiBot.getActionName() !== "Wave") chibiBot.playAction("Wave", { loop: true, fade: 0.2 });
+        cPosX += (0.38 - cPosX) * Math.min(1, dt * 6);
+        cYaw += (-0.38 - cYaw) * Math.min(1, dt * 6);
+      }
+      if (kickState.phase > 1.75) {
+        orbGroup.visible = false;
+        pinnedEmotion = false;
+        setMode("idle", { manual: false });
       }
     } else if (mode === "dance" || mode === "wave") {
       const targetMainX = isDuo ? -0.25 : 0;
       posX += (targetMainX - posX) * Math.min(1, dt * 5);
       posY += (0 - posY) * Math.min(1, dt * 8);
-      const targetYaw = mode === "dance" ? Math.sin(now * 0.0024) * 0.42 : 0.14;
+      const targetYaw = mode === "dance" ? Math.sin(now * 0.0024) * 0.38 : 0.14;
       yaw += (targetYaw - yaw) * Math.min(1, dt * 6);
       if (isDuo) {
-        cPosX += (0.24 - cPosX) * Math.min(1, dt * 5);
+        cPosX += (0.25 - cPosX) * Math.min(1, dt * 5);
         cPosY += (0 - cPosY) * Math.min(1, dt * 8);
         cYaw += ((-targetYaw) - cYaw) * Math.min(1, dt * 6);
       }
     }
 
-    autoActionTimer += dt;
-    if (mode === "walk" && autoActionTimer > 7.2 && dragStartX === null) {
-      const showcase = ["sit", "kick", "jump", "dance", "wave"];
-      const pick = showcase[Math.floor(Math.random() * showcase.length)];
-      pinnedEmotion = false;
-      setMode(pick, { manual: false });
-      if (pick === "dance" || pick === "wave" || pick === "sit") {
-        setTimeout(() => {
-          if (mode === pick && dragStartX === null) setMode("walk", { manual: false });
-        }, 3800);
-      }
-    }
-
-    if (dragStartX === null && Math.abs(userYawOffset) > 0.002 && (mode === "walk" || mode === "kick")) {
-      userYawOffset *= 1 - Math.min(0.15, dt * 1.6);
+    if (dragStartX === null && Math.abs(userYawOffset) > 0.002 && mode !== "idle") {
+      userYawOffset *= 1 - Math.min(0.15, dt * 1.4);
     }
 
     primary.model.position.set(posX, posY, 0);
     primary.model.rotation.y = yaw + userYawOffset;
     shadowMain.position.x = posX;
-    const shScale = Math.max(0.45, 1.0 - posY * 0.9);
+    const shScale = Math.max(0.45, 1.0 - Math.max(0, posY) * 0.9);
     shadowMain.scale.set(shScale, shScale, shScale);
 
-    if (isDuo) {
-      chibiBot.model.position.set(cPosX, cPosY, 0.08);
-      chibiBot.model.rotation.y = cYaw + userYawOffset;
-      shadowChibi.position.set(cPosX, -0.495, 0.08);
-      const cSh = Math.max(0.45, 0.92 - cPosY * 0.9);
-      shadowChibi.scale.set(cSh, cSh, cSh);
+    if (secondary) {
+      secondary.model.position.set(cPosX, cPosY, 0.08);
+      secondary.model.rotation.y = cYaw + userYawOffset;
+      shadowAlt.position.set(cPosX, -0.495, 0.08);
+      const sSh = Math.max(0.45, 0.92 - Math.max(0, cPosY) * 0.9);
+      shadowAlt.scale.set(sSh, sSh, sSh);
     }
 
     renderer.render(scene, camera);
@@ -948,8 +918,9 @@ async function initProfileStage({
   return {
     setMode,
     setEmotion,
-    setVariant,
+    setBotToggles,
     destroy: () => {
+      clearAutoTimer();
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
       renderer.dispose();
@@ -958,7 +929,7 @@ async function initProfileStage({
 }
 
 // =========================================================
-// 2. SITE-WIDE CALM INTERACTIVE BUDDIES (PLAYING WITH ICONS ACROSS THE SITE)
+// 2. SITE-WIDE CALM PERIODIC COMPANION (CHIBI DEFAULT, LONG OPTIONAL)
 // =========================================================
 async function initSiteCompanion({
   overlayEl,
@@ -969,15 +940,9 @@ async function initSiteCompanion({
 } = {}) {
   if (!canvas || !wrapEl || !overlayEl) return null;
 
-  let tallPkg;
-  try {
-    tallPkg = await loadModelPackage("tall");
-  } catch (_) {
-    return null;
-  }
-
   let enabled = localStorage.getItem("gamebot_buddy_enabled") !== "false";
-  let variant = localStorage.getItem("gamebot_character_mode") || "duo";
+  let toggles = readBotToggles();
+  let variant = resolveVariant(toggles);
 
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -989,13 +954,10 @@ async function initSiteCompanion({
   const scene = new THREE.Scene();
   addStudioLights(scene);
   const camera = new THREE.PerspectiveCamera(35, 148 / 124, 0.1, 15);
-  camera.position.set(0, 0.24, 2.28);
+  camera.position.set(0, 0.24, 2.24);
   camera.lookAt(0, 0.04, 0);
 
-  let tallBot = createCharacterInstance(tallPkg);
-  let chibiBot = null;
-  scene.add(tallBot.model);
-
+  const instances = { chibi: null, tall: null };
   const kickedEl = document.createElement("div");
   kickedEl.className = "site-mascot-kicked-icon hidden";
   overlayEl.appendChild(kickedEl);
@@ -1010,60 +972,67 @@ async function initSiteCompanion({
   let dstX = curX;
   let dstY = curY;
   let moveElapsed = 0;
-  let moveDuration = 1.4;
-  let yaw = -0.35;
-  let stateName = "wave";
+  let moveDuration = 1.5;
+  let yaw = -0.25;
+  let stateName = "idle"; // idle | walk | jump_to_sit | sit | kick | dance | wave
   let stateTimer = 0;
+  let nextActionAt = 5.5;
   let targetElement = null;
   let kickedPhysics = null;
   let speechTimer = null;
 
   function activeList() {
-    if (variant === "chibi" && chibiBot) return [chibiBot];
-    if (variant === "duo" && chibiBot) return [tallBot, chibiBot];
-    return [tallBot];
+    const out = [];
+    if (toggles.chibi && instances.chibi) out.push(instances.chibi);
+    if (toggles.tall && instances.tall) out.push(instances.tall);
+    return out;
   }
 
   function applyBuddyLayout() {
-    const showTall = variant === "tall" || variant === "duo" || !chibiBot;
-    const showChibi = (variant === "chibi" || variant === "duo") && Boolean(chibiBot);
-    tallBot.model.visible = showTall;
-    if (chibiBot) chibiBot.model.visible = showChibi;
-    if (showTall && showChibi) {
-      tallBot.model.position.set(-0.26, 0, 0);
-      chibiBot.model.position.set(0.28, 0, 0.08);
+    if (instances.chibi) instances.chibi.model.visible = toggles.chibi;
+    if (instances.tall) instances.tall.model.visible = toggles.tall;
+    if (toggles.chibi && toggles.tall && instances.chibi && instances.tall) {
+      instances.tall.model.position.set(-0.26, 0, 0);
+      instances.chibi.model.position.set(0.28, 0, 0.08);
     } else {
-      tallBot.model.position.set(0, 0, 0);
-      if (chibiBot) chibiBot.model.position.set(0, 0, 0);
+      if (instances.chibi) instances.chibi.model.position.set(0, 0, 0);
+      if (instances.tall) instances.tall.model.position.set(0, 0, 0);
     }
   }
 
-  async function ensureChibiBuddy() {
-    if (chibiBot) return chibiBot;
+  async function ensureLoaded(key) {
+    if (instances[key]) return instances[key];
     try {
-      const pkg = await loadModelPackage("chibi");
-      chibiBot = createCharacterInstance(pkg);
-      chibiBot.setEmotion(tallBot.getEmotion());
-      chibiBot.playAction(tallBot.getActionName() || "Wave", { loop: true });
-      scene.add(chibiBot.model);
+      const pkg = await loadModelPackage(key);
+      const inst = createCharacterInstance(pkg);
+      inst.setEmotion("happy");
+      inst.playAction("Idle", { loop: true });
+      scene.add(inst.model);
+      instances[key] = inst;
       applyBuddyLayout();
-      return chibiBot;
+      return inst;
     } catch (_) {
       return null;
     }
   }
 
-  function setVariant(nextVar) {
-    variant = nextVar === "tall" || nextVar === "chibi" || nextVar === "duo" ? nextVar : "duo";
-    if (variant !== "tall" && !chibiBot) ensureChibiBuddy();
-    applyBuddyLayout();
-  }
-
-  function setAllMoodAndClip(emotion, clipName, opts = { loop: true, fade: 0.2 }) {
+  function setAllMoodAndClip(emotion, clipName, opts = { loop: true, fade: 0.26 }) {
     activeList().forEach((b) => {
       b.setEmotion(emotion);
       b.playAction(clipName, opts);
     });
+  }
+
+  function setBotToggles(nextToggles) {
+    toggles = {
+      chibi: Boolean(nextToggles?.chibi),
+      tall: Boolean(nextToggles?.tall),
+    };
+    variant = resolveVariant(toggles);
+    if (toggles.chibi && !instances.chibi) ensureLoaded("chibi");
+    if (toggles.tall && !instances.tall) ensureLoaded("tall");
+    applyBuddyLayout();
+    updateVisibility();
   }
 
   function say(text, duration = 2600) {
@@ -1077,13 +1046,16 @@ async function initSiteCompanion({
   function updateVisibility() {
     const matchOpen = document.getElementById("view-match")?.classList.contains("active");
     const profOpen = document.getElementById("view-profile")?.classList.contains("active");
-    const hidden = !enabled || matchOpen || profOpen;
+    const hasBot = variant !== "off";
+    const hidden = !enabled || !hasBot || matchOpen || profOpen;
     wrapEl.classList.toggle("is-hidden", hidden);
     if (toggleBtn) {
-      toggleBtn.classList.toggle("is-sleeping", !enabled);
-      toggleBtn.title = enabled ? "Starry Buddies Active (Tap to rest)" : "Summon Starry Buddies";
+      toggleBtn.classList.toggle("is-sleeping", !enabled || !hasBot);
+      toggleBtn.title = hasBot
+        ? enabled ? "Starry Buddy Active (Tap to rest)" : "Summon Starry Buddy"
+        : "Enable Chibi or Long Bot in Profile";
       const lbl = toggleBtn.querySelector(".smb-lbl");
-      if (lbl) lbl.textContent = enabled ? "Buddy" : "Sleep";
+      if (lbl) lbl.textContent = enabled && hasBot ? "Buddy" : "Sleep";
     }
     return !hidden;
   }
@@ -1091,9 +1063,11 @@ async function initSiteCompanion({
   toggleBtn?.addEventListener("click", () => {
     enabled = !enabled;
     localStorage.setItem("gamebot_buddy_enabled", String(enabled));
-    if (enabled) {
+    if (enabled && variant !== "off") {
+      stateName = "wave";
+      stateTimer = 0;
       setAllMoodAndClip("happy", "Wave", { loop: true });
-      say("We're awake! Let's play! ✨", 2200);
+      say("I'm here! Let's play! ✨", 2200);
     }
     updateVisibility();
   });
@@ -1117,49 +1091,56 @@ async function initSiteCompanion({
     return { el: pick, x: px, y: py };
   }
 
+  function enterCalmIdle() {
+    stateName = "idle";
+    stateTimer = 0;
+    nextActionAt = 6.5 + Math.random() * 4.5; // performs next action after some time
+    setAllMoodAndClip("happy", "Idle", { loop: true, fade: 0.32 });
+  }
+
   function startNextBehavior() {
-    if (!updateVisibility()) return;
+    if (!updateVisibility() || !activeList().length) return;
     const roll = Math.random();
     const tgt = findInteractiveTarget();
 
-    if (tgt && roll < 0.44) {
+    if (tgt && roll < 0.42) {
       targetElement = tgt.el;
       srcX = curX;
       srcY = curY;
       dstX = tgt.x;
       dstY = tgt.y;
       moveElapsed = 0;
-      moveDuration = Math.max(0.95, Math.min(1.65, Math.hypot(dstX - srcX, dstY - srcY) / 220));
+      moveDuration = Math.max(1.0, Math.min(1.6, Math.hypot(dstX - srcX, dstY - srcY) / 210));
       stateName = "jump_to_sit";
       stateTimer = 0;
-      setAllMoodAndClip("shock", "Jump", { loop: false, fade: 0.14 });
-    } else if (roll < 0.68) {
+      setAllMoodAndClip("shock", "Jump", { loop: false, fade: 0.16 });
+    } else if (roll < 0.65) {
       targetElement = null;
       stateName = "kick";
       stateTimer = 0;
-      setAllMoodAndClip("hype", "Kick", { loop: false, fade: 0.12 });
+      setAllMoodAndClip("hype", "Kick", { loop: false, fade: 0.14 });
       const icons = ["⚽", "🪙", "⭐", "🎮", "🏆"];
       kickedEl.textContent = icons[Math.floor(Math.random() * icons.length)];
       kickedEl.classList.remove("hidden");
       const dir = curX > vw() * 0.5 ? -1 : 1;
-      yaw = dir > 0 ? 0.8 : -0.8;
+      yaw = dir > 0 ? 0.72 : -0.72;
       kickedPhysics = {
         started: false,
-        x: curX + 70 + dir * 20,
+        x: curX + 68 + dir * 20,
         y: curY + 86,
-        vx: dir * (220 + Math.random() * 120),
-        vy: -360 - Math.random() * 110,
+        vx: dir * (210 + Math.random() * 110),
+        vy: -340 - Math.random() * 110,
         rot: 0,
       };
       kickedEl.style.transform = `translate3d(${kickedPhysics.x}px, ${kickedPhysics.y}px, 0)`;
-      say("Nice Kick! ⭐", 1800);
-    } else if (roll < 0.86) {
+      say("Power Kick! ⭐", 1800);
+    } else if (roll < 0.84) {
       targetElement = null;
       stateName = "dance";
       stateTimer = 0;
       const emos = ["love", "laugh", "cool"];
-      setAllMoodAndClip(emos[Math.floor(Math.random() * emos.length)], "Dance", { loop: true, fade: 0.2 });
-      say("Vibe time! ♪", 2200);
+      setAllMoodAndClip(emos[Math.floor(Math.random() * emos.length)], "Dance", { loop: true, fade: 0.24 });
+      say("Vibe time! ♪", 2000);
     } else {
       targetElement = null;
       srcX = curX;
@@ -1167,34 +1148,32 @@ async function initSiteCompanion({
       dstX = Math.max(18, Math.min(vw() - 164, 36 + Math.random() * (vw() - 220)));
       dstY = Math.max(vh() - 218, 130);
       moveElapsed = 0;
-      moveDuration = Math.max(1.5, Math.abs(dstX - srcX) / 115); // calm stroll, never frantic running
+      moveDuration = Math.max(1.6, Math.abs(dstX - srcX) / 105);
       stateName = "walk";
       stateTimer = 0;
-      setAllMoodAndClip("happy", "Walk", { loop: true, fade: 0.22 });
+      setAllMoodAndClip("happy", "Walk", { loop: true, fade: 0.24 });
     }
   }
 
   wrapEl.addEventListener("click", (e) => {
     e.stopPropagation();
     const quips = [
-      "Sitting & vibing! ✨",
-      "Both bots at your service!",
-      "Tap Profile for 3D Stage!",
+      "Chilling & vibing! ✨",
+      "Check Profile 3D Stage!",
       "Ready to play & win! 🎮",
+      "Tap me anytime! 💖",
     ];
     stateName = "wave";
     stateTimer = 0;
     const emos = ["love", "wink", "laugh", "cool"];
-    setAllMoodAndClip(emos[Math.floor(Math.random() * emos.length)], "Wave", { loop: true, fade: 0.16 });
+    setAllMoodAndClip(emos[Math.floor(Math.random() * emos.length)], "Wave", { loop: true, fade: 0.18 });
     say(quips[Math.floor(Math.random() * quips.length)], 2200);
   });
 
-  if (variant !== "tall") ensureChibiBuddy();
+  if (toggles.chibi) await ensureLoaded("chibi");
+  if (toggles.tall) await ensureLoaded("tall");
   applyBuddyLayout();
-  setAllMoodAndClip("happy", "Wave", { loop: true });
-  setTimeout(() => {
-    if (updateVisibility()) say("Hi! Tap any icon or us! ✨", 2600);
-  }, 1600);
+  enterCalmIdle();
 
   let lastTs = performance.now();
   let rafId = null;
@@ -1205,16 +1184,26 @@ async function initSiteCompanion({
       lastTs = now;
       return;
     }
+    const list = activeList();
+    if (!list.length) {
+      lastTs = now;
+      return;
+    }
 
     const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
     lastTs = now;
-    activeList().forEach((b) => {
+    list.forEach((b) => {
       b.mixer.update(dt);
       b.updateFace(now);
     });
     stateTimer += dt;
 
-    if (stateName === "jump_to_sit") {
+    if (stateName === "idle") {
+      yaw += (-0.16 - yaw) * Math.min(1, dt * 4);
+      if (stateTimer >= nextActionAt) {
+        startNextBehavior();
+      }
+    } else if (stateName === "jump_to_sit") {
       moveElapsed += dt;
       const u = Math.min(1, moveElapsed / moveDuration);
       const ease = u * (2 - u);
@@ -1225,8 +1214,8 @@ async function initSiteCompanion({
       if (u >= 1) {
         stateName = "sit";
         stateTimer = 0;
-        setAllMoodAndClip(Math.random() > 0.45 ? "wink" : "happy", "Sit", { loop: true, fade: 0.22 });
-        say("Comfy icon! ✨", 2200);
+        setAllMoodAndClip(Math.random() > 0.45 ? "wink" : "happy", "Sit", { loop: true, fade: 0.24 });
+        say("Sitting on icon! ✨", 2000);
         if (targetElement) {
           targetElement.classList.add("mascot-icon-perched");
           setTimeout(() => targetElement?.classList.remove("mascot-icon-perched"), 700);
@@ -1237,14 +1226,14 @@ async function initSiteCompanion({
       if (targetElement) {
         const r = targetElement.getBoundingClientRect();
         if (r.top < 86 || r.top > vh() - 90) {
-          startNextBehavior();
+          enterCalmIdle();
           return;
         }
         const perchY = Math.max(72, Math.min(vh() - 196, r.top - 96));
         curY += (perchY - curY) * Math.min(1, dt * 10);
       }
       if (stateTimer > 4.2) {
-        startNextBehavior();
+        enterCalmIdle();
       }
     } else if (stateName === "kick") {
       if (kickedPhysics) {
@@ -1253,7 +1242,7 @@ async function initSiteCompanion({
           kickedPhysics.vy += 960 * dt;
           kickedPhysics.x += kickedPhysics.vx * dt;
           kickedPhysics.y += kickedPhysics.vy * dt;
-          kickedPhysics.rot += 500 * dt;
+          kickedPhysics.rot += 480 * dt;
           kickedEl.style.transform = `translate3d(${kickedPhysics.x}px, ${kickedPhysics.y}px, 0) rotate(${kickedPhysics.rot}deg)`;
           if (kickedPhysics.y > vh() + 40) {
             kickedEl.classList.add("hidden");
@@ -1261,10 +1250,10 @@ async function initSiteCompanion({
           }
         }
       }
-      if (stateTimer > 1.9) {
+      if (stateTimer > 1.85) {
         kickedEl.classList.add("hidden");
         kickedPhysics = null;
-        startNextBehavior();
+        enterCalmIdle();
       }
     } else if (stateName === "walk") {
       moveElapsed += dt;
@@ -1274,16 +1263,16 @@ async function initSiteCompanion({
       const desiredYaw = dstX > srcX + 8 ? 0.72 : -0.72;
       yaw += (desiredYaw - yaw) * Math.min(1, dt * 7);
       if (u >= 1) {
-        startNextBehavior();
+        enterCalmIdle();
       }
     } else if (stateName === "dance" || stateName === "wave") {
-      yaw = Math.sin(now * 0.0024) * 0.32;
-      if (stateTimer > 3.6) {
-        startNextBehavior();
+      yaw = Math.sin(now * 0.0024) * 0.30;
+      if (stateTimer > (stateName === "wave" ? 2.4 : 3.4)) {
+        enterCalmIdle();
       }
     }
 
-    activeList().forEach((b) => {
+    list.forEach((b) => {
       b.model.rotation.y = yaw;
     });
     wrapEl.style.transform = `translate3d(${Math.round(curX)}px, ${Math.round(curY)}px, 0)`;
@@ -1293,7 +1282,7 @@ async function initSiteCompanion({
 
   return {
     say,
-    setVariant,
+    setBotToggles,
     updateVisibility,
     triggerBehavior: startNextBehavior,
     react: (emotion = "love", action = "Dance", line = "Nice!!") => {
