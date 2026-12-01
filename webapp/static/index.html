@@ -12,7 +12,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Google model-viewer for 3D GLB mascot -->
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=20261201_4" />
+  <link rel="stylesheet" href="/static/style.css?v=20261201_5" />
   <script>
     if (localStorage.getItem("app_theme") === "light") {
       document.documentElement.classList.add("theme-light");
@@ -114,20 +114,26 @@
         </button>
       </div>
 
-      <!-- QUICK CATEGORY & ACTION FILTER ROW (ONLY SHOWN IN GAMES SECTION) -->
-      <div class="cat-filter-scroll" id="catFilterBar">
-        <button class="cat-filter-btn icon-only" id="btnToggleSearch" title="Search Games">
-          <i data-lucide="search" class="lucide-sm"></i>
-        </button>
-        <button class="cat-filter-btn active" data-cat="all">ALL</button>
-        <button class="cat-filter-btn" data-cat="arcade">ARCADE</button>
-        <button class="cat-filter-btn" data-cat="puzzle">PUZZLE</button>
-        <button class="cat-filter-btn" data-cat="sport">SPORT</button>
-        <button class="cat-filter-btn" data-cat="casual">ACTION</button>
-        <button class="cat-filter-btn" data-cat="cards">BOARD</button>
-        <button class="cat-filter-btn add-btn-highlight hidden" id="btnNavAddGame" title="Add or submit a game">
-          <i data-lucide="plus-circle" class="lucide-sm"></i> ADD GAME
-        </button>
+      <!-- QUICK CATEGORY & ACTION FILTER ROW + DESKTOP HEADER -->
+      <div class="desktop-home-tophead">
+        <div class="desktop-page-intro desktop-only-block">
+          <div class="dpi-eyebrow">THE GAME ROOM</div>
+          <h1 class="dpi-title">What's your game?</h1>
+        </div>
+        <div class="cat-filter-scroll" id="catFilterBar">
+          <button class="cat-filter-btn icon-only" id="btnToggleSearch" title="Search Games">
+            <i data-lucide="search" class="lucide-sm"></i>
+          </button>
+          <button class="cat-filter-btn active" data-cat="all">ALL</button>
+          <button class="cat-filter-btn" data-cat="arcade">ARCADE</button>
+          <button class="cat-filter-btn" data-cat="puzzle">PUZZLE</button>
+          <button class="cat-filter-btn" data-cat="sport">SPORT</button>
+          <button class="cat-filter-btn" data-cat="casual">ACTION</button>
+          <button class="cat-filter-btn" data-cat="cards">BOARD</button>
+          <button class="cat-filter-btn add-btn-highlight hidden" id="btnNavAddGame" title="Add or submit a game">
+            <i data-lucide="plus-circle" class="lucide-sm"></i> ADD GAME
+          </button>
+        </div>
       </div>
 
       <!-- EXPANDABLE SEARCH BOX (ONLY SHOWN IN GAMES SECTION) -->
@@ -138,6 +144,9 @@
           <button id="btnClearSearch" class="btn-clear-search hidden" title="Clear Search">✕</button>
         </div>
       </div>
+
+      <div class="desktop-home-split">
+        <div class="desktop-home-main">
 
       <!-- 1. SLIDING WINDOW CAROUSEL (HERO AREA) -->
       <div class="hero-carousel-slider" id="heroCarousel">
@@ -272,8 +281,21 @@
         </button>
       </div>
 
-      <!-- 2. DAILY QUESTS SECTION (SCREENSHOT 2) -->
-      <div class="hub-section">
+      <!-- 3. CONTINUE PLAYING CAROUSEL -->
+      <div class="hub-section" id="secContinuePlaying">
+        <div class="hub-section-head">
+          <span class="hub-section-title">CONTINUE PLAYING</span>
+          <button class="hub-section-link" id="linkViewAllContinue">View all</button>
+        </div>
+        <div class="carousel-cards-row" id="continuePlayingRow">
+          <!-- Populated by JavaScript with square artwork cards -->
+        </div>
+      </div>
+        </div><!-- /.desktop-home-main -->
+
+        <div class="desktop-home-side">
+      <!-- 2. DAILY QUESTS SECTION -->
+      <div class="hub-section" id="secDailyQuests">
         <div class="hub-section-head">
           <span class="hub-section-title">DAILY QUESTS</span>
           <button class="hub-section-link" id="linkViewAllQuests">View all</button>
@@ -312,19 +334,20 @@
         </div>
       </div>
 
-      <!-- 3. CONTINUE PLAYING CAROUSEL (SCREENSHOT 2) -->
-      <div class="hub-section">
+      <!-- 5. TRENDING GAMES -->
+      <div class="hub-section" id="secTrendingGames">
         <div class="hub-section-head">
-          <span class="hub-section-title">CONTINUE PLAYING</span>
-          <button class="hub-section-link" id="linkViewAllContinue">View all</button>
+          <span class="hub-section-title">TRENDING GAMES</span>
+          <button class="hub-section-link" id="linkViewAllTrending">View all</button>
         </div>
-        <div class="carousel-cards-row" id="continuePlayingRow">
-          <!-- Populated by JavaScript with square artwork cards -->
+        <div class="hub-section-sub">Complete missions by achieving scores to unlock extra tickets &amp; rewards.</div>
+        <div class="trending-games-list" id="trendingGamesList">
+          <!-- Populated by JavaScript with stacked cards -->
         </div>
       </div>
 
-      <!-- 4. TOURNAMENTS BANNER (SCREENSHOT 2) -->
-      <div class="hub-section">
+      <!-- 4. TOURNAMENTS BANNER -->
+      <div class="hub-section" id="secTournamentsHome">
         <div class="hub-section-head">
           <span class="hub-section-title">TOURNAMENTS</span>
           <button class="hub-section-link" id="linkViewAllTournaments">View all</button>
@@ -343,18 +366,8 @@
           </div>
         </div>
       </div>
-
-      <!-- 5. TRENDING GAMES (SCREENSHOT 2) -->
-      <div class="hub-section">
-        <div class="hub-section-head">
-          <span class="hub-section-title">TRENDING GAMES</span>
-          <button class="hub-section-link" id="linkViewAllTrending">View all</button>
-        </div>
-        <div class="hub-section-sub">Complete missions by achieving scores to unlock extra tickets & rewards.</div>
-        <div class="trending-games-list" id="trendingGamesList">
-          <!-- Populated by JavaScript with stacked cards -->
-        </div>
-      </div>
+        </div><!-- /.desktop-home-side -->
+      </div><!-- /.desktop-home-split -->
 
       <!-- 6. GAMES BY CATEGORY (SCREENSHOT 2) -->
       <div class="hub-section">
@@ -408,11 +421,15 @@
 
     <!-- ==================== BATTLE LOBBY VIEW ==================== -->
     <section id="view-battle" class="view">
-      <div class="card">
+      <div class="card battle-lobby-card">
         <div class="card-head">
           <div>
             <span class="comm-badge bubble-text" style="margin-bottom: 4px; display:inline-block;">⚔️ 1v1 REAL-TIME ARENA</span>
-            <h2 class="bubble-text">Choose Your Battle Game</h2>
+            <h2 class="bubble-text">
+              <span class="mobile-only-inline">Choose Your Battle Game</span>
+              <span class="desktop-only-inline">Find your rival.</span>
+            </h2>
+            <p class="desktop-only-block arena-desktop-sub">Choose a game. Make your move.</p>
           </div>
           <span class="arena-head-pill bubble-text">RANKED ELO</span>
         </div>
@@ -559,18 +576,21 @@
     <section id="view-community" class="view">
       <div class="card community-hero-card">
         <div class="community-hero-content">
-          <div class="comm-badge">📢 TELEGRAM HUB</div>
-          <h2 class="comm-title">Official Ghost Plays Community</h2>
+          <div class="comm-badge"><span class="mobile-only-inline">📢 TELEGRAM HUB</span><span class="desktop-only-inline">THE GHOST NETWORK</span></div>
+          <h2 class="comm-title"><span class="mobile-only-inline">Official Ghost Plays Community</span><span class="desktop-only-inline">Community</span></h2>
+          <div class="desktop-only-block comm-desktop-lead">Official Ghost Plays Community</div>
           <p class="comm-desc">Join our official channels, discuss high scores, join Aviator multiplier tournaments, and discover our partner bots!</p>
         </div>
       </div>
 
+      <div class="desktop-community-split">
+        <div class="desktop-community-left">
       <!-- Channel & Support Cards -->
-      <div class="card">
+      <div class="card comm-section-card">
         <div class="card-head">
-          <h3>👥 Official Channel & Support</h3>
+          <h3><span class="mobile-only-inline">👥 Official Channel &amp; Support</span><span class="desktop-only-inline">01 • OFFICIAL CHANNEL &amp; SUPPORT</span></h3>
         </div>
-        <div class="channel-list">
+        <div class="channel-list official-channel-list">
           <div class="channel-card">
             <div class="channel-icon-wrap" style="padding:0; overflow:hidden; border:1.5px solid rgba(0,240,255,0.3); border-radius:14px;">
               <img src="https://t.me/i/userpic/320/ghost_help_and_support_bot.jpg" alt="Ghost Official" class="channel-avatar-img" onerror="this.onerror=null; this.src='/static/bot_avatar.jpg';" style="width:100%; height:100%; object-fit:cover; display:block;" />
@@ -596,11 +616,14 @@
       </div>
 
       <!-- MORE FROM GHOST ECOSYSTEM & TRUSTED BOTS -->
-      <div class="card">
+      <div class="card comm-section-card">
         <div class="card-head">
-          <h3>⚡ More From Us (Ghost Ecosystem)</h3>
+          <div>
+            <div class="desktop-only-block comm-eco-eyebrow">02 • MORE FROM US</div>
+            <h3><span class="mobile-only-inline">⚡ More From Us (Ghost Ecosystem)</span><span class="desktop-only-inline">The Ghost ecosystem</span></h3>
+          </div>
         </div>
-        <div class="channel-list">
+        <div class="channel-list ecosystem-channel-list">
           <!-- 1. TheGhostTalkBot (Anonymous Chat) -->
           <div class="channel-card">
             <div class="channel-icon-wrap" style="padding:0; overflow:hidden; border:1.5px solid rgba(168,85,247,0.35); border-radius:14px;">
@@ -650,12 +673,15 @@
           </div>
         </div>
       </div>
+        </div><!-- /.desktop-community-left -->
 
+        <div class="desktop-community-right">
       <!-- Promotion, Submit Game & Partnership Box -->
       <div class="card promo-inquiry-card">
         <div class="promo-head">
           <i data-lucide="rocket" class="promo-star text-yellow"></i>
           <div>
+            <div class="desktop-only-block promo-eyebrow">BUILD WITH GHOST PLAYS</div>
             <h3>Submit Your Game or Promote Channel</h3>
             <p class="promo-sub">Want to add your own HTML5 game to Ghost Plays, or feature your channel to thousands of daily active gamers?</p>
           </div>
@@ -669,6 +695,8 @@
           <i data-lucide="send" class="lucide-sm"></i> Chat with Support @ghost_help_and_support_bot
         </a>
       </div>
+        </div><!-- /.desktop-community-right -->
+      </div><!-- /.desktop-community-split -->
     </section>
 
     <!-- ==================== ACTIVE MATCH VIEW (GHOST PLAYS ARENA) ==================== -->
@@ -956,9 +984,13 @@
 
     <!-- ==================== LEADERBOARD VIEW ==================== -->
     <section id="view-ranks" class="view">
-      <div class="card">
+      <div class="ranks-head-card card">
         <div class="card-head">
-          <h2 class="bubble-text icon-title-row"><i data-lucide="trophy" class="lucide-sm anim-bounce"></i> ELO Rankings</h2>
+          <div>
+            <div class="desktop-only-block dpi-eyebrow">THE LEADERBOARD</div>
+            <h2 class="bubble-text icon-title-row"><i data-lucide="trophy" class="lucide-sm anim-bounce"></i> ELO Rankings</h2>
+            <p class="desktop-only-block ranks-desktop-sub">Your place in the arena.</p>
+          </div>
           <button id="btnRefreshLb" class="btn small" aria-label="Refresh leaderboard"><i data-lucide="refresh-cw" class="lucide-xs anim-spin-hover"></i></button>
         </div>
         <div class="filter-pills" id="lbFilters">
@@ -972,72 +1004,48 @@
           <button class="filter-pill" data-game="sheep_fight">Sheep Fight</button>
           <button class="filter-pill" data-game="virus_breaker">Virus Breaker</button>
         </div>
-        <div id="leaderboardList" class="lb-list">Loading rankings...</div>
       </div>
 
-      <!-- Player Match History in Ranks -->
-      <div class="card ranks-history-card">
-        <div class="card-head">
-          <h3 class="icon-title-row"><i data-lucide="scroll-text" class="lucide-sm"></i> Your Match History</h3>
-          <span class="history-badge">RECENT DUELS</span>
+      <div class="desktop-ranks-split">
+        <div class="desktop-ranks-left">
+          <div class="card ranks-table-card">
+            <div class="desktop-only-flex ranks-table-cols">
+              <span>RANK &amp; PLAYER</span>
+              <span>ELO &amp; RECORD</span>
+            </div>
+            <div id="leaderboardList" class="lb-list">Loading rankings...</div>
+          </div>
         </div>
-        <div id="ranksHistoryList" class="history-list">Loading match history...</div>
+
+        <div class="desktop-ranks-right">
+          <!-- Player Match History & Next Win CTA in Ranks -->
+          <div class="card ranks-history-card">
+            <div class="card-head">
+              <h3 class="icon-title-row"><i data-lucide="scroll-text" class="lucide-sm"></i> Your Match History</h3>
+              <span class="history-badge">RECENT DUELS</span>
+            </div>
+            <div class="desktop-only-block ranks-sage-promo">
+              <div class="rsp-title">Your next win starts here.</div>
+              <p class="rsp-sub">Challenge live opponents or Arena AI across Chess, Connect 4, and Reflex battles to boost your rating.</p>
+              <button type="button" id="btnRanksFindMatch" class="btn primary full rsp-btn">Find a match &rarr;</button>
+            </div>
+            <div id="ranksHistoryList" class="history-list">Loading match history...</div>
+          </div>
+        </div>
       </div>
     </section>
 
     <!-- ==================== PROFILE VIEW ==================== -->
     <section id="view-profile" class="view">
-      <!-- 1. INTERACTIVE 3D MASCOT STUNT ARENA + HOLOGRAPHIC MEMBER CARD -->
+      <div class="desktop-page-intro desktop-only-block profile-desktop-intro">
+        <div class="dpi-eyebrow">PLAYER PROFILE</div>
+        <h1 class="dpi-title">Player profile</h1>
+      </div>
+
+      <div class="desktop-profile-split">
+        <div class="desktop-profile-left">
+      <!-- 1. INTERACTIVE HOLOGRAPHIC MEMBER CARD + 3D GLB MASCOT STUNT ARENA -->
       <div class="profile-hero-grid">
-        <!-- 3D GLB Logo Mascot Stage (Walking, Stunts, Drag-3D) -->
-        <div class="card mascot-stage-card" id="profileMascotStage">
-          <div class="mascot-stage-head">
-            <div class="msh-title icon-title-row">
-              <i data-lucide="gamepad-2" class="lucide-xs anim-pulse"></i>
-              <span>GHOST MASCOT 3D</span>
-            </div>
-            <span class="mascot-action-pill" id="mascotActionLabel">WALKING</span>
-          </div>
-
-          <div class="mascot-stunt-track" id="mascotStuntTrack">
-            <div class="mascot-ambient-glow"></div>
-            <div class="mascot-particles-layer" id="mascotParticles"></div>
-            <div class="mascot-speech-bubble" id="mascotStatusBubble">Patrol Mode • Tap for Stunt!</div>
-
-            <div class="mascot-walk-lane is-walking" id="mascotWalkLane">
-              <div class="mascot-stunt-rig stunt-walk" id="mascotStuntRig">
-                <model-viewer
-                  id="profileMascotViewer"
-                  src="/static/ghost_mascot.glb"
-                  poster="/static/bot_avatar.jpg"
-                  alt="Ghost Plays 3D Mascot"
-                  camera-controls
-                  disable-zoom
-                  auto-rotate
-                  rotation-per-second="18deg"
-                  camera-orbit="0deg 80deg 108%"
-                  field-of-view="30deg"
-                  shadow-intensity="0.7"
-                  exposure="1.06"
-                  interaction-prompt="none"
-                  class="ghost-mascot-3d">
-                </model-viewer>
-              </div>
-              <div class="mascot-floor-shadow"></div>
-            </div>
-
-            <div class="mascot-track-floor"></div>
-          </div>
-
-          <div class="mascot-stunt-controls" id="mascotStuntControls">
-            <button type="button" class="mascot-stunt-btn active icon-title-row" data-stunt="walk"><i data-lucide="footprints" class="lucide-xs"></i> Walk</button>
-            <button type="button" class="mascot-stunt-btn icon-title-row" data-stunt="flip"><i data-lucide="rotate-ccw" class="lucide-xs"></i> Flip</button>
-            <button type="button" class="mascot-stunt-btn icon-title-row" data-stunt="spin"><i data-lucide="refresh-cw" class="lucide-xs"></i> Spin</button>
-            <button type="button" class="mascot-stunt-btn icon-title-row" data-stunt="jump"><i data-lucide="arrow-up" class="lucide-xs"></i> Jump</button>
-            <button type="button" class="mascot-stunt-btn icon-title-row" data-stunt="dance"><i data-lucide="music" class="lucide-xs"></i> Dance</button>
-          </div>
-        </div>
-
         <div class="profile-card-showcase">
         <div class="holo-card-scene" id="profileHoloScene">
           <div class="holo-card skin-crown" id="profileHoloCard">
@@ -1087,6 +1095,55 @@
           <button type="button" id="btnShareMemberCard" class="holo-ctrl-btn primary icon-title-row"><i data-lucide="share-2" class="lucide-xs"></i> Share</button>
         </div>
       </div>
+
+        <!-- 3D GLB Logo Mascot Stage (Walking, Stunts, Drag-3D) -->
+        <div class="card mascot-stage-card" id="profileMascotStage">
+          <div class="mascot-stage-head">
+            <div class="msh-title icon-title-row">
+              <i data-lucide="gamepad-2" class="lucide-xs anim-pulse"></i>
+              <span>GHOST MASCOT 3D</span>
+            </div>
+            <span class="mascot-action-pill" id="mascotActionLabel">WALKING</span>
+          </div>
+
+          <div class="mascot-stunt-track" id="mascotStuntTrack">
+            <div class="mascot-ambient-glow"></div>
+            <div class="mascot-particles-layer" id="mascotParticles"></div>
+            <div class="mascot-speech-bubble" id="mascotStatusBubble">Patrol Mode • Tap for Stunt!</div>
+
+            <div class="mascot-walk-lane is-walking" id="mascotWalkLane">
+              <div class="mascot-stunt-rig stunt-walk" id="mascotStuntRig">
+                <model-viewer
+                  id="profileMascotViewer"
+                  src="/static/ghost_mascot.glb"
+                  poster="/static/bot_avatar.jpg"
+                  alt="Ghost Plays 3D Mascot"
+                  camera-controls
+                  disable-zoom
+                  auto-rotate
+                  rotation-per-second="18deg"
+                  camera-orbit="0deg 80deg 108%"
+                  field-of-view="30deg"
+                  shadow-intensity="0.7"
+                  exposure="1.06"
+                  interaction-prompt="none"
+                  class="ghost-mascot-3d">
+                </model-viewer>
+              </div>
+              <div class="mascot-floor-shadow"></div>
+            </div>
+
+            <div class="mascot-track-floor"></div>
+          </div>
+
+          <div class="mascot-stunt-controls" id="mascotStuntControls">
+            <button type="button" class="mascot-stunt-btn active icon-title-row" data-stunt="walk"><i data-lucide="footprints" class="lucide-xs"></i> Walk</button>
+            <button type="button" class="mascot-stunt-btn icon-title-row" data-stunt="flip"><i data-lucide="rotate-ccw" class="lucide-xs"></i> Flip</button>
+            <button type="button" class="mascot-stunt-btn icon-title-row" data-stunt="spin"><i data-lucide="refresh-cw" class="lucide-xs"></i> Spin</button>
+            <button type="button" class="mascot-stunt-btn icon-title-row" data-stunt="jump"><i data-lucide="arrow-up" class="lucide-xs"></i> Jump</button>
+            <button type="button" class="mascot-stunt-btn icon-title-row" data-stunt="dance"><i data-lucide="music" class="lucide-xs"></i> Dance</button>
+          </div>
+        </div>
       </div>
 
       <!-- 2. LEVEL XP & DAILY REWARD / WALLET STRIP -->
@@ -1111,7 +1168,9 @@
           </div>
         </div>
       </div>
+        </div><!-- /.desktop-profile-left -->
 
+        <div class="desktop-profile-right">
       <!-- 3. INTERACTIVE PROFILE TABS -->
       <div class="profile-tabs-bar">
         <button type="button" class="prof-tab-btn active icon-title-row" data-proftab="stats"><i data-lucide="bar-chart-3" class="lucide-xs"></i> Stats</button>
@@ -1229,6 +1288,8 @@
           <div id="matchHistoryList" class="history-list">No matches played yet.</div>
         </div>
       </div>
+        </div><!-- /.desktop-profile-right -->
+      </div><!-- /.desktop-profile-split -->
     </section>
 
     <!-- EDIT PROFILE MODAL -->
@@ -2235,6 +2296,6 @@
     <div id="reactionToastPill" class="reaction-toast-pill hidden"></div>
   </div>
 
-  <script src="/static/app.js?v=20261201_4"></script>
+  <script src="/static/app.js?v=20261201_5"></script>
 </body>
 </html>

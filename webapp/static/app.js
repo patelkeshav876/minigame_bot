@@ -486,6 +486,8 @@
 
     const histEl = document.getElementById("matchHistoryList");
     const ranksHistEl = document.getElementById("ranksHistoryList");
+    const ranksCard = ranksHistEl?.closest(".ranks-history-card");
+    if (ranksCard) ranksCard.classList.toggle("has-history", Boolean(data.history.length));
     if (!data.history.length) {
       const emptyMsg = `<div style="text-align:center;color:var(--muted);padding:14px;font-size:0.85rem;">No ranked PvP matches played yet.<br>Jump into the <strong>Battle</strong> tab to play!</div>`;
       if (histEl) histEl.innerHTML = emptyMsg;
@@ -7150,6 +7152,11 @@
     }
 
     window.triggerMascotProfileStunt = (name = "jump") => runMascotStunt(name, false);
+
+    document.getElementById("btnRanksFindMatch")?.addEventListener("click", () => {
+      haptic("medium");
+      showView("battle");
+    });
   }
 
   initAceternity3DCards();
