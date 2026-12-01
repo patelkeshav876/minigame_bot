@@ -21,7 +21,7 @@
     }
   }
   </script>
-  <link rel="stylesheet" href="/static/style.css?v=20261202_1" />
+  <link rel="stylesheet" href="/static/style.css?v=20261202_2" />
   <script>
     if (localStorage.getItem("app_theme") === "light") {
       document.documentElement.classList.add("theme-light");
@@ -1118,6 +1118,12 @@
               <span class="mascot-emotion-pill" id="mascotEmotionLabel">HAPPY</span>
               <span class="mascot-action-pill" id="mascotActionLabel">WALKING</span>
             </div>
+          </div>
+
+          <div class="mascot-variant-controls" id="mascotVariantControls">
+            <button type="button" class="mascot-var-btn active" data-variant="duo">🤝 Both Duo</button>
+            <button type="button" class="mascot-var-btn" data-variant="tall">🤖 Tall Bot</button>
+            <button type="button" class="mascot-var-btn" data-variant="chibi">👾 Chibi Bot</button>
           </div>
 
           <div class="mascot-stunt-track" id="mascotStuntTrack">
@@ -2307,9 +2313,9 @@
 
   <!-- SITE-WIDE ROAMING 3D STARRY GAMEBOT BUDDY -->
   <div id="siteMascotCompanion" class="site-mascot-companion" aria-hidden="true">
-    <div id="siteMascotWrap" class="site-mascot-wrap is-hidden" title="Starry Gamebot Buddy — Tap me!">
+    <div id="siteMascotWrap" class="site-mascot-wrap is-hidden" title="Starry Gamebot Buddies — Tap us!">
       <div id="siteMascotBubble" class="site-mascot-bubble"></div>
-      <canvas id="siteMascotCanvas" class="site-mascot-canvas" width="124" height="124"></canvas>
+      <canvas id="siteMascotCanvas" class="site-mascot-canvas" width="148" height="124"></canvas>
     </div>
   </div>
   <button type="button" id="btnToggleSiteBuddy" class="site-buddy-toggle-pill" title="Toggle Starry Buddy">
@@ -2317,7 +2323,7 @@
     <span class="smb-lbl">Buddy</span>
   </button>
 
-  <script type="module" src="/static/gamebot3d.js?v=20261202_1"></script>
-  <script src="/static/app.js?v=20261202_1"></script>
+  <script type="module" src="/static/gamebot3d.js?v=20261202_2"></script>
+  <script src="/static/app.js?v=20261202_2"></script>
 </body>
 </html>

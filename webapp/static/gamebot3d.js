@@ -2,87 +2,119 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 
-const MODEL_URL = "/static/gamebot_rigged.glb?v=20261202_1";
-
-// Visor UV rectangle inside baseColor (measured directly from gamebot_rigged.glb)
-// Original 2048x2048 visor box: x=460..742, y=690..1042 => at 1024x1024 scale (0.5):
 const TEX_SIZE = 1024;
-const VISOR_X = 230;
-const VISOR_Y = 345;
-const VISOR_W = 141;
-const VISOR_H = 176;
-const VISOR_CX = VISOR_X + VISOR_W * 0.5;
-const VISOR_CY = VISOR_Y + VISOR_H * 0.5;
 
-let _sharedGltfPromise = null;
-let _cleanBaseCanvas = null;
+const MODEL_CONFIGS = {
+  tall: {
+    url: "/static/gamebot_rigged.glb?v=20261202_2",
+    visor: {
+      x: 230,
+      y: 345,
+      w: 141,
+      h: 176,
+      cx: 300.5,
+      cy: 433,
+      rot: -Math.PI / 2,
+      rxMul: 0.45,
+      ryMul: 0.455,
+      drawScale: 1.0,
+    },
+    scale: 1.0,
+    baseY: 0.0,
+    sitY: 0.17,
+    jumpBenchY: 0.33,
+  },
+  chibi: {
+    url: "/static/chibi_rigged.glb?v=20261202_2",
+    visor: {
+      x: 388,
+      y: 456,
+      w: 180,
+      h: 264,
+      cx: 478,
+      cy: 588,
+      rot: Math.PI / 2,
+      rxMul: 0.46,
+      ryMul: 0.46,
+      drawScale: 1.12,
+    },
+    scale: 0.62,
+    baseY: -0.5,
+    sitY: 0.21,
+    jumpBenchY: 0.33,
+  },
+};
 
-function buildCleanBaseCanvas(img) {
+const _modelCache = {};
+
+function buildCleanBaseCanvas(img, visor) {
   const c = document.createElement("canvas");
   c.width = TEX_SIZE;
   c.height = TEX_SIZE;
   const ctx = c.getContext("2d");
   ctx.drawImage(img, 0, 0, TEX_SIZE, TEX_SIZE);
 
-  // Paint clean dark-navy curved glass inside the visor ellipse so dynamic faces swap crisply
   ctx.save();
   ctx.beginPath();
-  ctx.ellipse(VISOR_CX, VISOR_CY, VISOR_W * 0.45, VISOR_H * 0.455, 0, 0, Math.PI * 2);
+  ctx.ellipse(visor.cx, visor.cy, visor.w * visor.rxMul, visor.h * visor.ryMul, 0, 0, Math.PI * 2);
   ctx.clip();
   const grad = ctx.createRadialGradient(
-    VISOR_CX - 18,
-    VISOR_CY - 8,
+    visor.cx - 16,
+    visor.cy - 8,
     10,
-    VISOR_CX,
-    VISOR_CY,
-    VISOR_H * 0.52
+    visor.cx,
+    visor.cy,
+    Math.max(visor.w, visor.h) * 0.55
   );
   grad.addColorStop(0, "#152b59");
   grad.addColorStop(0.55, "#0d1b3d");
   grad.addColorStop(1, "#081026");
   ctx.fillStyle = grad;
-  ctx.fillRect(VISOR_X, VISOR_Y, VISOR_W, VISOR_H);
+  ctx.fillRect(visor.x, visor.y, visor.w, visor.h);
 
-  // Subtle top specular glass gleam (toward -X side in rotated UV)
-  ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.07)";
   ctx.beginPath();
-  ctx.ellipse(VISOR_X + 30, VISOR_CY - 4, 14, 52, 0.08, 0, Math.PI * 2);
+  ctx.ellipse(visor.cx - visor.w * 0.18, visor.cy - 4, 14, 48, 0.08, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
   return c;
 }
 
-async function loadSharedGamebotGltf() {
-  if (_sharedGltfPromise) return _sharedGltfPromise;
+async function loadModelPackage(key) {
+  const cfg = MODEL_CONFIGS[key] || MODEL_CONFIGS.tall;
+  if (_modelCache[key]) return _modelCache[key];
+
   const loader = new GLTFLoader();
-  _sharedGltfPromise = loader
-    .loadAsync(MODEL_URL)
+  _modelCache[key] = loader
+    .loadAsync(cfg.url)
     .then((gltf) => {
+      let cleanBase = null;
       gltf.scene.traverse((obj) => {
-        if (obj.isMesh && obj.material && obj.material.map && obj.material.map.image && !_cleanBaseCanvas) {
-          _cleanBaseCanvas = buildCleanBaseCanvas(obj.material.map.image);
+        if (obj.isMesh && obj.material && obj.material.map && obj.material.map.image && !cleanBase) {
+          cleanBase = buildCleanBaseCanvas(obj.material.map.image, cfg.visor);
         }
       });
-      return gltf;
+      return { key, cfg, gltf, cleanBase };
     })
     .catch((err) => {
-      _sharedGltfPromise = null;
+      delete _modelCache[key];
       throw err;
     });
-  return _sharedGltfPromise;
+  return _modelCache[key];
 }
 
-// Paints upright face artwork inside the rotated UV visor box (-90deg to match headfront UV layout)
-function drawFaceArtwork(ctx, emCtx, emotion, blink, phase) {
+function drawFaceArtwork(ctx, emCtx, visor, emotion, blink, phase) {
   ctx.save();
-  ctx.translate(VISOR_CX, VISOR_CY);
-  ctx.rotate(-Math.PI / 2);
+  ctx.translate(visor.cx, visor.cy);
+  ctx.rotate(visor.rot);
+  ctx.scale(visor.drawScale || 1, visor.drawScale || 1);
 
   if (emCtx) {
     emCtx.clearRect(0, 0, TEX_SIZE, TEX_SIZE);
     emCtx.save();
-    emCtx.translate(VISOR_CX, VISOR_CY);
-    emCtx.rotate(-Math.PI / 2);
+    emCtx.translate(visor.cx, visor.cy);
+    emCtx.rotate(visor.rot);
+    emCtx.scale(visor.drawScale || 1, visor.drawScale || 1);
   }
 
   const drawBoth = (fn) => {
@@ -166,11 +198,9 @@ function drawFaceArtwork(ctx, emCtx, emotion, blink, phase) {
       c.strokeStyle = cyan;
       c.lineWidth = 4.8;
       c.lineCap = "round";
-      // Playful right-eye upward wink arc
       c.beginPath();
       c.arc(28, -4, 13, Math.PI * 1.15, Math.PI * 1.85);
       c.stroke();
-      // Cheeky wide grin
       c.beginPath();
       c.arc(2, 6, 15, 0.14 * Math.PI, 0.86 * Math.PI);
       c.stroke();
@@ -192,23 +222,19 @@ function drawFaceArtwork(ctx, emCtx, emotion, blink, phase) {
       c.fillStyle = isEm ? "#020617" : "#030712";
       c.strokeStyle = cyan;
       c.lineWidth = 3.5;
-      // Left lens
       c.beginPath();
       c.roundRect(-48, -22, 42, 26, 7);
       c.fill();
       c.stroke();
-      // Right lens
       c.beginPath();
       c.roundRect(6, -22, 42, 26, 7);
       c.fill();
       c.stroke();
-      // Bridge
       c.lineWidth = 4;
       c.beginPath();
       c.moveTo(-6, -12);
       c.lineTo(6, -12);
       c.stroke();
-      // Diagonal glare bars
       c.strokeStyle = ice;
       c.lineWidth = 2.6;
       c.beginPath();
@@ -217,7 +243,6 @@ function drawFaceArtwork(ctx, emCtx, emotion, blink, phase) {
       c.moveTo(14, -16);
       c.lineTo(28, -2);
       c.stroke();
-      // Confident smirk
       c.strokeStyle = cyan;
       c.lineWidth = 4.2;
       c.lineCap = "round";
@@ -241,7 +266,6 @@ function drawFaceArtwork(ctx, emCtx, emotion, blink, phase) {
       c.arc(-28, -8, 5.2, 0, Math.PI * 2);
       c.arc(28, -8, 5.2, 0, Math.PI * 2);
       c.fill();
-      // Rounded O-mouth
       c.fillStyle = cyan;
       c.beginPath();
       c.ellipse(0, 19, 8.5, 11, 0, 0, Math.PI * 2);
@@ -250,7 +274,6 @@ function drawFaceArtwork(ctx, emCtx, emotion, blink, phase) {
   } else if (emotion === "hype") {
     drawBoth((c) => {
       c.fillStyle = cyan;
-      // Determined angled heroic eyes
       c.beginPath();
       c.moveTo(-44, -18);
       c.lineTo(-12, -8);
@@ -263,7 +286,6 @@ function drawFaceArtwork(ctx, emCtx, emotion, blink, phase) {
       c.lineTo(38, 4);
       c.closePath();
       c.fill();
-      // Big hype open grin
       c.beginPath();
       c.arc(0, 10, 16, 0, Math.PI);
       c.closePath();
@@ -297,12 +319,10 @@ function drawFaceArtwork(ctx, emCtx, emotion, blink, phase) {
       c.beginPath();
       c.arc(28, -10, 12, 0.12 * Math.PI, 0.88 * Math.PI);
       c.stroke();
-      // Calm tiny yawn circle
       c.lineWidth = 3.4;
       c.beginPath();
       c.arc(0, 16, 5.5, 0, Math.PI * 2);
       c.stroke();
-      // Tiny Z
       c.fillStyle = gold;
       c.font = "900 16px sans-serif";
       c.fillText("z", 34, -22);
@@ -313,16 +333,23 @@ function drawFaceArtwork(ctx, emCtx, emotion, blink, phase) {
   if (emCtx) emCtx.restore();
 }
 
-function createCharacterInstance(gltf) {
-  const model = SkeletonUtils.clone(gltf.scene);
-  const mixer = new THREE.AnimationMixer(model);
+function createCharacterInstance(pkg) {
+  const { key, cfg, gltf, cleanBase } = pkg;
+  const inner = SkeletonUtils.clone(gltf.scene);
+  inner.scale.setScalar(cfg.scale);
+  inner.position.y = cfg.baseY;
+
+  const model = new THREE.Group();
+  model.add(inner);
+
+  const mixer = new THREE.AnimationMixer(inner);
 
   const colorCanvas = document.createElement("canvas");
   colorCanvas.width = TEX_SIZE;
   colorCanvas.height = TEX_SIZE;
   const colorCtx = colorCanvas.getContext("2d");
-  if (_cleanBaseCanvas) {
-    colorCtx.drawImage(_cleanBaseCanvas, 0, 0);
+  if (cleanBase) {
+    colorCtx.drawImage(cleanBase, 0, 0);
   }
 
   const emissiveCanvas = document.createElement("canvas");
@@ -340,7 +367,7 @@ function createCharacterInstance(gltf) {
   emissiveTex.colorSpace = THREE.SRGBColorSpace;
   emissiveTex.needsUpdate = true;
 
-  model.traverse((obj) => {
+  inner.traverse((obj) => {
     if (obj.isMesh && obj.material) {
       const m = obj.material.clone();
       m.map = colorTex;
@@ -355,8 +382,7 @@ function createCharacterInstance(gltf) {
 
   const actions = {};
   (gltf.animations || []).forEach((clip) => {
-    const act = mixer.clipAction(clip);
-    actions[clip.name] = act;
+    actions[clip.name] = mixer.clipAction(clip);
   });
 
   let activeActionName = null;
@@ -383,7 +409,7 @@ function createCharacterInstance(gltf) {
   let currentEmotion = "happy";
   let lastPaintKey = "";
   let blinkUntil = 0;
-  let nextBlinkAt = performance.now() + 2600;
+  let nextBlinkAt = performance.now() + 2400 + Math.random() * 1400;
 
   function updateFace(nowMs) {
     if (nowMs >= nextBlinkAt) {
@@ -392,14 +418,15 @@ function createCharacterInstance(gltf) {
     }
     const isBlinking = nowMs < blinkUntil;
     const lovePhase = currentEmotion === "love" ? Math.floor(nowMs / 100) : 0;
-    const key = `${currentEmotion}|${isBlinking ? 1 : 0}|${lovePhase}`;
-    if (key === lastPaintKey) return;
-    lastPaintKey = key;
+    const paintKey = `${currentEmotion}|${isBlinking ? 1 : 0}|${lovePhase}`;
+    if (paintKey === lastPaintKey) return;
+    lastPaintKey = paintKey;
 
-    if (_cleanBaseCanvas) {
-      colorCtx.drawImage(_cleanBaseCanvas, VISOR_X, VISOR_Y, VISOR_W, VISOR_H, VISOR_X, VISOR_Y, VISOR_W, VISOR_H);
+    if (cleanBase) {
+      const v = cfg.visor;
+      colorCtx.drawImage(cleanBase, v.x, v.y, v.w, v.h, v.x, v.y, v.w, v.h);
     }
-    drawFaceArtwork(colorCtx, emissiveCtx, currentEmotion, isBlinking, nowMs * 0.001);
+    drawFaceArtwork(colorCtx, emissiveCtx, cfg.visor, currentEmotion, isBlinking, nowMs * 0.001);
     colorTex.needsUpdate = true;
     emissiveTex.needsUpdate = true;
   }
@@ -413,6 +440,8 @@ function createCharacterInstance(gltf) {
   updateFace(performance.now());
 
   return {
+    key,
+    cfg,
     model,
     mixer,
     actions,
@@ -438,20 +467,45 @@ function addStudioLights(scene) {
   scene.add(fill);
 }
 
+function makeFloorShadowMesh(scene) {
+  const shadowGeo = new THREE.CircleGeometry(0.32, 24);
+  const shadowCanvas = document.createElement("canvas");
+  shadowCanvas.width = 128;
+  shadowCanvas.height = 128;
+  const sctx = shadowCanvas.getContext("2d");
+  const sg = sctx.createRadialGradient(64, 64, 6, 64, 64, 60);
+  sg.addColorStop(0, "rgba(0,0,0,0.42)");
+  sg.addColorStop(1, "rgba(0,0,0,0)");
+  sctx.fillStyle = sg;
+  sctx.fillRect(0, 0, 128, 128);
+  const shadowMat = new THREE.MeshBasicMaterial({
+    map: new THREE.CanvasTexture(shadowCanvas),
+    transparent: true,
+    depthWrite: false,
+  });
+  const m = new THREE.Mesh(shadowGeo, shadowMat);
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(0, -0.495, 0);
+  scene.add(m);
+  return m;
+}
+
 // =========================================================
-// 1. PROFILE PAGE INTERACTIVE 3D PLAYGROUND STAGE
+// 1. PROFILE PAGE INTERACTIVE 3D PLAYGROUND (TALL / CHIBI / BOTH DUO)
 // =========================================================
 async function initProfileStage({
   canvas,
   fallbackEl,
   onActionChange,
   onEmotionChange,
+  onVariantChange,
   onSparkle,
 } = {}) {
   if (!canvas) return null;
-  let gltf;
+
+  let tallPkg;
   try {
-    gltf = await loadSharedGamebotGltf();
+    tallPkg = await loadModelPackage("tall");
   } catch (err) {
     console.warn("Gamebot3D Profile load failed, keeping fallback:", err);
     return null;
@@ -467,7 +521,7 @@ async function initProfileStage({
   addStudioLights(scene);
 
   const camera = new THREE.PerspectiveCamera(32, 1.4, 0.1, 20);
-  camera.position.set(0, 0.24, 2.32);
+  camera.position.set(0, 0.24, 2.38);
   camera.lookAt(0, 0.02, 0);
 
   const resize = () => {
@@ -481,35 +535,18 @@ async function initProfileStage({
   resize();
   window.addEventListener("resize", resize);
 
-  // Soft floor contact shadow
-  const shadowGeo = new THREE.CircleGeometry(0.32, 24);
-  const shadowCanvas = document.createElement("canvas");
-  shadowCanvas.width = 128;
-  shadowCanvas.height = 128;
-  const sctx = shadowCanvas.getContext("2d");
-  const sg = sctx.createRadialGradient(64, 64, 6, 64, 64, 60);
-  sg.addColorStop(0, "rgba(0,0,0,0.45)");
-  sg.addColorStop(1, "rgba(0,0,0,0)");
-  sctx.fillStyle = sg;
-  sctx.fillRect(0, 0, 128, 128);
-  const shadowMat = new THREE.MeshBasicMaterial({
-    map: new THREE.CanvasTexture(shadowCanvas),
-    transparent: true,
-    depthWrite: false,
-  });
-  const shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
-  shadowMesh.rotation.x = -Math.PI / 2;
-  shadowMesh.position.set(0, -0.495, 0);
-  scene.add(shadowMesh);
+  const shadowMain = makeFloorShadowMesh(scene);
+  const shadowChibi = makeFloorShadowMesh(scene);
+  shadowChibi.visible = false;
 
-  // 3D Prop 1: Interactive Gaming Bench / Seat Block (for Sit & Jump Upon!)
+  // 3D Prop 1: Interactive Gaming Bench / Seat Block (Sit & Jump Upon!)
   const benchGroup = new THREE.Group();
   const benchBase = new THREE.Mesh(
-    new THREE.BoxGeometry(0.46, 0.28, 0.34),
+    new THREE.BoxGeometry(0.48, 0.28, 0.34),
     new THREE.MeshStandardMaterial({ color: 0xd95338, roughness: 0.45, metalness: 0.12 })
   );
   const benchCushion = new THREE.Mesh(
-    new THREE.BoxGeometry(0.49, 0.075, 0.37),
+    new THREE.BoxGeometry(0.51, 0.075, 0.37),
     new THREE.MeshStandardMaterial({ color: 0xf7dfc1, roughness: 0.5, metalness: 0.05 })
   );
   benchCushion.position.y = 0.16;
@@ -519,11 +556,11 @@ async function initProfileStage({
   );
   benchStar.position.set(0, 0.0, 0.18);
   benchGroup.add(benchBase, benchCushion, benchStar);
-  benchGroup.position.set(0.54, -0.355, 0.02);
+  benchGroup.position.set(0.56, -0.355, 0.02);
   benchGroup.rotation.y = -0.28;
   scene.add(benchGroup);
 
-  // 3D Prop 2: Kicking Glowing Star/Energy Ball
+  // 3D Prop 2: Kicking Glowing Star Orb
   const orbGroup = new THREE.Group();
   const orbMesh = new THREE.Mesh(
     new THREE.IcosahedronGeometry(0.11, 1),
@@ -541,28 +578,34 @@ async function initProfileStage({
   );
   orbRing.rotation.x = Math.PI * 0.42;
   orbGroup.add(orbMesh, orbRing);
-  const orbHome = { x: -0.44, y: -0.375, z: 0.18 };
+  const orbHome = { x: -0.46, y: -0.375, z: 0.18 };
   orbGroup.position.set(orbHome.x, orbHome.y, orbHome.z);
   scene.add(orbGroup);
 
-  // Rigged Character Instance
-  const bot = createCharacterInstance(gltf);
-  scene.add(bot.model);
+  let tallBot = createCharacterInstance(tallPkg);
+  let chibiBot = null;
+  scene.add(tallBot.model);
 
-  // Hide static/fallback poster once Three.js canvas is live
   canvas.classList.add("is-ready");
   if (fallbackEl) fallbackEl.style.display = "none";
 
+  let variant = localStorage.getItem("gamebot_character_mode") || "duo"; // tall | chibi | duo
   let mode = "walk";
+  let currentEmotion = "happy";
   let pinnedEmotion = false;
   let userYawOffset = 0;
   let dragStartX = null;
   let dragMoved = false;
+
   let posX = 0;
   let posY = 0;
-  let targetX = 0;
   let yaw = 0.22;
   let walkDir = 1;
+  let cPosX = -0.36;
+  let cPosY = 0;
+  let cYaw = 0.25;
+  let cWalkDir = -1;
+
   let sitElapsed = 0;
   let jumpElapsed = 0;
   let kickState = { active: false, phase: 0, vx: 0, vy: 0, vz: 0, px: orbHome.x, py: orbHome.y, pz: orbHome.z, hitDone: false };
@@ -570,8 +613,8 @@ async function initProfileStage({
   let autoActionTimer = 0;
 
   const ACTION_DEFAULT_EMOTION = {
+    idle: "happy",
     walk: "happy",
-    run: "hype",
     sit: "wink",
     kick: "hype",
     jump: "shock",
@@ -579,33 +622,82 @@ async function initProfileStage({
     wave: "laugh",
   };
 
+  function getActiveBots() {
+    if (variant === "chibi") return chibiBot ? [chibiBot] : [tallBot];
+    if (variant === "duo") return chibiBot ? [tallBot, chibiBot] : [tallBot];
+    return [tallBot];
+  }
+
+  async function ensureChibiLoaded() {
+    if (chibiBot) return chibiBot;
+    try {
+      const pkg = await loadModelPackage("chibi");
+      chibiBot = createCharacterInstance(pkg);
+      chibiBot.setEmotion(currentEmotion);
+      scene.add(chibiBot.model);
+      applyVariantVisibility();
+      playBothClip(mode === "walk" ? "Walk" : mode[0].toUpperCase() + mode.slice(1));
+      return chibiBot;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function applyVariantVisibility() {
+    const showTall = variant === "tall" || variant === "duo" || !chibiBot;
+    const showChibi = (variant === "chibi" || variant === "duo") && Boolean(chibiBot);
+    tallBot.model.visible = showTall;
+    shadowMain.visible = showTall;
+    if (chibiBot) {
+      chibiBot.model.visible = showChibi;
+      shadowChibi.visible = showChibi;
+    }
+  }
+
+  function playBothClip(clipName, opts = { loop: true, fade: 0.22, timeScale: 1 }) {
+    getActiveBots().forEach((b) => b.playAction(clipName, opts));
+  }
+
+  function setVariant(nextVar) {
+    variant = nextVar === "tall" || nextVar === "chibi" || nextVar === "duo" ? nextVar : "duo";
+    localStorage.setItem("gamebot_character_mode", variant);
+    if (variant !== "tall" && !chibiBot) {
+      ensureChibiLoaded();
+    }
+    applyVariantVisibility();
+    setMode(mode, { manual: false });
+    onVariantChange?.(variant);
+  }
+
   function setMode(nextMode, { manual = false, customEmotion = null } = {}) {
     mode = nextMode;
     autoActionTimer = 0;
-    if (nextMode === "walk" || nextMode === "run") {
-      bot.playAction(nextMode === "run" ? "Run" : "Walk", { loop: true, fade: 0.2 });
+    if (nextMode === "idle") {
+      playBothClip("Idle", { loop: true, fade: 0.24 });
+    } else if (nextMode === "walk") {
+      playBothClip("Walk", { loop: true, fade: 0.22 });
     } else if (nextMode === "sit") {
       sitElapsed = 0;
-      targetX = 0.50;
-      bot.playAction("Walk", { loop: true, fade: 0.18, timeScale: 1.25 });
+      playBothClip("Walk", { loop: true, fade: 0.18, timeScale: 1.1 });
     } else if (nextMode === "jump") {
       jumpElapsed = 0;
-      bot.playAction("Jump", { loop: false, fade: 0.12 });
+      playBothClip("Jump", { loop: false, fade: 0.12 });
       onSparkle?.(6);
     } else if (nextMode === "kick") {
       kickState = { active: true, phase: 0, vx: 0, vy: 0, vz: 0, px: orbHome.x, py: orbHome.y, pz: orbHome.z, hitDone: false };
-      bot.playAction("Walk", { loop: true, fade: 0.14, timeScale: 1.3 });
+      playBothClip("Walk", { loop: true, fade: 0.16, timeScale: 1.1 });
     } else if (nextMode === "dance") {
-      bot.playAction("Dance", { loop: true, fade: 0.22 });
+      playBothClip("Dance", { loop: true, fade: 0.22 });
       onSparkle?.(5);
     } else if (nextMode === "wave") {
-      bot.playAction("Wave", { loop: true, fade: 0.2 });
+      playBothClip("Wave", { loop: true, fade: 0.2 });
       onSparkle?.(4);
     }
 
     const chosenEmotion = customEmotion || (!pinnedEmotion ? ACTION_DEFAULT_EMOTION[nextMode] || "happy" : null);
     if (chosenEmotion) {
-      bot.setEmotion(chosenEmotion);
+      currentEmotion = chosenEmotion;
+      getActiveBots().forEach((b) => b.setEmotion(chosenEmotion));
       onEmotionChange?.(chosenEmotion);
     }
     onActionChange?.(nextMode, manual);
@@ -613,8 +705,10 @@ async function initProfileStage({
 
   function setEmotion(emotion, { pin = true } = {}) {
     if (pin) pinnedEmotion = true;
-    bot.setEmotion(emotion);
-    onEmotionChange?.(emotion);
+    currentEmotion = emotion || "happy";
+    tallBot.setEmotion(currentEmotion);
+    chibiBot?.setEmotion(currentEmotion);
+    onEmotionChange?.(currentEmotion);
   }
 
   // Interactive Drag-to-Rotate & Tap-to-React
@@ -639,6 +733,9 @@ async function initProfileStage({
     dragStartX = null;
   });
 
+  if (variant !== "tall") ensureChibiLoaded();
+  applyVariantVisibility();
+  onVariantChange?.(variant);
   setMode("walk", { manual: false });
 
   let lastTs = performance.now();
@@ -654,10 +751,12 @@ async function initProfileStage({
 
     const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
     lastTs = now;
-    bot.mixer.update(dt);
-    bot.updateFace(now);
+    const active = getActiveBots();
+    active.forEach((b) => {
+      b.mixer.update(dt);
+      b.updateFace(now);
+    });
 
-    // Subtle prop animations
     orbRing.rotation.y += dt * 1.8;
     orbMesh.rotation.y += dt * 1.2;
     benchStar.rotation.y += dt * 1.5;
@@ -667,54 +766,85 @@ async function initProfileStage({
       benchGroup.position.y = -0.355 - Math.sin(benchBounce * Math.PI) * 0.04;
     }
 
-    if (mode === "walk" || mode === "run") {
-      const speed = mode === "run" ? 0.56 : 0.34;
-      posX += walkDir * speed * dt;
+    const primary = variant === "chibi" && chibiBot ? chibiBot : tallBot;
+    const isDuo = variant === "duo" && Boolean(chibiBot);
+
+    if (mode === "idle") {
+      const tgtX = isDuo ? -0.22 : 0;
+      posX += (tgtX - posX) * Math.min(1, dt * 6);
+      posY += (0 - posY) * Math.min(1, dt * 8);
+      yaw += (0.14 - yaw) * Math.min(1, dt * 6);
+      if (isDuo) {
+        cPosX += (0.20 - cPosX) * Math.min(1, dt * 6);
+        cPosY += (0 - cPosY) * Math.min(1, dt * 8);
+        cYaw += (-0.18 - cYaw) * Math.min(1, dt * 6);
+      }
+    } else if (mode === "walk") {
+      posX += walkDir * 0.30 * dt;
       posY += (0 - posY) * Math.min(1, dt * 10);
       if (posX > 0.16) walkDir = -1;
       if (posX < -0.58) walkDir = 1;
-      const desiredYaw = walkDir > 0 ? 0.85 : -0.85;
-      yaw += (desiredYaw - yaw) * Math.min(1, dt * 7);
+      yaw += ((walkDir > 0 ? 0.85 : -0.85) - yaw) * Math.min(1, dt * 7);
+      if (isDuo) {
+        cPosX += cWalkDir * 0.24 * dt;
+        cPosY += (0 - cPosY) * Math.min(1, dt * 10);
+        if (cPosX > 0.22) cWalkDir = -1;
+        if (cPosX < -0.62) cWalkDir = 1;
+        cYaw += ((cWalkDir > 0 ? 0.82 : -0.82) - cYaw) * Math.min(1, dt * 7);
+      }
     } else if (mode === "sit") {
       sitElapsed += dt;
       const dx = 0.52 - posX;
       if (Math.abs(dx) > 0.04 && sitElapsed < 1.2) {
-        posX += Math.sign(dx) * Math.min(Math.abs(dx), 0.55 * dt);
+        posX += Math.sign(dx) * Math.min(Math.abs(dx), 0.50 * dt);
         yaw += ((dx > 0 ? 0.9 : -0.9) - yaw) * Math.min(1, dt * 8);
       } else {
-        if (bot.getActionName() !== "Sit") {
-          bot.playAction("Sit", { loop: true, fade: 0.22 });
+        if (primary.getActionName() !== "Sit") {
+          primary.playAction("Sit", { loop: true, fade: 0.22 });
           benchBounce = 1;
           onSparkle?.(5);
         }
-        posX += (0.50 - posX) * Math.min(1, dt * 8);
-        posY += (0.17 - posY) * Math.min(1, dt * 8);
+        posX += (0.52 - posX) * Math.min(1, dt * 8);
+        posY += (primary.cfg.sitY - posY) * Math.min(1, dt * 8);
         yaw += (-0.28 - yaw) * Math.min(1, dt * 6);
+      }
+      if (isDuo) {
+        if (chibiBot.getActionName() !== "Sit") chibiBot.playAction("Sit", { loop: true, fade: 0.24 });
+        cPosX += (-0.18 - cPosX) * Math.min(1, dt * 5);
+        cPosY += (0 - cPosY) * Math.min(1, dt * 8);
+        cYaw += (0.24 - cYaw) * Math.min(1, dt * 6);
       }
     } else if (mode === "jump") {
       jumpElapsed += dt;
-      // Jump up onto bench & settle or celebratory mid-stage arc
       if (jumpElapsed < 0.72) {
         const u = jumpElapsed / 0.72;
         posX += (0.48 * u + posX * (1 - u) - posX) * Math.min(1, dt * 8);
-        posY = Math.sin(u * Math.PI) * 0.44 + (u > 0.5 ? 0.33 * (u - 0.5) * 2 : 0);
+        posY = Math.sin(u * Math.PI) * 0.44 + (u > 0.5 ? primary.cfg.jumpBenchY * (u - 0.5) * 2 : 0);
         yaw += (-0.22 - yaw) * Math.min(1, dt * 6);
+        if (isDuo) {
+          cPosX += (-0.26 - cPosX) * Math.min(1, dt * 6);
+          cPosY = Math.sin(u * Math.PI) * 0.36;
+          cYaw += (0.22 - cYaw) * Math.min(1, dt * 6);
+        }
       } else if (jumpElapsed < 1.35) {
         if (jumpElapsed - dt < 0.72) {
           benchBounce = 1;
-          bot.setEmotion("happy");
+          active.forEach((b) => b.setEmotion("happy"));
           onEmotionChange?.("happy");
         }
         posX += (0.48 - posX) * Math.min(1, dt * 10);
-        posY += (0.33 - posY) * Math.min(1, dt * 10);
-        if (bot.getActionName() !== "Wave") bot.playAction("Wave", { loop: true, fade: 0.18 });
+        posY += (primary.cfg.jumpBenchY - posY) * Math.min(1, dt * 10);
+        if (primary.getActionName() !== "Wave") primary.playAction("Wave", { loop: true, fade: 0.18 });
+        if (isDuo && chibiBot.getActionName() !== "Dance") chibiBot.playAction("Dance", { loop: true, fade: 0.18 });
       } else if (jumpElapsed < 1.95) {
-        if (jumpElapsed - dt < 1.35) bot.playAction("Jump", { loop: false, fade: 0.12 });
+        if (jumpElapsed - dt < 1.35) playBothClip("Jump", { loop: false, fade: 0.12 });
         const u = (jumpElapsed - 1.35) / 0.6;
         posX += (0 - posX) * Math.min(1, dt * 4);
-        posY = Math.max(0, 0.33 * (1 - u) + Math.sin(u * Math.PI) * 0.26);
+        posY = Math.max(0, primary.cfg.jumpBenchY * (1 - u) + Math.sin(u * Math.PI) * 0.26);
+        if (isDuo) cPosY = Math.sin(u * Math.PI) * 0.22;
       } else {
         posY = 0;
+        cPosY = 0;
         setMode("walk", { manual: false });
       }
     } else if (mode === "kick") {
@@ -722,24 +852,23 @@ async function initProfileStage({
       const walkToOrbX = orbHome.x + 0.22;
       if (!kickState.hitDone && kickState.phase < 0.55) {
         const dx = walkToOrbX - posX;
-        posX += Math.sign(dx) * Math.min(Math.abs(dx), 0.75 * dt);
+        posX += Math.sign(dx) * Math.min(Math.abs(dx), 0.70 * dt);
         posY += (0 - posY) * Math.min(1, dt * 10);
         yaw += (-1.15 - yaw) * Math.min(1, dt * 10);
-        if (Math.abs(dx) < 0.08 && bot.getActionName() !== "Kick") {
-          bot.playAction("Kick", { loop: false, fade: 0.1 });
+        if (Math.abs(dx) < 0.08 && primary.getActionName() !== "Kick") {
+          primary.playAction("Kick", { loop: false, fade: 0.1 });
         }
       } else if (!kickState.hitDone) {
-        if (bot.getActionName() !== "Kick") bot.playAction("Kick", { loop: false, fade: 0.1 });
+        if (primary.getActionName() !== "Kick") primary.playAction("Kick", { loop: false, fade: 0.1 });
         yaw += (-1.15 - yaw) * Math.min(1, dt * 10);
         if (kickState.phase >= 0.72) {
           kickState.hitDone = true;
-          kickState.vx = -1.65;
-          kickState.vy = 1.65;
+          kickState.vx = -1.55;
+          kickState.vy = 1.55;
           kickState.vz = 0.35;
           onSparkle?.(9);
         }
       } else {
-        // Ball flight physics inside stage
         kickState.vy -= 4.8 * dt;
         kickState.px += kickState.vx * dt;
         kickState.py += kickState.vy * dt;
@@ -762,16 +891,27 @@ async function initProfileStage({
       if (kickState.hitDone) {
         orbGroup.position.set(kickState.px, kickState.py, kickState.pz);
       }
+      if (isDuo) {
+        cPosX += (0.14 - cPosX) * Math.min(1, dt * 5);
+        cPosY += (0 - cPosY) * Math.min(1, dt * 8);
+        cYaw += (-0.42 - cYaw) * Math.min(1, dt * 6);
+        if (chibiBot.getActionName() !== "Wave") chibiBot.playAction("Wave", { loop: true, fade: 0.2 });
+      }
     } else if (mode === "dance" || mode === "wave") {
-      posX += (0 - posX) * Math.min(1, dt * 5);
+      const targetMainX = isDuo ? -0.25 : 0;
+      posX += (targetMainX - posX) * Math.min(1, dt * 5);
       posY += (0 - posY) * Math.min(1, dt * 8);
-      const targetYaw = mode === "dance" ? Math.sin(now * 0.0024) * 0.45 : 0.12;
+      const targetYaw = mode === "dance" ? Math.sin(now * 0.0024) * 0.42 : 0.14;
       yaw += (targetYaw - yaw) * Math.min(1, dt * 6);
+      if (isDuo) {
+        cPosX += (0.24 - cPosX) * Math.min(1, dt * 5);
+        cPosY += (0 - cPosY) * Math.min(1, dt * 8);
+        cYaw += ((-targetYaw) - cYaw) * Math.min(1, dt * 6);
+      }
     }
 
-    // Gentle auto showcase cycle when user isn't locking Dance/Sit/Wave manually
     autoActionTimer += dt;
-    if (mode === "walk" && autoActionTimer > 6.8 && dragStartX === null) {
+    if (mode === "walk" && autoActionTimer > 7.2 && dragStartX === null) {
       const showcase = ["sit", "kick", "jump", "dance", "wave"];
       const pick = showcase[Math.floor(Math.random() * showcase.length)];
       pinnedEmotion = false;
@@ -779,20 +919,27 @@ async function initProfileStage({
       if (pick === "dance" || pick === "wave" || pick === "sit") {
         setTimeout(() => {
           if (mode === pick && dragStartX === null) setMode("walk", { manual: false });
-        }, 3600);
+        }, 3800);
       }
     }
 
-    // Smooth decay of drag rotation offset when dancing/walking
     if (dragStartX === null && Math.abs(userYawOffset) > 0.002 && (mode === "walk" || mode === "kick")) {
       userYawOffset *= 1 - Math.min(0.15, dt * 1.6);
     }
 
-    bot.model.position.set(posX, posY, 0);
-    bot.model.rotation.y = yaw + userYawOffset;
-    shadowMesh.position.x = posX;
+    primary.model.position.set(posX, posY, 0);
+    primary.model.rotation.y = yaw + userYawOffset;
+    shadowMain.position.x = posX;
     const shScale = Math.max(0.45, 1.0 - posY * 0.9);
-    shadowMesh.scale.set(shScale, shScale, shScale);
+    shadowMain.scale.set(shScale, shScale, shScale);
+
+    if (isDuo) {
+      chibiBot.model.position.set(cPosX, cPosY, 0.08);
+      chibiBot.model.rotation.y = cYaw + userYawOffset;
+      shadowChibi.position.set(cPosX, -0.495, 0.08);
+      const cSh = Math.max(0.45, 0.92 - cPosY * 0.9);
+      shadowChibi.scale.set(cSh, cSh, cSh);
+    }
 
     renderer.render(scene, camera);
   }
@@ -801,6 +948,7 @@ async function initProfileStage({
   return {
     setMode,
     setEmotion,
+    setVariant,
     destroy: () => {
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
@@ -810,7 +958,7 @@ async function initProfileStage({
 }
 
 // =========================================================
-// 2. SITE-WIDE MINI INTERACTIVE BUDDY (PLAYS WITH ICONS ACROSS ENTIRE WEBSITE)
+// 2. SITE-WIDE CALM INTERACTIVE BUDDIES (PLAYING WITH ICONS ACROSS THE SITE)
 // =========================================================
 async function initSiteCompanion({
   overlayEl,
@@ -818,34 +966,36 @@ async function initSiteCompanion({
   canvas,
   bubbleEl,
   toggleBtn,
-  onNavigateProfile,
 } = {}) {
   if (!canvas || !wrapEl || !overlayEl) return null;
-  let gltf;
+
+  let tallPkg;
   try {
-    gltf = await loadSharedGamebotGltf();
-  } catch (err) {
+    tallPkg = await loadModelPackage("tall");
+  } catch (_) {
     return null;
   }
 
   let enabled = localStorage.getItem("gamebot_buddy_enabled") !== "false";
+  let variant = localStorage.getItem("gamebot_character_mode") || "duo";
+
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setSize(124, 124, false);
+  renderer.setSize(148, 124, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
 
   const scene = new THREE.Scene();
   addStudioLights(scene);
-  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 15);
-  camera.position.set(0, 0.24, 1.98);
+  const camera = new THREE.PerspectiveCamera(35, 148 / 124, 0.1, 15);
+  camera.position.set(0, 0.24, 2.28);
   camera.lookAt(0, 0.04, 0);
 
-  const bot = createCharacterInstance(gltf);
-  scene.add(bot.model);
+  let tallBot = createCharacterInstance(tallPkg);
+  let chibiBot = null;
+  scene.add(tallBot.model);
 
-  // Kicked playful mini icon DOM element inside overlay
   const kickedEl = document.createElement("div");
   kickedEl.className = "site-mascot-kicked-icon hidden";
   overlayEl.appendChild(kickedEl);
@@ -853,20 +1003,68 @@ async function initSiteCompanion({
   const vw = () => window.innerWidth || document.documentElement.clientWidth || 1024;
   const vh = () => window.innerHeight || document.documentElement.clientHeight || 768;
 
-  let curX = Math.max(24, vw() - 150);
+  let curX = Math.max(24, vw() - 165);
   let curY = Math.max(120, vh() - 210);
   let srcX = curX;
   let srcY = curY;
   let dstX = curX;
   let dstY = curY;
   let moveElapsed = 0;
-  let moveDuration = 1.2;
+  let moveDuration = 1.4;
   let yaw = -0.35;
-  let stateName = "walk"; // walk | travel | sit | kick | dance | wave
+  let stateName = "wave";
   let stateTimer = 0;
   let targetElement = null;
   let kickedPhysics = null;
   let speechTimer = null;
+
+  function activeList() {
+    if (variant === "chibi" && chibiBot) return [chibiBot];
+    if (variant === "duo" && chibiBot) return [tallBot, chibiBot];
+    return [tallBot];
+  }
+
+  function applyBuddyLayout() {
+    const showTall = variant === "tall" || variant === "duo" || !chibiBot;
+    const showChibi = (variant === "chibi" || variant === "duo") && Boolean(chibiBot);
+    tallBot.model.visible = showTall;
+    if (chibiBot) chibiBot.model.visible = showChibi;
+    if (showTall && showChibi) {
+      tallBot.model.position.set(-0.26, 0, 0);
+      chibiBot.model.position.set(0.28, 0, 0.08);
+    } else {
+      tallBot.model.position.set(0, 0, 0);
+      if (chibiBot) chibiBot.model.position.set(0, 0, 0);
+    }
+  }
+
+  async function ensureChibiBuddy() {
+    if (chibiBot) return chibiBot;
+    try {
+      const pkg = await loadModelPackage("chibi");
+      chibiBot = createCharacterInstance(pkg);
+      chibiBot.setEmotion(tallBot.getEmotion());
+      chibiBot.playAction(tallBot.getActionName() || "Wave", { loop: true });
+      scene.add(chibiBot.model);
+      applyBuddyLayout();
+      return chibiBot;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function setVariant(nextVar) {
+    variant = nextVar === "tall" || nextVar === "chibi" || nextVar === "duo" ? nextVar : "duo";
+    if (variant !== "tall" && !chibiBot) ensureChibiBuddy();
+    applyBuddyLayout();
+  }
+
+  function setAllMoodAndClip(emotion, clipName, opts = { loop: true, fade: 0.2 }) {
+    activeList().forEach((b) => {
+      b.setEmotion(emotion);
+      b.playAction(clipName, opts);
+    });
+  }
 
   function say(text, duration = 2600) {
     if (!bubbleEl) return;
@@ -883,7 +1081,7 @@ async function initSiteCompanion({
     wrapEl.classList.toggle("is-hidden", hidden);
     if (toggleBtn) {
       toggleBtn.classList.toggle("is-sleeping", !enabled);
-      toggleBtn.title = enabled ? "Starry Buddy Active (Tap to rest)" : "Summon Starry Buddy";
+      toggleBtn.title = enabled ? "Starry Buddies Active (Tap to rest)" : "Summon Starry Buddies";
       const lbl = toggleBtn.querySelector(".smb-lbl");
       if (lbl) lbl.textContent = enabled ? "Buddy" : "Sleep";
     }
@@ -894,9 +1092,8 @@ async function initSiteCompanion({
     enabled = !enabled;
     localStorage.setItem("gamebot_buddy_enabled", String(enabled));
     if (enabled) {
-      bot.setEmotion("happy");
-      bot.playAction("Wave", { loop: true });
-      say("I'm awake! Let's play! ✨", 2200);
+      setAllMoodAndClip("happy", "Wave", { loop: true });
+      say("We're awake! Let's play! ✨", 2200);
     }
     updateVisibility();
   });
@@ -915,10 +1112,9 @@ async function initSiteCompanion({
     if (!candidates.length) return null;
     const pick = candidates[Math.floor(Math.random() * candidates.length)];
     const rect = pick.getBoundingClientRect();
-    // Perch neatly near top-right or center edge of that icon/card
-    const px = Math.max(12, Math.min(vw() - 134, rect.left + Math.min(rect.width * 0.55, 86) - 52));
+    const px = Math.max(12, Math.min(vw() - 154, rect.left + Math.min(rect.width * 0.55, 86) - 62));
     const py = Math.max(72, Math.min(vh() - 196, rect.top - 96));
-    return { el: pick, x: px, y: py, label: pick.dataset?.game || pick.querySelector(".cgc-title,.hsb-lbl,.arena-card-title")?.textContent?.trim() || "icon" };
+    return { el: pick, x: px, y: py };
   }
 
   function startNextBehavior() {
@@ -926,87 +1122,78 @@ async function initSiteCompanion({
     const roll = Math.random();
     const tgt = findInteractiveTarget();
 
-    if (tgt && roll < 0.42) {
-      // Jump up onto an icon/card and sit on it!
+    if (tgt && roll < 0.44) {
       targetElement = tgt.el;
       srcX = curX;
       srcY = curY;
       dstX = tgt.x;
       dstY = tgt.y;
       moveElapsed = 0;
-      moveDuration = Math.max(0.75, Math.min(1.5, Math.hypot(dstX - srcX, dstY - srcY) / 280));
+      moveDuration = Math.max(0.95, Math.min(1.65, Math.hypot(dstX - srcX, dstY - srcY) / 220));
       stateName = "jump_to_sit";
       stateTimer = 0;
-      bot.setEmotion("shock");
-      bot.playAction("Jump", { loop: false, fade: 0.12 });
+      setAllMoodAndClip("shock", "Jump", { loop: false, fade: 0.14 });
     } else if (roll < 0.68) {
-      // Kick a mini floating game icon across screen!
       targetElement = null;
       stateName = "kick";
       stateTimer = 0;
-      bot.setEmotion("hype");
-      bot.playAction("Kick", { loop: false, fade: 0.12 });
+      setAllMoodAndClip("hype", "Kick", { loop: false, fade: 0.12 });
       const icons = ["⚽", "🪙", "⭐", "🎮", "🏆"];
       kickedEl.textContent = icons[Math.floor(Math.random() * icons.length)];
       kickedEl.classList.remove("hidden");
       const dir = curX > vw() * 0.5 ? -1 : 1;
-      yaw = dir > 0 ? 0.85 : -0.85;
+      yaw = dir > 0 ? 0.8 : -0.8;
       kickedPhysics = {
         started: false,
-        x: curX + 62 + dir * 20,
+        x: curX + 70 + dir * 20,
         y: curY + 86,
-        vx: dir * (240 + Math.random() * 140),
-        vy: -380 - Math.random() * 120,
+        vx: dir * (220 + Math.random() * 120),
+        vy: -360 - Math.random() * 110,
         rot: 0,
       };
       kickedEl.style.transform = `translate3d(${kickedPhysics.x}px, ${kickedPhysics.y}px, 0)`;
-      say("Power Kick! 💥", 1800);
+      say("Nice Kick! ⭐", 1800);
     } else if (roll < 0.86) {
-      // Groove dance with cute face
       targetElement = null;
       stateName = "dance";
       stateTimer = 0;
       const emos = ["love", "laugh", "cool"];
-      bot.setEmotion(emos[Math.floor(Math.random() * emos.length)]);
-      bot.playAction("Dance", { loop: true, fade: 0.2 });
-      say("Vibe check! ♪", 2200);
+      setAllMoodAndClip(emos[Math.floor(Math.random() * emos.length)], "Dance", { loop: true, fade: 0.2 });
+      say("Vibe time! ♪", 2200);
     } else {
-      // Walk along safe shelf / bottom lane
       targetElement = null;
       srcX = curX;
       srcY = curY;
-      dstX = Math.max(18, Math.min(vw() - 142, 40 + Math.random() * (vw() - 210)));
+      dstX = Math.max(18, Math.min(vw() - 164, 36 + Math.random() * (vw() - 220)));
       dstY = Math.max(vh() - 218, 130);
       moveElapsed = 0;
-      moveDuration = Math.max(1.2, Math.abs(dstX - srcX) / 140);
+      moveDuration = Math.max(1.5, Math.abs(dstX - srcX) / 115); // calm stroll, never frantic running
       stateName = "walk";
       stateTimer = 0;
-      bot.setEmotion("happy");
-      bot.playAction("Walk", { loop: true, fade: 0.2 });
+      setAllMoodAndClip("happy", "Walk", { loop: true, fade: 0.22 });
     }
   }
 
-  // Interactive tap on Buddy!
   wrapEl.addEventListener("click", (e) => {
     e.stopPropagation();
     const quips = [
-      "Boop! Want a 3D stunt?",
       "Sitting & vibing! ✨",
-      "Check out Profile 3D Stage!",
+      "Both bots at your service!",
+      "Tap Profile for 3D Stage!",
       "Ready to play & win! 🎮",
     ];
     stateName = "wave";
     stateTimer = 0;
     const emos = ["love", "wink", "laugh", "cool"];
-    bot.setEmotion(emos[Math.floor(Math.random() * emos.length)]);
-    bot.playAction("Wave", { loop: true, fade: 0.16 });
+    setAllMoodAndClip(emos[Math.floor(Math.random() * emos.length)], "Wave", { loop: true, fade: 0.16 });
     say(quips[Math.floor(Math.random() * quips.length)], 2200);
   });
 
-  bot.setEmotion("happy");
-  bot.playAction("Wave", { loop: true });
+  if (variant !== "tall") ensureChibiBuddy();
+  applyBuddyLayout();
+  setAllMoodAndClip("happy", "Wave", { loop: true });
   setTimeout(() => {
-    if (updateVisibility()) say("Hi! Tap any icon or me! ✨", 2800);
+    if (updateVisibility()) say("Hi! Tap any icon or us! ✨", 2600);
   }, 1600);
 
   let lastTs = performance.now();
@@ -1021,8 +1208,10 @@ async function initSiteCompanion({
 
     const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
     lastTs = now;
-    bot.mixer.update(dt);
-    bot.updateFace(now);
+    activeList().forEach((b) => {
+      b.mixer.update(dt);
+      b.updateFace(now);
+    });
     stateTimer += dt;
 
     if (stateName === "jump_to_sit") {
@@ -1030,22 +1219,21 @@ async function initSiteCompanion({
       const u = Math.min(1, moveElapsed / moveDuration);
       const ease = u * (2 - u);
       curX = srcX + (dstX - srcX) * ease;
-      curY = srcY + (dstY - srcY) * ease - Math.sin(u * Math.PI) * 58;
-      const desiredYaw = dstX > srcX + 10 ? 0.5 : dstX < srcX - 10 ? -0.5 : 0;
+      curY = srcY + (dstY - srcY) * ease - Math.sin(u * Math.PI) * 56;
+      const desiredYaw = dstX > srcX + 10 ? 0.45 : dstX < srcX - 10 ? -0.45 : 0;
       yaw += (desiredYaw - yaw) * Math.min(1, dt * 8);
       if (u >= 1) {
         stateName = "sit";
         stateTimer = 0;
-        bot.playAction("Sit", { loop: true, fade: 0.2 });
-        bot.setEmotion(Math.random() > 0.45 ? "wink" : "happy");
-        say("Comfy spot! ✨", 2200);
+        setAllMoodAndClip(Math.random() > 0.45 ? "wink" : "happy", "Sit", { loop: true, fade: 0.22 });
+        say("Comfy icon! ✨", 2200);
         if (targetElement) {
           targetElement.classList.add("mascot-icon-perched");
           setTimeout(() => targetElement?.classList.remove("mascot-icon-perched"), 700);
         }
       }
     } else if (stateName === "sit") {
-      yaw += (0.16 - yaw) * Math.min(1, dt * 5);
+      yaw += (0.14 - yaw) * Math.min(1, dt * 5);
       if (targetElement) {
         const r = targetElement.getBoundingClientRect();
         if (r.top < 86 || r.top > vh() - 90) {
@@ -1055,19 +1243,17 @@ async function initSiteCompanion({
         const perchY = Math.max(72, Math.min(vh() - 196, r.top - 96));
         curY += (perchY - curY) * Math.min(1, dt * 10);
       }
-      if (stateTimer > 3.8) {
+      if (stateTimer > 4.2) {
         startNextBehavior();
       }
     } else if (stateName === "kick") {
       if (kickedPhysics) {
-        if (!kickedPhysics.started && stateTimer > 0.25) {
-          kickedPhysics.started = true;
-        }
+        if (!kickedPhysics.started && stateTimer > 0.25) kickedPhysics.started = true;
         if (kickedPhysics.started) {
-          kickedPhysics.vy += 980 * dt;
+          kickedPhysics.vy += 960 * dt;
           kickedPhysics.x += kickedPhysics.vx * dt;
           kickedPhysics.y += kickedPhysics.vy * dt;
-          kickedPhysics.rot += 540 * dt;
+          kickedPhysics.rot += 500 * dt;
           kickedEl.style.transform = `translate3d(${kickedPhysics.x}px, ${kickedPhysics.y}px, 0) rotate(${kickedPhysics.rot}deg)`;
           if (kickedPhysics.y > vh() + 40) {
             kickedEl.classList.add("hidden");
@@ -1075,7 +1261,7 @@ async function initSiteCompanion({
           }
         }
       }
-      if (stateTimer > 1.8) {
+      if (stateTimer > 1.9) {
         kickedEl.classList.add("hidden");
         kickedPhysics = null;
         startNextBehavior();
@@ -1085,19 +1271,21 @@ async function initSiteCompanion({
       const u = Math.min(1, moveElapsed / moveDuration);
       curX = srcX + (dstX - srcX) * u;
       curY = srcY + (dstY - srcY) * u;
-      const desiredYaw = dstX > srcX + 8 ? 0.78 : -0.78;
-      yaw += (desiredYaw - yaw) * Math.min(1, dt * 8);
+      const desiredYaw = dstX > srcX + 8 ? 0.72 : -0.72;
+      yaw += (desiredYaw - yaw) * Math.min(1, dt * 7);
       if (u >= 1) {
         startNextBehavior();
       }
     } else if (stateName === "dance" || stateName === "wave") {
-      yaw = Math.sin(now * 0.0028) * 0.35;
-      if (stateTimer > 3.4) {
+      yaw = Math.sin(now * 0.0024) * 0.32;
+      if (stateTimer > 3.6) {
         startNextBehavior();
       }
     }
 
-    bot.model.rotation.y = yaw;
+    activeList().forEach((b) => {
+      b.model.rotation.y = yaw;
+    });
     wrapEl.style.transform = `translate3d(${Math.round(curX)}px, ${Math.round(curY)}px, 0)`;
     renderer.render(scene, camera);
   }
@@ -1105,14 +1293,14 @@ async function initSiteCompanion({
 
   return {
     say,
+    setVariant,
     updateVisibility,
     triggerBehavior: startNextBehavior,
     react: (emotion = "love", action = "Dance", line = "Nice!!") => {
       if (!updateVisibility()) return;
       stateName = action === "Kick" ? "kick" : action === "Dance" ? "dance" : "wave";
       stateTimer = 0;
-      bot.setEmotion(emotion);
-      bot.playAction(action, { loop: action !== "Kick", fade: 0.16 });
+      setAllMoodAndClip(emotion, action, { loop: action !== "Kick", fade: 0.16 });
       if (line) say(line, 2200);
     },
     destroy: () => {
