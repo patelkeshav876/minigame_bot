@@ -747,9 +747,254 @@
   }
 
   // =========================================================
+  // SHARED GHOST PLAYS (MINIGAME BOT) MASCOT SVG GENERATOR
+  // =========================================================
+  function buildGhostMascotSvg({
+    uid,
+    cls = "",
+    ring = false,
+    eyeMode = "happy",
+    mouthMode = "smile",
+    prop = "gamepad",
+    hat = "star",
+    flipPose = false,
+  }) {
+    const eyesMap = {
+      happy: `<ellipse class="ccs-blink" cx="41.5" cy="40.5" rx="3.8" ry="4.6" fill="#67e8f9"/>
+              <circle cx="42.5" cy="39" r="1.3" fill="#e0f2fe"/>
+              <ellipse class="ccs-blink" cx="58.5" cy="40.5" rx="3.8" ry="4.6" fill="#67e8f9"/>
+              <circle cx="59.5" cy="39" r="1.3" fill="#e0f2fe"/>`,
+      wink: `<ellipse class="ccs-blink" cx="41.5" cy="40.5" rx="3.8" ry="4.6" fill="#67e8f9"/>
+             <circle cx="42.5" cy="39" r="1.3" fill="#e0f2fe"/>
+             <path d="M54.5 41 Q58.5 36.5 62.5 41" stroke="#67e8f9" stroke-width="2.6" stroke-linecap="round" fill="none"/>`,
+      love: `<path class="ccs-star-glow" d="M41.5 44 C37 40.5 36.5 36.5 39.2 35.8 C40.8 35.4 41.5 37 41.5 37 C41.5 37 42.2 35.4 43.8 35.8 C46.5 36.5 46 40.5 41.5 44 Z" fill="#f472b6"/>
+             <path class="ccs-star-glow" d="M58.5 44 C54 40.5 53.5 36.5 56.2 35.8 C57.8 35.4 58.5 37 58.5 37 C58.5 37 59.2 35.4 60.8 35.8 C63.5 36.5 63 40.5 58.5 44 Z" fill="#f472b6"/>`,
+      shock: `<circle cx="41.5" cy="40" r="4.8" fill="none" stroke="#67e8f9" stroke-width="2"/>
+              <circle cx="41.5" cy="40" r="1.8" fill="#fde047"/>
+              <circle cx="58.5" cy="40" r="4.8" fill="none" stroke="#67e8f9" stroke-width="2"/>
+              <circle cx="58.5" cy="40" r="1.8" fill="#fde047"/>`,
+      fierce: `<polygon points="37,37 46,41 38,44" fill="#67e8f9"/>
+               <polygon points="63,37 54,41 62,44" fill="#67e8f9"/>`,
+      shades: `<rect x="33.5" y="35.5" width="14.5" height="9" rx="2.5" fill="#020617" stroke="#38bdf8" stroke-width="1.5"/>
+               <rect x="52" y="35.5" width="14.5" height="9" rx="2.5" fill="#020617" stroke="#38bdf8" stroke-width="1.5"/>
+               <line x1="48" y1="39.5" x2="52" y2="39.5" stroke="#38bdf8" stroke-width="1.8"/>
+               <line x1="36" y1="38.5" x2="41" y2="38.5" stroke="#e0f2fe" stroke-width="1.4" stroke-linecap="round"/>
+               <line x1="54.5" y1="38.5" x2="59.5" y2="38.5" stroke="#e0f2fe" stroke-width="1.4" stroke-linecap="round"/>`,
+    };
+
+    const mouthsMap = {
+      smile: `<path d="M46 46 Q50 51 54 46" stroke="#67e8f9" stroke-width="2.2" stroke-linecap="round" fill="none"/>`,
+      open: `<path d="M45 45.5 Q50 52.5 55 45.5 Z" fill="#67e8f9"/>`,
+      smirk: `<path d="M46 47.5 Q51.5 49 55 45" stroke="#67e8f9" stroke-width="2.2" stroke-linecap="round" fill="none"/>`,
+      jawdrop: `<ellipse cx="50" cy="47.5" rx="2.8" ry="3.4" fill="#67e8f9"/>`,
+    };
+
+    const hatOverlay = hat === "crown"
+      ? `<path class="ccs-float" d="M37 25 L40.5 13.5 L50 20 L59.5 13.5 L63 25 Z" fill="#fde047" stroke="#f59e0b" stroke-width="1.5" stroke-linejoin="round"/>
+         <circle cx="40.5" cy="13.5" r="2" fill="#ef4444"/><circle cx="59.5" cy="13.5" r="2" fill="#38bdf8"/>`
+      : hat === "goggles"
+        ? `<g class="ccs-float">
+             <rect x="32" y="21.5" width="15" height="8.5" rx="4.2" fill="#38bdf8" stroke="#fbbf24" stroke-width="1.8"/>
+             <rect x="53" y="21.5" width="15" height="8.5" rx="4.2" fill="#38bdf8" stroke="#fbbf24" stroke-width="1.8"/>
+             <line x1="47" y1="25.5" x2="53" y2="25.5" stroke="#fbbf24" stroke-width="2"/>
+           </g>`
+        : hat === "headband"
+          ? `<rect x="26.5" y="26.5" width="47" height="5" rx="2.5" fill="#d95338"/>`
+          : "";
+
+    let propsSvg = "";
+    if (prop === "gamepad") {
+      propsSvg = `
+        <circle cx="31" cy="68" r="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
+        <circle cx="69" cy="68" r="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
+        <circle cx="33" cy="69" r="4.2" fill="#c4b5fd"/>
+        <circle cx="67" cy="69" r="4.2" fill="#c4b5fd"/>
+        <g class="ccs-pad-rock">
+          <rect x="33" y="65" width="34" height="12" rx="6" fill="#fde047" stroke="#f59e0b" stroke-width="1.4"/>
+          <rect x="33" y="65" width="12" height="12" rx="5.5" fill="#67e8f9"/>
+          <rect x="55" y="65" width="12" height="12" rx="5.5" fill="#f472b6"/>
+          <path d="M39 68 V74 M36 71 H42" stroke="#0f172a" stroke-width="1.7" stroke-linecap="round"/>
+          <circle cx="60" cy="69" r="1.5" fill="#fde047"/>
+          <circle cx="63" cy="72" r="1.5" fill="#38bdf8"/>
+        </g>`;
+    } else if (prop === "cube") {
+      propsSvg = `
+        <circle cx="30" cy="68" r="4.5" fill="#c4b5fd"/>
+        <circle cx="71" cy="66" r="4.5" fill="#c4b5fd"/>
+        <g class="ccs-wiggle" transform="translate(62 56) rotate(-12)">
+          <rect x="0" y="0" width="18" height="18" rx="3.5" fill="#0f172a" stroke="#fff" stroke-width="1.5"/>
+          <rect x="2" y="2" width="6" height="6" rx="1" fill="#38bdf8"/>
+          <rect x="10" y="2" width="6" height="6" rx="1" fill="#fde047"/>
+          <rect x="2" y="10" width="6" height="6" rx="1" fill="#f472b6"/>
+          <rect x="10" y="10" width="6" height="6" rx="1" fill="#4ade80"/>
+        </g>`;
+    } else if (prop === "trophy") {
+      propsSvg = `
+        <circle cx="30" cy="67" r="4.5" fill="#c4b5fd"/>
+        <circle cx="70" cy="65" r="4.5" fill="#c4b5fd"/>
+        <g class="ccs-float">
+          <path d="M62 51 H78 L75 63 Q70 67 65 63 Z" fill="#fde047" stroke="#f59e0b" stroke-width="1.4"/>
+          <rect x="68" y="64" width="4" height="5" fill="#f59e0b"/>
+          <rect x="64" y="69" width="12" height="3.5" rx="1.5" fill="#fbbf24"/>
+          <circle cx="24" cy="68" r="7" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.4"/>
+          <circle cx="24" cy="67" r="3" fill="#ffffff"/>
+        </g>`;
+    } else if (prop === "cards") {
+      propsSvg = `
+        <circle cx="30" cy="68" r="4.5" fill="#c4b5fd"/>
+        <circle cx="70" cy="66" r="4.5" fill="#c4b5fd"/>
+        <g class="ccs-wiggle" transform="translate(64 50) rotate(12)">
+          <rect x="0" y="0" width="16" height="22" rx="3" fill="#ffffff" stroke="#c084fc" stroke-width="1.6"/>
+          <text x="8" y="15" font-size="11" font-weight="900" fill="#a855f7" text-anchor="middle">♠</text>
+        </g>
+        <g class="ccs-float" transform="translate(15 56) rotate(-14)">
+          <rect x="0" y="0" width="13" height="13" rx="3.5" fill="#93c5fd" stroke="#fff" stroke-width="1.2"/>
+          <circle cx="4" cy="4" r="1.3" fill="#fff"/><circle cx="9" cy="9" r="1.3" fill="#fff"/>
+        </g>`;
+    } else if (prop === "rocket") {
+      propsSvg = `
+        <circle cx="29" cy="68" r="4.5" fill="#c4b5fd"/>
+        <circle cx="71" cy="68" r="4.5" fill="#c4b5fd"/>
+        <g class="ccs-float">
+          <path d="M44 84 L50 96 L56 84 Z" fill="#f97316"/>
+          <path d="M47 84 L50 92 L53 84 Z" fill="#fde047"/>
+        </g>`;
+    } else if (prop === "sabers") {
+      propsSvg = `
+        <circle cx="29" cy="65" r="4.5" fill="#c4b5fd"/>
+        <circle cx="71" cy="65" r="4.5" fill="#c4b5fd"/>
+        <line x1="27" y1="67" x2="15" y2="48" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
+        <line x1="73" y1="67" x2="85" y2="48" stroke="#f97316" stroke-width="3.5" stroke-linecap="round"/>`;
+    } else {
+      propsSvg = `
+        <circle class="ccs-wiggle" cx="25" cy="59" r="5" fill="#c4b5fd" stroke="#ffffff" stroke-width="1.2"/>
+        <circle cx="71" cy="68" r="4.8" fill="#c4b5fd" stroke="#ffffff" stroke-width="1.2"/>
+        <circle class="ccs-float" cx="81" cy="30" r="6" fill="#fde047" stroke="#f59e0b" stroke-width="1.4"/>
+        <rect class="ccs-wiggle" x="14" y="25" width="12" height="12" rx="3.5" fill="#93c5fd" stroke="#fff" stroke-width="1.2" transform="rotate(-15 20 31)"/>`;
+    }
+
+    const ringMarkup = ring
+      ? `<circle cx="50" cy="50" r="46" fill="url(#${uid}_bg)" stroke="#f8eedb" stroke-width="4.5"/>
+         <circle cx="50" cy="50" r="42" fill="none" stroke="url(#${uid}_ring)" stroke-width="2"/>
+         <circle class="ccs-star-glow" cx="19" cy="24" r="2" fill="#fde047"/>
+         <circle class="ccs-star-glow" cx="83" cy="70" r="2.2" fill="#67e8f9"/>`
+      : "";
+
+    const bodyGroup = `
+      <ellipse cx="42" cy="84" rx="5.5" ry="4" fill="#7ad9bd"/>
+      <ellipse cx="58" cy="84" rx="5.5" ry="4" fill="#7ad9bd"/>
+      <path d="M21 45 C21 17, 79 17, 79 45" fill="none" stroke="#86e5ca" stroke-width="5.2" stroke-linecap="round"/>
+      <line x1="50" y1="13" x2="50" y2="23" stroke="#c4b5fd" stroke-width="3.2" stroke-linecap="round"/>
+      <ellipse cx="50" cy="24" rx="7" ry="3.8" fill="#a78bfa"/>
+      <polygon class="ccs-star-glow" points="50,4 52.8,10 59.2,10.8 54.5,15.2 55.7,21.5 50,18.4 44.3,21.5 45.5,15.2 40.8,10.8 47.2,10" fill="#fde047" stroke="#fbbf24" stroke-width="1"/>
+      <rect x="34" y="59" width="32" height="23" rx="11" fill="#8ee3cb" stroke="#fdba74" stroke-width="1.5"/>
+      <path d="M36 72 Q50 76 64 72 L64 76 Q50 83 36 76 Z" fill="#fcd3b1"/>
+      <rect x="19" y="37" width="7.5" height="17" rx="3.8" fill="#f7c59f"/>
+      <rect x="15" y="39" width="6" height="13" rx="3" fill="#86e5ca"/>
+      <rect x="73.5" y="37" width="7.5" height="17" rx="3.8" fill="#f7c59f"/>
+      <rect x="79" y="39" width="6" height="13" rx="3" fill="#86e5ca"/>
+      <rect x="25" y="25" width="50" height="35" rx="16.5" fill="url(#${uid}_head)" stroke="#e2e8f0" stroke-width="1.5"/>
+      ${hatOverlay}
+      <rect x="30" y="30" width="40" height="24" rx="10" fill="url(#${uid}_visor)" stroke="#fdba74" stroke-width="2"/>
+      <path d="M34 34 Q48 31 61 33.5" stroke="#ffffff" stroke-opacity="0.28" stroke-width="2" stroke-linecap="round" fill="none"/>
+      <ellipse cx="36.5" cy="46.5" rx="3.2" ry="1.7" fill="#fb7185" opacity="0.72"/>
+      <ellipse cx="63.5" cy="46.5" rx="3.2" ry="1.7" fill="#fb7185" opacity="0.72"/>
+      ${eyesMap[eyeMode] || eyesMap.happy}
+      ${mouthsMap[mouthMode] || mouthsMap.smile}
+      ${propsSvg}
+    `;
+
+    const posedContent = flipPose
+      ? `<path d="M16 32 Q10 50 18 68" stroke="#67e8f9" stroke-width="2.5" stroke-dasharray="4 3" fill="none" stroke-linecap="round"/>
+         <path d="M84 32 Q90 50 82 68" stroke="#fde047" stroke-width="2.5" stroke-dasharray="4 3" fill="none" stroke-linecap="round"/>
+         <g transform="translate(50 50) rotate(180) scale(0.9) translate(-50 -50)">${bodyGroup}</g>`
+      : bodyGroup;
+
+    return `<svg class="${cls}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="${uid}_head" cx="40%" cy="30%" r="70%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="100%" stop-color="#e2e8f0"/>
+        </radialGradient>
+        <linearGradient id="${uid}_visor" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#1e293b"/>
+          <stop offset="100%" stop-color="#090f1d"/>
+        </linearGradient>
+        <radialGradient id="${uid}_bg" cx="50%" cy="40%" r="65%">
+          <stop offset="0%" stop-color="#fdf4ff"/>
+          <stop offset="100%" stop-color="#e0f2fe"/>
+        </radialGradient>
+        <linearGradient id="${uid}_ring" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#86e5ca"/>
+          <stop offset="50%" stop-color="#c4b5fd"/>
+          <stop offset="100%" stop-color="#fdba74"/>
+        </linearGradient>
+      </defs>
+      ${ringMarkup}
+      ${posedContent}
+    </svg>`;
+  }
+
+  // =========================================================
   // TELEGRAM PREMIUM STICKERS & MAGICAL FULLSCREEN REACTIONS
   // =========================================================
   const MINIGAME_STICKERS = {
+    mascot_hello: {
+      id: "mascot_hello",
+      pack: "mascot",
+      title: "JOIN THE FUN!",
+      tag: "Ghost Mascot",
+      emoji: "👾",
+      fx: "float",
+      svg: buildGhostMascotSvg({ uid: "stk_m_hi", ring: true, eyeMode: "happy", mouthMode: "smile", prop: "wave" }),
+    },
+    mascot_gg: {
+      id: "mascot_gg",
+      pack: "mascot",
+      title: "GG ROYALE!",
+      tag: "Victory King",
+      emoji: "👑",
+      fx: "rain",
+      svg: buildGhostMascotSvg({ uid: "stk_m_gg", ring: true, eyeMode: "wink", mouthMode: "open", prop: "trophy", hat: "crown" }),
+    },
+    mascot_stunt: {
+      id: "mascot_stunt",
+      pack: "mascot",
+      title: "BACKFLIP!",
+      tag: "Pro Stunt",
+      emoji: "🤸",
+      fx: "blast",
+      svg: buildGhostMascotSvg({ uid: "stk_m_stunt", ring: false, eyeMode: "wink", mouthMode: "open", prop: "gamepad", flipPose: true }),
+    },
+    mascot_hype: {
+      id: "mascot_hype",
+      pack: "mascot",
+      title: "HYPE BLAST!",
+      tag: "Rocket Mode",
+      emoji: "🚀",
+      fx: "rocket",
+      svg: buildGhostMascotSvg({ uid: "stk_m_hype", ring: false, eyeMode: "happy", mouthMode: "open", prop: "rocket", hat: "goggles" }),
+    },
+    mascot_love: {
+      id: "mascot_love",
+      pack: "mascot",
+      title: "RESPECT!",
+      tag: "Pure Love",
+      emoji: "💖",
+      fx: "float",
+      premium: true,
+      svg: buildGhostMascotSvg({ uid: "stk_m_love", ring: true, eyeMode: "love", mouthMode: "smile", prop: "gamepad" }),
+    },
+    mascot_shock: {
+      id: "mascot_shock",
+      pack: "mascot",
+      title: "WAIT WHAT?!",
+      tag: "Mindblown",
+      emoji: "🤯",
+      fx: "blast",
+      premium: true,
+      svg: buildGhostMascotSvg({ uid: "stk_m_shock", ring: false, eyeMode: "shock", mouthMode: "jawdrop", prop: "sabers" }),
+    },
     bot_gg: {
       id: "bot_gg",
       title: "GG EASY",
@@ -1202,6 +1447,12 @@
   };
 
   const STICKER_PACK_MAP = {
+    mascot_hello: "mascot",
+    mascot_gg: "mascot",
+    mascot_stunt: "mascot",
+    mascot_hype: "mascot",
+    mascot_love: "mascot",
+    mascot_shock: "mascot",
     bot_gg: "originals",
     bot_fire: "originals",
     bot_rocket: "originals",
@@ -3059,85 +3310,15 @@
     });
   }
 
-  // Cute Telegram-Style Animated Character Stickers for Gaming Sections
+  // Ghost Plays 3D Mascot Animated Mini-Characters for Gaming Sections
   const CUTE_ANIMATED_CHARACTERS = {
-    arcade: `<svg class="cute-char-sticker" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-      <line x1="32" y1="6" x2="32" y2="15" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
-      <circle class="ccs-float" cx="32" cy="6" r="4" fill="#fde047"/>
-      <rect x="14" y="15" width="36" height="32" rx="14" fill="#6366f1" stroke="#a5b4fc" stroke-width="2.5"/>
-      <ellipse class="ccs-wiggle" cx="11" cy="31" rx="4" ry="7" fill="#818cf8"/>
-      <ellipse class="ccs-wiggle" cx="53" cy="31" rx="4" ry="7" fill="#818cf8"/>
-      <rect x="20" y="23" width="24" height="13" rx="6.5" fill="#0f172a"/>
-      <circle class="ccs-blink" cx="27" cy="29.5" r="3" fill="#38bdf8"/>
-      <circle class="ccs-blink" cx="37" cy="29.5" r="3" fill="#38bdf8"/>
-      <path d="M27 41 Q32 45 37 41" stroke="#ffffff" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-      <rect x="21" y="47" width="7" height="7" rx="3.5" fill="#4f46e5"/>
-      <rect x="36" y="47" width="7" height="7" rx="3.5" fill="#4f46e5"/>
-    </svg>`,
-    puzzle: `<svg class="cute-char-sticker" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-      <path d="M16 26 L12 10 L26 18 Z" fill="#10b981"/>
-      <path d="M48 26 L52 10 L38 18 Z" fill="#10b981"/>
-      <rect x="13" y="18" width="38" height="34" rx="17" fill="#34d399" stroke="#a7f3d0" stroke-width="2.5"/>
-      <circle cx="21" cy="37" r="3.5" fill="#fb7185" opacity="0.6"/>
-      <circle cx="43" cy="37" r="3.5" fill="#fb7185" opacity="0.6"/>
-      <circle class="ccs-blink" cx="24" cy="32" r="3.5" fill="#0f172a"/>
-      <circle cx="25" cy="30.8" r="1.2" fill="#ffffff"/>
-      <circle class="ccs-blink" cx="40" cy="32" r="3.5" fill="#0f172a"/>
-      <circle cx="41" cy="30.8" r="1.2" fill="#ffffff"/>
-      <path d="M28 38 Q32 42 36 38" stroke="#0f172a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-      <circle class="ccs-float" cx="52" cy="14" r="3" fill="#fde047"/>
-    </svg>`,
-    sport: `<svg class="cute-char-sticker" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-      <ellipse class="ccs-wiggle" cx="12" cy="34" rx="5" ry="8" fill="#f59e0b"/>
-      <ellipse class="ccs-wiggle" cx="52" cy="34" rx="5" ry="8" fill="#f59e0b"/>
-      <circle cx="32" cy="34" r="19" fill="#fde047" stroke="#f59e0b" stroke-width="2.5"/>
-      <path d="M27 15 Q32 7 37 15" fill="#ef4444"/>
-      <circle class="ccs-blink" cx="25" cy="31" r="3.2" fill="#0f172a"/>
-      <circle cx="26" cy="30" r="1" fill="#ffffff"/>
-      <circle class="ccs-blink" cx="39" cy="31" r="3.2" fill="#0f172a"/>
-      <circle cx="40" cy="30" r="1" fill="#ffffff"/>
-      <polygon points="28,36 36,36 32,42" fill="#f97316"/>
-      <circle cx="20" cy="37" r="3" fill="#fb7185" opacity="0.55"/>
-      <circle cx="44" cy="37" r="3" fill="#fb7185" opacity="0.55"/>
-    </svg>`,
-    cards: `<svg class="cute-char-sticker" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-      <path class="ccs-float" d="M16 48 L16 28 C16 14 48 14 48 28 L48 48 L41 43 L36 49 L32 43 L28 49 L23 43 Z" fill="#f8fafc" stroke="#c084fc" stroke-width="2.5"/>
-      <polygon points="22,16 32,6 42,16" fill="#a855f7" stroke="#e9d5ff" stroke-width="1.5"/>
-      <circle class="ccs-blink" cx="25" cy="30" r="3" fill="#0f172a"/>
-      <circle class="ccs-blink" cx="39" cy="30" r="3" fill="#0f172a"/>
-      <circle cx="21" cy="35" r="2.8" fill="#f472b6" opacity="0.65"/>
-      <circle cx="43" cy="35" r="2.8" fill="#f472b6" opacity="0.65"/>
-      <path d="M29 36 Q32 40 35 36" stroke="#0f172a" stroke-width="2" fill="none" stroke-linecap="round"/>
-    </svg>`,
-    rocket: `<svg class="cute-char-sticker" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="17" cy="20" r="6" fill="#0f172a"/>
-      <circle cx="47" cy="20" r="6" fill="#0f172a"/>
-      <circle cx="32" cy="35" r="18" fill="#ffffff" stroke="#38bdf8" stroke-width="2.5"/>
-      <ellipse cx="24" cy="33" rx="5" ry="6" fill="#0f172a" transform="rotate(-15 24 33)"/>
-      <ellipse cx="40" cy="33" rx="5" ry="6" fill="#0f172a" transform="rotate(15 40 33)"/>
-      <circle class="ccs-blink" cx="25" cy="32" r="2" fill="#ffffff"/>
-      <circle class="ccs-blink" cx="39" cy="32" r="2" fill="#ffffff"/>
-      <ellipse cx="32" cy="39" rx="3" ry="2" fill="#0f172a"/>
-      <circle class="ccs-float" cx="51" cy="46" r="4" fill="#fde047"/>
-    </svg>`,
-    knight: `<svg class="cute-char-sticker" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-      <path class="ccs-wiggle" d="M28 12 Q32 4 38 12 L34 18 Z" fill="#ef4444"/>
-      <rect x="16" y="16" width="32" height="32" rx="14" fill="#94a3b8" stroke="#e2e8f0" stroke-width="2.5"/>
-      <rect x="21" y="25" width="22" height="12" rx="5" fill="#0f172a"/>
-      <circle class="ccs-blink" cx="27" cy="31" r="2.6" fill="#fde047"/>
-      <circle class="ccs-blink" cx="37" cy="31" r="2.6" fill="#fde047"/>
-      <rect x="24" y="48" width="16" height="8" rx="4" fill="#38bdf8"/>
-    </svg>`,
-    gamer: `<svg class="cute-char-sticker" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-      <path d="M14 32 C14 14 50 14 50 32" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
-      <rect x="10" y="27" width="7" height="14" rx="3.5" fill="#0284c7"/>
-      <rect x="47" y="27" width="7" height="14" rx="3.5" fill="#0284c7"/>
-      <circle cx="32" cy="36" r="16" fill="#f97316" stroke="#fed7aa" stroke-width="2"/>
-      <circle class="ccs-blink" cx="26" cy="34" r="2.8" fill="#0f172a"/>
-      <circle class="ccs-blink" cx="38" cy="34" r="2.8" fill="#0f172a"/>
-      <ellipse cx="32" cy="39" rx="3.5" ry="2.2" fill="#0f172a"/>
-      <path d="M28 43 Q32 46 36 43" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round"/>
-    </svg>`,
+    arcade: buildGhostMascotSvg({ uid: "ccs_arc", cls: "cute-char-sticker", eyeMode: "happy", mouthMode: "smile", prop: "gamepad", hat: "star" }),
+    puzzle: buildGhostMascotSvg({ uid: "ccs_puz", cls: "cute-char-sticker", eyeMode: "wink", mouthMode: "open", prop: "cube", hat: "goggles" }),
+    sport: buildGhostMascotSvg({ uid: "ccs_spt", cls: "cute-char-sticker", eyeMode: "happy", mouthMode: "open", prop: "trophy", hat: "headband" }),
+    cards: buildGhostMascotSvg({ uid: "ccs_crd", cls: "cute-char-sticker", eyeMode: "shades", mouthMode: "smirk", prop: "cards", hat: "crown" }),
+    rocket: buildGhostMascotSvg({ uid: "ccs_rkt", cls: "cute-char-sticker", eyeMode: "happy", mouthMode: "open", prop: "rocket", hat: "goggles" }),
+    knight: buildGhostMascotSvg({ uid: "ccs_knt", cls: "cute-char-sticker", eyeMode: "fierce", mouthMode: "smirk", prop: "sabers", hat: "headband" }),
+    gamer: buildGhostMascotSvg({ uid: "ccs_gmr", cls: "cute-char-sticker", ring: true, eyeMode: "happy", mouthMode: "smile", prop: "wave", hat: "star" }),
   };
 
   function getCuteCharacterSvg(key) {
@@ -6696,8 +6877,180 @@
     }
   });
 
+  // =========================================================
+  // 3D GLB MASCOT WALKING & STUNT ENGINE (PROFILE + HOME)
+  // =========================================================
+  function initProfileMascotStage() {
+    const stage = document.getElementById("profileMascotStage");
+    const viewer = document.getElementById("profileMascotViewer");
+    const lane = document.getElementById("mascotWalkLane");
+    const rig = document.getElementById("mascotStuntRig");
+    const actionLbl = document.getElementById("mascotActionLabel");
+    const bubble = document.getElementById("mascotStatusBubble");
+    const particles = document.getElementById("mascotParticles");
+    const ctrlWrap = document.getElementById("mascotStuntControls");
+
+    const stuntMeta = {
+      walk: { label: "WALKING", line: "Patrolling the Arena • Tap for Stunt!", duration: 0 },
+      flip: { label: "BACKFLIP", line: "Whoa! 360° Aerial Flip!", duration: 1200 },
+      spin: { label: "TURBO SPIN", line: "Hyperspeed 720° Spin!", duration: 1000 },
+      jump: { label: "SUPER JUMP", line: "Sky High Power Leap!", duration: 1150 },
+      dance: { label: "DANCING", line: "Victory Groove Mode!", duration: 0 },
+    };
+
+    const particleColors = ["#fde047", "#67e8f9", "#a7eed9", "#f472b6", "#c4b5fd"];
+    let resumeWalkTimer = null;
+    let manualModeLock = false;
+    let lastInteractTs = 0;
+
+    function spawnMascotSparkles(count = 7) {
+      if (!particles) return;
+      for (let i = 0; i < count; i++) {
+        const dot = document.createElement("span");
+        dot.className = "mascot-particle-star";
+        const angle = (Math.PI * 2 * i) / count + (Math.random() * 0.4 - 0.2);
+        const dist = 42 + Math.random() * 44;
+        dot.style.setProperty("--tx", `${Math.round(Math.cos(angle) * dist)}px`);
+        dot.style.setProperty("--ty", `${Math.round(Math.sin(angle) * dist - 14)}px`);
+        dot.style.color = particleColors[i % particleColors.length];
+        dot.textContent = i % 2 === 0 ? "★" : "✦";
+        particles.appendChild(dot);
+        setTimeout(() => dot.remove(), 950);
+      }
+    }
+
+    function setActiveStuntBtn(mode) {
+      if (!ctrlWrap) return;
+      ctrlWrap.querySelectorAll(".mascot-stunt-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.stunt === mode);
+      });
+    }
+
+    function runMascotStunt(stuntName, isManual = false) {
+      if (!rig || !lane) return;
+      const meta = stuntMeta[stuntName] || stuntMeta.walk;
+
+      if (resumeWalkTimer) {
+        clearTimeout(resumeWalkTimer);
+        resumeWalkTimer = null;
+      }
+
+      rig.classList.remove("stunt-walk", "stunt-flip", "stunt-spin", "stunt-jump", "stunt-dance");
+      void rig.offsetWidth;
+      rig.classList.add(`stunt-${stuntName}`);
+
+      const shouldWalkLane = stuntName === "walk" || stuntName === "dance";
+      lane.classList.toggle("is-walking", shouldWalkLane);
+
+      if (actionLbl) actionLbl.textContent = meta.label;
+      if (bubble) bubble.textContent = meta.line;
+      setActiveStuntBtn(stuntName);
+
+      if (viewer) {
+        if (stuntName === "spin") {
+          viewer.setAttribute("rotation-per-second", "320deg");
+        } else {
+          viewer.setAttribute("rotation-per-second", "22deg");
+        }
+      }
+
+      if (stuntName !== "walk") {
+        spawnMascotSparkles(stuntName === "dance" ? 5 : 8);
+      }
+
+      if (meta.duration > 0) {
+        resumeWalkTimer = setTimeout(() => {
+          if (!manualModeLock) {
+            runMascotStunt("walk", false);
+          }
+        }, meta.duration);
+      }
+
+      if (isManual) {
+        lastInteractTs = Date.now();
+        manualModeLock = stuntName === "dance";
+      }
+    }
+
+    if (stage && ctrlWrap) {
+      ctrlWrap.querySelectorAll(".mascot-stunt-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const mode = btn.dataset.stunt || "walk";
+          haptic("medium");
+          manualModeLock = mode === "dance";
+          runMascotStunt(mode, true);
+        });
+      });
+
+      let pDown = null;
+      viewer?.addEventListener("pointerdown", (e) => {
+        lastInteractTs = Date.now();
+        pDown = { x: e.clientX, y: e.clientY };
+      });
+      viewer?.addEventListener("pointerup", (e) => {
+        if (!pDown) return;
+        const dist = Math.hypot(e.clientX - pDown.x, e.clientY - pDown.y);
+        pDown = null;
+        if (dist < 7) {
+          const pool = ["flip", "spin", "jump"];
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+          haptic("medium");
+          manualModeLock = false;
+          runMascotStunt(pick, true);
+        }
+      });
+
+      const autoSequence = ["flip", "spin", "jump", "dance"];
+      let autoIdx = 0;
+      setInterval(() => {
+        const profActive = views.profile?.classList.contains("active");
+        if (!profActive || manualModeLock) return;
+        if (Date.now() - lastInteractTs < 6500) return;
+        const nextStunt = autoSequence[autoIdx % autoSequence.length];
+        autoIdx++;
+        runMascotStunt(nextStunt, false);
+        if (nextStunt === "dance") {
+          setTimeout(() => {
+            if (!manualModeLock) runMascotStunt("walk", false);
+          }, 2600);
+        }
+      }, 6000);
+    }
+
+    // Wire Home 3D Logo Bar -> Profile Stunt Showcase
+    document.getElementById("btnHomeOpenMascot")?.addEventListener("click", () => {
+      haptic("medium");
+      showView("profile");
+      setTimeout(() => runMascotStunt("flip", false), 220);
+    });
+
+    const homeLogoWrap = document.getElementById("homeMascotLogoWrap");
+    if (homeLogoWrap) {
+      let hpDown = null;
+      homeLogoWrap.addEventListener("pointerdown", (e) => {
+        hpDown = { x: e.clientX, y: e.clientY };
+      });
+      homeLogoWrap.addEventListener("pointerup", (e) => {
+        if (!hpDown) return;
+        const dist = Math.hypot(e.clientX - hpDown.x, e.clientY - hpDown.y);
+        hpDown = null;
+        if (dist < 7) {
+          const hv = document.getElementById("homeMascotViewer");
+          if (hv) {
+            haptic("light");
+            hv.setAttribute("rotation-per-second", "360deg");
+            setTimeout(() => hv.setAttribute("rotation-per-second", "30deg"), 900);
+          }
+        }
+      });
+    }
+
+    window.triggerMascotProfileStunt = (name = "jump") => runMascotStunt(name, false);
+  }
+
   initAceternity3DCards();
   initBubbleText();
+  initProfileMascotStage();
   loadCustomGames();
   initAuth();
 

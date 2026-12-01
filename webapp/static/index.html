@@ -10,7 +10,9 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <!-- Lucide Icons Package (Modern Crisp Vector Icons) -->
   <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="stylesheet" href="/static/style.css?v=20261130_10" />
+  <!-- Google model-viewer for 3D GLB mascot -->
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
+  <link rel="stylesheet" href="/static/style.css?v=20261201_2" />
   <script>
     if (localStorage.getItem("app_theme") === "light") {
       document.documentElement.classList.add("theme-light");
@@ -77,6 +79,41 @@
 
     <!-- ==================== HOME VIEW (SCREENSHOT 2 HUB) ==================== -->
     <section id="view-home" class="view active">
+      <!-- 3D GHOST PLAYS BRAND LOGO BAR -->
+      <div class="brand-mascot-strip" id="homeBrandMascotStrip">
+        <div class="bms-left">
+          <div class="bms-3d-wrap" id="homeMascotLogoWrap" title="Tap to interact with our 3D mascot!">
+            <model-viewer
+              id="homeMascotViewer"
+              src="/static/ghost_mascot.glb"
+              poster="/static/bot_avatar.jpg"
+              alt="Ghost Plays 3D Logo"
+              auto-rotate
+              rotation-per-second="30deg"
+              camera-controls
+              disable-zoom
+              camera-orbit="0deg 82deg 105%"
+              field-of-view="30deg"
+              shadow-intensity="0.5"
+              exposure="1.05"
+              interaction-prompt="none"
+              class="home-logo-3d">
+            </model-viewer>
+          </div>
+          <div class="bms-info">
+            <div class="bms-title-row">
+              <span class="bms-title">GHOST PLAYS</span>
+              <span class="bms-badge"><i data-lucide="sparkles" class="lucide-xs anim-pulse"></i> 3D HUB</span>
+            </div>
+            <div class="bms-sub">Minigame Bot • Play, Battle &amp; Collect Rewards</div>
+          </div>
+        </div>
+        <button type="button" id="btnHomeOpenMascot" class="bms-action-btn icon-title-row" title="Watch 3D Mascot Stunts in Profile">
+          <i data-lucide="footprints" class="lucide-xs anim-bounce"></i>
+          <span>Stunts</span>
+        </button>
+      </div>
+
       <!-- QUICK CATEGORY & ACTION FILTER ROW (ONLY SHOWN IN GAMES SECTION) -->
       <div class="cat-filter-scroll" id="catFilterBar">
         <button class="cat-filter-btn icon-only" id="btnToggleSearch" title="Search Games">
@@ -363,7 +400,7 @@
       <div class="hub-section">
         <div class="hub-section-head">
           <span class="hub-section-title">LIVE ARENA MATCHES</span>
-          <button id="btnRefreshLive" class="btn small">🔄</button>
+          <button id="btnRefreshLive" class="btn small" aria-label="Refresh live matches"><i data-lucide="refresh-cw" class="lucide-xs anim-spin-hover"></i></button>
         </div>
         <div id="liveRoomsList" class="live-list">No active PvP matches right now.</div>
       </div>
@@ -639,7 +676,22 @@
       <!-- Desktop Header (Figma Ghost Plays - Desktop) -->
       <div class="desktop-match-topbar">
         <div class="dmt-brand">
-          <span class="dmt-logo-g">G</span>
+          <span class="dmt-logo-mascot" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="34" height="34" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="32" cy="32" r="30" fill="#fff7ed" stroke="#a7eed9" stroke-width="3"/>
+              <line x1="32" y1="9" x2="32" y2="16" stroke="#c4b5fd" stroke-width="2.5" stroke-linecap="round"/>
+              <polygon points="32,3 34.3,7.6 39.4,8.3 35.7,11.9 36.6,17 32,14.6 27.4,17 28.3,11.9 24.6,8.3 29.7,7.6" fill="#fde047" stroke="#f59e0b" stroke-width="1"/>
+              <rect x="16" y="18" width="32" height="24" rx="11" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+              <circle cx="15" cy="30" r="4.5" fill="#99e6cf" stroke="#fdba74" stroke-width="1.5"/>
+              <circle cx="49" cy="30" r="4.5" fill="#99e6cf" stroke="#fdba74" stroke-width="1.5"/>
+              <rect x="20" y="23" width="24" height="14" rx="6" fill="#0f172a" stroke="#fdba74" stroke-width="1.3"/>
+              <ellipse cx="27" cy="29.5" rx="2.6" ry="3.2" fill="#67e8f9"/>
+              <ellipse cx="37" cy="29.5" rx="2.6" ry="3.2" fill="#67e8f9"/>
+              <path d="M29.5 33.5 Q32 36 34.5 33.5" stroke="#67e8f9" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+              <rect x="22" y="42" width="20" height="11" rx="5.5" fill="#a7eed9"/>
+              <rect x="23" y="45" width="18" height="6" rx="3" fill="#fde047" stroke="#f472b6" stroke-width="1.2"/>
+            </svg>
+          </span>
           <div>
             <div class="dmt-brand-name">GHOST PLAYS</div>
             <div class="dmt-brand-sub">THE GAME ROOM</div>
@@ -850,15 +902,16 @@
           <!-- MiniGame Bot Personal Mascot & Taunt Stickers Tray -->
           <div class="sticker-picker-tray hidden" id="stickerPickerTray">
             <div class="spt-header">
-              <span class="spt-title">🤖 Sticker Packs</span>
+              <span class="spt-title icon-title-row"><i data-lucide="sparkles" class="lucide-xs anim-pulse"></i> Sticker Packs</span>
               <span class="spt-trial-badge" id="stickerTrialBanner">✨ 7-Day Free Trial</span>
             </div>
             <div class="sticker-pack-tabs" id="stickerPackTabs">
-              <button type="button" class="sp-tab-btn active" data-pack="all">✨ All</button>
-              <button type="button" class="sp-tab-btn" data-pack="originals">🤖 Bot</button>
-              <button type="button" class="sp-tab-btn" data-pack="taunts">😈 Taunts</button>
-              <button type="button" class="sp-tab-btn" data-pack="arena">⚔️ Arena</button>
-              <button type="button" class="sp-tab-btn" data-pack="party">🎉 Hype</button>
+              <button type="button" class="sp-tab-btn active icon-title-row" data-pack="all"><i data-lucide="sparkles" class="lucide-xs"></i> All</button>
+              <button type="button" class="sp-tab-btn icon-title-row" data-pack="mascot"><i data-lucide="smile" class="lucide-xs"></i> Mascot</button>
+              <button type="button" class="sp-tab-btn icon-title-row" data-pack="originals"><i data-lucide="bot" class="lucide-xs"></i> Bot</button>
+              <button type="button" class="sp-tab-btn icon-title-row" data-pack="taunts"><i data-lucide="flame" class="lucide-xs"></i> Taunts</button>
+              <button type="button" class="sp-tab-btn icon-title-row" data-pack="arena"><i data-lucide="swords" class="lucide-xs"></i> Arena</button>
+              <button type="button" class="sp-tab-btn icon-title-row" data-pack="party"><i data-lucide="party-popper" class="lucide-xs"></i> Hype</button>
             </div>
             <div class="sticker-cards-grid" id="stickerCardsGrid">
               <!-- Dynamically populated from MINIGAME_STICKERS -->
@@ -879,7 +932,7 @@
           </div>
 
           <form id="chatSendForm" class="chat-input-bar">
-            <button type="button" id="btnInputSticker" class="btn-input-addon" title="Stickers &amp; Reactions">🤖</button>
+            <button type="button" id="btnInputSticker" class="btn-input-addon" title="Stickers &amp; Reactions"><i data-lucide="smile-plus" class="lucide-sm"></i></button>
             <input type="text" id="chatInputText" placeholder="Type a message or react..." maxlength="120" autocomplete="off" />
             <button type="submit" id="btnSendChat" class="btn-send-chat">➤</button>
           </form>
@@ -905,8 +958,8 @@
     <section id="view-ranks" class="view">
       <div class="card">
         <div class="card-head">
-          <h2 class="bubble-text">🏆 ELO Rankings</h2>
-          <button id="btnRefreshLb" class="btn small">🔄</button>
+          <h2 class="bubble-text icon-title-row"><i data-lucide="trophy" class="lucide-sm anim-bounce"></i> ELO Rankings</h2>
+          <button id="btnRefreshLb" class="btn small" aria-label="Refresh leaderboard"><i data-lucide="refresh-cw" class="lucide-xs anim-spin-hover"></i></button>
         </div>
         <div class="filter-pills" id="lbFilters">
           <button class="filter-pill active" data-game="overall">Overall</button>
@@ -925,7 +978,7 @@
       <!-- Player Match History in Ranks -->
       <div class="card ranks-history-card">
         <div class="card-head">
-          <h3>📜 Your Match History</h3>
+          <h3 class="icon-title-row"><i data-lucide="scroll-text" class="lucide-sm"></i> Your Match History</h3>
           <span class="history-badge">RECENT DUELS</span>
         </div>
         <div id="ranksHistoryList" class="history-list">Loading match history...</div>
@@ -934,8 +987,58 @@
 
     <!-- ==================== PROFILE VIEW ==================== -->
     <section id="view-profile" class="view">
-      <!-- 1. INTERACTIVE 3D HOLOGRAPHIC MEMBER CARD (Simey Foil Design) -->
-      <div class="profile-card-showcase">
+      <!-- 1. INTERACTIVE 3D MASCOT STUNT ARENA + HOLOGRAPHIC MEMBER CARD -->
+      <div class="profile-hero-grid">
+        <!-- 3D GLB Logo Mascot Stage (Walking, Stunts, Drag-3D) -->
+        <div class="card mascot-stage-card" id="profileMascotStage">
+          <div class="mascot-stage-head">
+            <div class="msh-title icon-title-row">
+              <i data-lucide="sparkles" class="lucide-xs anim-pulse"></i>
+              <span>GHOST MASCOT 3D</span>
+            </div>
+            <span class="mascot-action-pill" id="mascotActionLabel">WALKING</span>
+          </div>
+
+          <div class="mascot-stunt-track" id="mascotStuntTrack">
+            <div class="mascot-ambient-glow"></div>
+            <div class="mascot-particles-layer" id="mascotParticles"></div>
+            <div class="mascot-speech-bubble" id="mascotStatusBubble">Patrol Mode • Tap for Stunt!</div>
+
+            <div class="mascot-walk-lane is-walking" id="mascotWalkLane">
+              <div class="mascot-stunt-rig stunt-walk" id="mascotStuntRig">
+                <model-viewer
+                  id="profileMascotViewer"
+                  src="/static/ghost_mascot.glb"
+                  poster="/static/bot_avatar.jpg"
+                  alt="Ghost Plays 3D Mascot"
+                  camera-controls
+                  disable-zoom
+                  auto-rotate
+                  rotation-per-second="18deg"
+                  camera-orbit="0deg 80deg 108%"
+                  field-of-view="30deg"
+                  shadow-intensity="0.7"
+                  exposure="1.06"
+                  interaction-prompt="none"
+                  class="ghost-mascot-3d">
+                </model-viewer>
+              </div>
+              <div class="mascot-floor-shadow"></div>
+            </div>
+
+            <div class="mascot-track-floor"></div>
+          </div>
+
+          <div class="mascot-stunt-controls" id="mascotStuntControls">
+            <button type="button" class="mascot-stunt-btn active icon-title-row" data-stunt="walk"><i data-lucide="footprints" class="lucide-xs"></i> Walk</button>
+            <button type="button" class="mascot-stunt-btn icon-title-row" data-stunt="flip"><i data-lucide="rotate-ccw" class="lucide-xs"></i> Flip</button>
+            <button type="button" class="mascot-stunt-btn icon-title-row" data-stunt="spin"><i data-lucide="refresh-cw" class="lucide-xs"></i> Spin</button>
+            <button type="button" class="mascot-stunt-btn icon-title-row" data-stunt="jump"><i data-lucide="arrow-up" class="lucide-xs"></i> Jump</button>
+            <button type="button" class="mascot-stunt-btn icon-title-row" data-stunt="dance"><i data-lucide="music" class="lucide-xs"></i> Dance</button>
+          </div>
+        </div>
+
+        <div class="profile-card-showcase">
         <div class="holo-card-scene" id="profileHoloScene">
           <div class="holo-card skin-crown" id="profileHoloCard">
             <!-- FRONT FACE -->
@@ -983,6 +1086,7 @@
           <button type="button" id="btnEditProfile" class="holo-ctrl-btn icon-title-row"><i data-lucide="pencil" class="lucide-xs"></i> Edit</button>
           <button type="button" id="btnShareMemberCard" class="holo-ctrl-btn primary icon-title-row"><i data-lucide="share-2" class="lucide-xs"></i> Share</button>
         </div>
+      </div>
       </div>
 
       <!-- 2. LEVEL XP & DAILY REWARD / WALLET STRIP -->
@@ -1119,8 +1223,8 @@
       <div class="prof-tab-pane hidden" id="profPane-history">
         <div class="card">
           <div class="card-head">
-            <h3>📜 Recent Match History</h3>
-            <button id="btnRefreshProfile" class="btn small">🔄</button>
+            <h3 class="icon-title-row"><i data-lucide="scroll-text" class="lucide-sm"></i> Recent Match History</h3>
+            <button id="btnRefreshProfile" class="btn small" aria-label="Refresh history"><i data-lucide="refresh-cw" class="lucide-xs anim-spin-hover"></i></button>
           </div>
           <div id="matchHistoryList" class="history-list">No matches played yet.</div>
         </div>
@@ -2129,6 +2233,6 @@
     <div id="reactionToastPill" class="reaction-toast-pill hidden"></div>
   </div>
 
-  <script src="/static/app.js?v=20261130_8"></script>
+  <script src="/static/app.js?v=20261201_2"></script>
 </body>
 </html>
