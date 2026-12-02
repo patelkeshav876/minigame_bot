@@ -332,21 +332,25 @@ def test_official_robot_qr_shop_config(tmp_path, monkeypatch):
     assert cfg["upi_id"] == "keshavpatel3690-1@oksbi"
     assert cfg["upi_name"] == "Keshav Patel"
 
-    # Legacy DB value 'patelkeshav@upi' is automatically upgraded
-    test_db.set_setting("upi_id", "patelkeshav@upi")
-    migrated_cfg = _run_async_direct(webapp_server.get_shop_config())
-    assert migrated_cfg["upi_id"] == "keshavpatel3690-1@oksbi"
-    migrated_pricing = _run_async_direct(
-        webapp_server.get_admin_pricing(user_id="admin", admin_secret=ADMIN_SECRET)
-    )
-    assert migrated_pricing["upi_id"] == "keshavpatel3690-1@oksbi"
+    # Legacy or arbitrary stale DB values migrate cleanly to official GPay OKSBI
+    for stale_val in ("patelkeshav@upi", "oldrandom@ybl", ""):
+        test_db.set_setting("upi_id", stale_val)
+        migrated_cfg = _run_async_direct(webapp_server.get_shop_config())
+        assert migrated_cfg["upi_id"] == "keshavpatel3690-1@oksbi"
+        migrated_pricing = _run_async_direct(
+            webapp_server.get_admin_pricing(user_id="admin", admin_secret=ADMIN_SECRET)
+        )
+        assert migrated_pricing["upi_id"] == "keshavpatel3690-1@oksbi"
 
     # Switching to official alternate UPI preserves explicit value
     test_db.set_setting("upi_id", "9131201107@upi")
     alt_cfg = _run_async_direct(webapp_server.get_shop_config())
     assert alt_cfg["upi_id"] == "9131201107@upi"
 
-    # Both static Robot QR assets exist on disk
+    # Both static Robot QR assets exist on disk and old qrserver random generator is gone
     root = Path(__file__).resolve().parent.parent
     assert (root / "webapp" / "static" / "qr" / "keshav_official_qr_1_robot.png").is_file()
     assert (root / "webapp" / "static" / "qr" / "keshav_official_qr_2_robot.png").is_file()
+    app_js = (root / "webapp" / "static" / "app.js").read_text(encoding="utf-8")
+    assert "api.qrserver.com" not in app_js
+    assert "patelkeshav@upi" not in app_js

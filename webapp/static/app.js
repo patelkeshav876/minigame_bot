@@ -4637,19 +4637,19 @@
     });
   });
 
-  // State for UPI deposit
+  // State for UPI deposit — strictly uses Official Chibi Robot QRs (no random external QR fallback)
   const OFFICIAL_ROBOT_QRS = {
     oksbi: {
       upiId: "keshavpatel3690-1@oksbi",
       upiName: "Keshav Patel",
-      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261202_6",
+      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261202_7",
       filename: "keshav_official_robot_qr_gpay.png",
       label: "👑 GPay (OKSBI) Robot QR",
     },
     upi: {
       upiId: "9131201107@upi",
       upiName: "KESHAV PATEL",
-      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261202_6",
+      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261202_7",
       filename: "keshav_official_robot_qr_upi.png",
       label: "⚡ Official UPI Robot QR",
     },
@@ -4660,27 +4660,8 @@
   let userPickedUpiMethod = false;
 
   function getActiveUpiDetails() {
-    const rawServerUpi = String(shopConfig?.upi_id || "").trim();
-    const normalizedServerUpi = rawServerUpi.toLowerCase() === "patelkeshav@upi" ? "" : rawServerUpi;
     const preset = OFFICIAL_ROBOT_QRS[selectedUpiMethod] || OFFICIAL_ROBOT_QRS.oksbi;
-    const isCustomOtherUpi =
-      Boolean(normalizedServerUpi) &&
-      normalizedServerUpi.toLowerCase() !== OFFICIAL_ROBOT_QRS.oksbi.upiId.toLowerCase() &&
-      normalizedServerUpi.toLowerCase() !== OFFICIAL_ROBOT_QRS.upi.upiId.toLowerCase();
-
-    if (isCustomOtherUpi) {
-      return {
-        isOfficial: false,
-        upiId: normalizedServerUpi,
-        upiName: shopConfig?.upi_name || OFFICIAL_ROBOT_QRS.oksbi.upiName,
-        src: null,
-        filename: "ghostplays_upi_qr.png",
-        label: "Official UPI QR",
-      };
-    }
-
     return {
-      isOfficial: true,
       upiId: preset.upiId,
       upiName: preset.upiName,
       src: preset.src,
@@ -4744,13 +4725,11 @@
     const active = getActiveUpiDetails();
     const amount = selectedUpiPack.inr;
     const upiUrl = `upi://pay?pa=${encodeURIComponent(active.upiId)}&pn=${encodeURIComponent(active.upiName)}&am=${amount}&cu=INR`;
-    const qrSrc = active.isOfficial
-      ? active.src
-      : `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiUrl)}`;
+    const qrSrc = active.src;
 
     const methodSwitch = document.getElementById("upiQrMethodSwitch");
     if (methodSwitch) {
-      methodSwitch.classList.toggle("hidden", !active.isOfficial);
+      methodSwitch.classList.remove("hidden");
       methodSwitch.querySelectorAll(".upi-method-pill").forEach((pill) => {
         pill.classList.toggle("active", pill.dataset.upiMethod === selectedUpiMethod);
       });
@@ -4779,14 +4758,10 @@
     haptic("light");
     const active = getActiveUpiDetails();
     const amount = selectedUpiPack.inr;
-    const upiUrl = `upi://pay?pa=${encodeURIComponent(active.upiId)}&pn=${encodeURIComponent(active.upiName)}&am=${amount}&cu=INR`;
-    const qrSrc = active.isOfficial
-      ? active.src
-      : `https://api.qrserver.com/v1/create-qr-code/?size=420x420&data=${encodeURIComponent(upiUrl)}`;
     openPopupAd({
       title: `${active.label} • ₹${amount}`,
       description: `Scan with GPay, PhonePe, Paytm, or any UPI app • UPI ID: ${active.upiId}`,
-      media_url: qrSrc,
+      media_url: active.src,
       _mediaKind: "image",
       cta_label: "Close QR",
       target_url: "",
@@ -6440,7 +6415,12 @@
       if (elS) elS.value = fp.sticker_premium_stars ?? 1;
       if (elC) elC.value = fp.sticker_premium_coins ?? 500;
       if (elV) elV.value = fp.vip_pass_stars ?? 1;
-      if (elU) elU.value = (data.upi_id && data.upi_id !== "patelkeshav@upi") ? data.upi_id : "keshavpatel3690-1@oksbi";
+      if (elU) {
+        const admUpi = String(data.upi_id || "").trim().toLowerCase();
+        elU.value = admUpi === OFFICIAL_ROBOT_QRS.upi.upiId.toLowerCase()
+          ? OFFICIAL_ROBOT_QRS.upi.upiId
+          : OFFICIAL_ROBOT_QRS.oksbi.upiId;
+      }
 
       starWrap.innerHTML = (data.star_packs || []).map((p, idx) => `
         <div class="admin-pack-edit-row" data-sp-idx="${idx}">

@@ -623,15 +623,16 @@ async def get_star_packs() -> dict[str, Any]:
 
 
 DEFAULT_OFFICIAL_UPI_ID = "keshavpatel3690-1@oksbi"
+ALT_OFFICIAL_UPI_ID = "9131201107@upi"
 DEFAULT_OFFICIAL_UPI_NAME = "Keshav Patel"
 
 
 def _get_configured_upi() -> str:
-    """Return configured UPI ID, migrating empty or legacy default IDs to official GPay UPI."""
+    """Return active official UPI ID, migrating empty or legacy stored values to GPay OKSBI."""
     raw = str(storage.get_setting("upi_id", DEFAULT_OFFICIAL_UPI_ID) or "").strip()
-    if not raw or raw.lower() == "patelkeshav@upi":
-        return DEFAULT_OFFICIAL_UPI_ID
-    return raw
+    if raw.lower() == ALT_OFFICIAL_UPI_ID.lower():
+        return ALT_OFFICIAL_UPI_ID
+    return DEFAULT_OFFICIAL_UPI_ID
 
 
 @app.get("/api/shop/config")
