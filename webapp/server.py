@@ -625,6 +625,7 @@ async def get_star_packs() -> dict[str, Any]:
 DEFAULT_OFFICIAL_UPI_ID = "keshavpatel3690-1@oksbi"
 ALT_OFFICIAL_UPI_ID = "9131201107@upi"
 DEFAULT_OFFICIAL_UPI_NAME = "Keshav Patel"
+OFFICIAL_UPI_IDS = {DEFAULT_OFFICIAL_UPI_ID.lower(), ALT_OFFICIAL_UPI_ID.lower()}
 
 
 def _get_configured_upi() -> str:
@@ -706,7 +707,13 @@ async def update_admin_pricing(req: PricingUpdateRequest) -> dict[str, Any]:
     storage.set_setting("sticker_premium_coins", str(max(0, int(req.sticker_premium_coins))))
     storage.set_setting("vip_pass_stars", str(max(1, int(req.vip_pass_stars))))
     if req.upi_id.strip():
-        storage.set_setting("upi_id", req.upi_id.strip()[:120])
+        candidate_upi = req.upi_id.strip()[:120]
+        if candidate_upi.lower() not in OFFICIAL_UPI_IDS:
+            raise HTTPException(
+                status_code=400,
+                detail="UPI ID is locked to verified official accounts only",
+            )
+        storage.set_setting("upi_id", ALT_OFFICIAL_UPI_ID if candidate_upi.lower() == ALT_OFFICIAL_UPI_ID.lower() else DEFAULT_OFFICIAL_UPI_ID)
 
     return {
         "status": "updated",

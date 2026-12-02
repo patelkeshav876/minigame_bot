@@ -4526,11 +4526,50 @@
   const btnCloseStarsShop = document.getElementById("btnCloseStarsShop");
   const coinPill = document.getElementById("coinPill");
 
+  function canUseTelegramStarsInStore() {
+    const twa = window.Telegram?.WebApp;
+    const hasInit = Boolean(twa && twa.initData);
+    const plat = String(twa?.platform || "").toLowerCase();
+    const isDesktopPlat = ["tdesktop", "macos", "linux", "weba", "web", "webk", "webz"].includes(plat);
+    const isMobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
+    return hasInit && !isDesktopPlat && isMobileUa;
+  }
+
+  function applyStorePlatformMode() {
+    const allowStars = canUseTelegramStarsInStore();
+    const tabsNav = document.querySelector("#modalStarsShop .store-tabs-nav");
+    const starsTab = document.getElementById("tabContentStars");
+    const upiTab = document.getElementById("tabContentUpi");
+    const cryptoTab = document.getElementById("tabContentCrypto");
+
+    if (!allowStars) {
+      if (tabsNav) tabsNav.classList.add("hidden");
+      if (starsTab) {
+        starsTab.classList.remove("active");
+        starsTab.classList.add("hidden");
+      }
+      if (cryptoTab) {
+        cryptoTab.classList.remove("active");
+        cryptoTab.classList.add("hidden");
+      }
+      if (upiTab) {
+        upiTab.classList.remove("hidden");
+        upiTab.classList.add("active");
+      }
+    } else {
+      if (tabsNav) tabsNav.classList.remove("hidden");
+      starsTab?.classList.remove("hidden");
+      cryptoTab?.classList.remove("hidden");
+      upiTab?.classList.remove("hidden");
+    }
+  }
+
   function openStarsShop() {
     haptic("light");
     const storedCoins = localStorage.getItem("flipster_coins") || localStorage.getItem("aviator_coins") || "1000";
     const shopBalEl = document.getElementById("shopUserCoins");
     if (shopBalEl) shopBalEl.textContent = `🪙 ${Number(storedCoins).toLocaleString()} Coins`;
+    applyStorePlatformMode();
     modalStarsShop?.classList.remove("hidden");
     updateUpiDisplay();
     loadShopConfig();
@@ -4642,14 +4681,14 @@
     oksbi: {
       upiId: "keshavpatel3690-1@oksbi",
       upiName: "Keshav Patel",
-      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261202_7",
+      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261202_8",
       filename: "keshav_official_robot_qr_gpay.png",
       label: "👑 GPay (OKSBI) Robot QR",
     },
     upi: {
       upiId: "9131201107@upi",
       upiName: "KESHAV PATEL",
-      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261202_7",
+      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261202_8",
       filename: "keshav_official_robot_qr_upi.png",
       label: "⚡ Official UPI Robot QR",
     },
@@ -4796,6 +4835,30 @@
     });
   });
 
+  document.getElementById("btnPayUpiIntent")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    haptic("light");
+    const active = getActiveUpiDetails();
+    const amount = selectedUpiPack.inr;
+    const upiUrl = `upi://pay?pa=${encodeURIComponent(active.upiId)}&pn=${encodeURIComponent(active.upiName)}&am=${amount}&cu=INR`;
+    const isAndroidMobile = /Android/i.test(navigator.userAgent || "");
+    const inTelegramWebView = Boolean(window.Telegram?.WebApp?.initData);
+
+    try { navigator.clipboard?.writeText(active.upiId); } catch (_) {}
+
+    if (isAndroidMobile && !inTelegramWebView) {
+      window.location.href = upiUrl;
+      return;
+    }
+
+    openUpiQrZoom();
+    alert(
+      `📋 Copied UPI ID: ${active.upiId} (Pay ₹${amount})\n\n` +
+      `Telegram restricts opening GPay / PhonePe links directly inside its browser.\n` +
+      `Scan this Robot QR or paste the copied UPI ID into your UPI app.`
+    );
+  });
+
   // Copy UPI ID
   document.getElementById("btnCopyUpiId")?.addEventListener("click", () => {
     haptic("light");
@@ -4805,6 +4868,7 @@
     });
   });
 
+  applyStorePlatformMode();
   updateUpiDisplay();
 
   // Submit UTR Reference

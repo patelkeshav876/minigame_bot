@@ -347,6 +347,21 @@ def test_official_robot_qr_shop_config(tmp_path, monkeypatch):
     alt_cfg = _run_async_direct(webapp_server.get_shop_config())
     assert alt_cfg["upi_id"] == "9131201107@upi"
 
+    # Attempting to overwrite UPI ID with an unverified address is blocked (HTTP 400)
+    import pytest
+    from fastapi import HTTPException
+    with pytest.raises(HTTPException) as exc_info:
+        _run_async_direct(
+            webapp_server.update_admin_pricing(
+                webapp_server.PricingUpdateRequest(
+                    upi_id="hacker@ybl",
+                    user_id="admin",
+                    admin_secret=ADMIN_SECRET,
+                )
+            )
+        )
+    assert exc_info.value.status_code == 400
+
     # Both static Robot QR assets exist on disk and old qrserver random generator is gone
     root = Path(__file__).resolve().parent.parent
     assert (root / "webapp" / "static" / "qr" / "keshav_official_qr_1_robot.png").is_file()
