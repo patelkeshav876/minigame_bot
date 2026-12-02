@@ -622,15 +622,27 @@ async def get_star_packs() -> dict[str, Any]:
     return {"packs": list(_get_star_packs().values())}
 
 
+DEFAULT_OFFICIAL_UPI_ID = "keshavpatel3690-1@oksbi"
+DEFAULT_OFFICIAL_UPI_NAME = "Keshav Patel"
+
+
+def _get_configured_upi() -> str:
+    """Return configured UPI ID, migrating empty or legacy default IDs to official GPay UPI."""
+    raw = str(storage.get_setting("upi_id", DEFAULT_OFFICIAL_UPI_ID) or "").strip()
+    if not raw or raw.lower() == "patelkeshav@upi":
+        return DEFAULT_OFFICIAL_UPI_ID
+    return raw
+
+
 @app.get("/api/shop/config")
 async def get_shop_config() -> dict[str, Any]:
-    configured_upi = storage.get_setting("upi_id", "patelkeshav@upi")
+    configured_upi = _get_configured_upi()
     return {
         "star_packs": list(_get_star_packs().values()),
         "inr_packs": list(_get_inr_packs().values()),
         "feature_pricing": _get_feature_pricing(),
         "upi_id": configured_upi,
-        "upi_name": "Ghost Plays Arena",
+        "upi_name": DEFAULT_OFFICIAL_UPI_NAME,
         "crypto_contact": "@ghost_help_and_support_bot",
         "channel_url": storage.get_setting("channel_url", "https://t.me/ghost_help_and_support_bot"),
     }
@@ -647,7 +659,7 @@ async def get_admin_pricing(
         "star_packs": list(_get_star_packs().values()),
         "inr_packs": list(_get_inr_packs().values()),
         "feature_pricing": _get_feature_pricing(),
-        "upi_id": storage.get_setting("upi_id", "patelkeshav@upi"),
+        "upi_id": _get_configured_upi(),
     }
 
 
@@ -700,7 +712,7 @@ async def update_admin_pricing(req: PricingUpdateRequest) -> dict[str, Any]:
         "star_packs": list(_get_star_packs().values()),
         "inr_packs": list(_get_inr_packs().values()),
         "feature_pricing": _get_feature_pricing(),
-        "upi_id": storage.get_setting("upi_id", "patelkeshav@upi"),
+        "upi_id": _get_configured_upi(),
     }
 
 

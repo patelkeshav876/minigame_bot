@@ -4532,6 +4532,7 @@
     const shopBalEl = document.getElementById("shopUserCoins");
     if (shopBalEl) shopBalEl.textContent = `🪙 ${Number(storedCoins).toLocaleString()} Coins`;
     modalStarsShop?.classList.remove("hidden");
+    updateUpiDisplay();
     loadShopConfig();
     if (window.lucide) window.lucide.createIcons();
   }
@@ -4637,14 +4638,70 @@
   });
 
   // State for UPI deposit
-  let shopConfig = { upi_id: "patelkeshav@upi", upi_name: "Ghost Plays Arena" };
+  const OFFICIAL_ROBOT_QRS = {
+    oksbi: {
+      upiId: "keshavpatel3690-1@oksbi",
+      upiName: "Keshav Patel",
+      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261202_6",
+      filename: "keshav_official_robot_qr_gpay.png",
+      label: "👑 GPay (OKSBI) Robot QR",
+    },
+    upi: {
+      upiId: "9131201107@upi",
+      upiName: "KESHAV PATEL",
+      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261202_6",
+      filename: "keshav_official_robot_qr_upi.png",
+      label: "⚡ Official UPI Robot QR",
+    },
+  };
+  let shopConfig = { upi_id: OFFICIAL_ROBOT_QRS.oksbi.upiId, upi_name: OFFICIAL_ROBOT_QRS.oksbi.upiName };
   let selectedUpiPack = { id: "pack_inr_99", inr: 99, coins: 18000 };
+  let selectedUpiMethod = "oksbi";
+  let userPickedUpiMethod = false;
+
+  function getActiveUpiDetails() {
+    const rawServerUpi = String(shopConfig?.upi_id || "").trim();
+    const normalizedServerUpi = rawServerUpi.toLowerCase() === "patelkeshav@upi" ? "" : rawServerUpi;
+    const preset = OFFICIAL_ROBOT_QRS[selectedUpiMethod] || OFFICIAL_ROBOT_QRS.oksbi;
+    const isCustomOtherUpi =
+      Boolean(normalizedServerUpi) &&
+      normalizedServerUpi.toLowerCase() !== OFFICIAL_ROBOT_QRS.oksbi.upiId.toLowerCase() &&
+      normalizedServerUpi.toLowerCase() !== OFFICIAL_ROBOT_QRS.upi.upiId.toLowerCase();
+
+    if (isCustomOtherUpi) {
+      return {
+        isOfficial: false,
+        upiId: normalizedServerUpi,
+        upiName: shopConfig?.upi_name || OFFICIAL_ROBOT_QRS.oksbi.upiName,
+        src: null,
+        filename: "ghostplays_upi_qr.png",
+        label: "Official UPI QR",
+      };
+    }
+
+    return {
+      isOfficial: true,
+      upiId: preset.upiId,
+      upiName: preset.upiName,
+      src: preset.src,
+      filename: preset.filename,
+      label: preset.label,
+    };
+  }
 
   async function loadShopConfig() {
     try {
       const res = await fetch("/api/shop/config");
       const data = await res.json();
       shopConfig = data;
+      const serverUpi = String(data?.upi_id || "").trim().toLowerCase();
+      if (!userPickedUpiMethod) {
+        if (serverUpi === OFFICIAL_ROBOT_QRS.upi.upiId.toLowerCase()) {
+          selectedUpiMethod = "upi";
+        } else {
+          selectedUpiMethod = "oksbi";
+        }
+      }
       if (data.feature_pricing) {
         state.featurePricing = data.feature_pricing;
       }
@@ -4672,8 +4729,6 @@
           }
         });
       }
-      const upiDisplay = document.getElementById("displayUpiId");
-      if (upiDisplay) upiDisplay.textContent = shopConfig.upi_id;
       if (data.channel_url && data.channel_url !== "https://t.me/ghost_help_and_support_bot") {
         const chBtn = document.getElementById("btnOfficialChannelLink");
         if (chBtn) {
@@ -4686,19 +4741,70 @@
   }
 
   function updateUpiDisplay() {
-    const upiId = shopConfig.upi_id || "patelkeshav@upi";
+    const active = getActiveUpiDetails();
     const amount = selectedUpiPack.inr;
-    const upiUrl = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(shopConfig.upi_name || "GhostPlays")}&am=${amount}&cu=INR`;
-    
+    const upiUrl = `upi://pay?pa=${encodeURIComponent(active.upiId)}&pn=${encodeURIComponent(active.upiName)}&am=${amount}&cu=INR`;
+    const qrSrc = active.isOfficial
+      ? active.src
+      : `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiUrl)}`;
+
+    const methodSwitch = document.getElementById("upiQrMethodSwitch");
+    if (methodSwitch) {
+      methodSwitch.classList.toggle("hidden", !active.isOfficial);
+      methodSwitch.querySelectorAll(".upi-method-pill").forEach((pill) => {
+        pill.classList.toggle("active", pill.dataset.upiMethod === selectedUpiMethod);
+      });
+    }
+
     const qrImg = document.getElementById("upiQrImage");
     if (qrImg) {
-      qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(upiUrl)}`;
+      qrImg.src = qrSrc;
+      qrImg.alt = active.label;
     }
+    const saveBtn = document.getElementById("btnSaveUpiQr");
+    if (saveBtn) {
+      saveBtn.href = qrSrc;
+      saveBtn.setAttribute("download", active.filename);
+    }
+    const upiDisplay = document.getElementById("displayUpiId");
+    if (upiDisplay) upiDisplay.textContent = active.upiId;
+
     const amtBadge = document.getElementById("upiAmountBadge");
     if (amtBadge) amtBadge.textContent = `PAY ₹${amount}`;
     const intentBtn = document.getElementById("btnPayUpiIntent");
     if (intentBtn) intentBtn.href = upiUrl;
   }
+
+  function openUpiQrZoom() {
+    haptic("light");
+    const active = getActiveUpiDetails();
+    const amount = selectedUpiPack.inr;
+    const upiUrl = `upi://pay?pa=${encodeURIComponent(active.upiId)}&pn=${encodeURIComponent(active.upiName)}&am=${amount}&cu=INR`;
+    const qrSrc = active.isOfficial
+      ? active.src
+      : `https://api.qrserver.com/v1/create-qr-code/?size=420x420&data=${encodeURIComponent(upiUrl)}`;
+    openPopupAd({
+      title: `${active.label} • ₹${amount}`,
+      description: `Scan with GPay, PhonePe, Paytm, or any UPI app • UPI ID: ${active.upiId}`,
+      media_url: qrSrc,
+      _mediaKind: "image",
+      cta_label: "Close QR",
+      target_url: "",
+      isPreviewDraft: true,
+    });
+  }
+
+  document.querySelectorAll("#upiQrMethodSwitch .upi-method-pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      haptic("light");
+      userPickedUpiMethod = true;
+      selectedUpiMethod = pill.dataset.upiMethod === "upi" ? "upi" : "oksbi";
+      updateUpiDisplay();
+    });
+  });
+
+  document.getElementById("upiQrImage")?.addEventListener("click", openUpiQrZoom);
+  document.getElementById("btnZoomUpiQr")?.addEventListener("click", openUpiQrZoom);
 
   // Handle UPI Pack Selection
   document.querySelectorAll(".upi-pack-pill").forEach((pill) => {
@@ -4718,11 +4824,13 @@
   // Copy UPI ID
   document.getElementById("btnCopyUpiId")?.addEventListener("click", () => {
     haptic("light");
-    const upiId = shopConfig.upi_id || "patelkeshav@upi";
+    const upiId = getActiveUpiDetails().upiId;
     navigator.clipboard?.writeText(upiId).then(() => {
       alert(`📋 Copied UPI ID: ${upiId}`);
     });
   });
+
+  updateUpiDisplay();
 
   // Submit UTR Reference
   document.getElementById("formSubmitUtr")?.addEventListener("submit", async (e) => {
@@ -6332,7 +6440,7 @@
       if (elS) elS.value = fp.sticker_premium_stars ?? 1;
       if (elC) elC.value = fp.sticker_premium_coins ?? 500;
       if (elV) elV.value = fp.vip_pass_stars ?? 1;
-      if (elU) elU.value = data.upi_id || "patelkeshav@upi";
+      if (elU) elU.value = (data.upi_id && data.upi_id !== "patelkeshav@upi") ? data.upi_id : "keshavpatel3690-1@oksbi";
 
       starWrap.innerHTML = (data.star_packs || []).map((p, idx) => `
         <div class="admin-pack-edit-row" data-sp-idx="${idx}">

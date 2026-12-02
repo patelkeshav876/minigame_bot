@@ -312,3 +312,41 @@ def test_premier_tier_and_auto_fullscreen_ads_settings(tmp_path, monkeypatch):
         )
     )
     assert act["is_premier"] is True
+
+
+def test_official_robot_qr_shop_config(tmp_path, monkeypatch):
+    import os
+    from pathlib import Path
+    os.environ["TESTING"] = "1"
+    from config import ADMIN_SECRET
+    from core import storage as storage_mod
+    from core.storage import GameStorage
+    from webapp import server as webapp_server
+
+    monkeypatch.setattr(storage_mod, "DATABASE_URL", "")
+    test_db = GameStorage(tmp_path / "shop_qr.db")
+    monkeypatch.setattr(webapp_server, "storage", test_db)
+
+    # Fresh DB uses official GPay OKSBI UPI ID and merchant name
+    cfg = _run_async_direct(webapp_server.get_shop_config())
+    assert cfg["upi_id"] == "keshavpatel3690-1@oksbi"
+    assert cfg["upi_name"] == "Keshav Patel"
+
+    # Legacy DB value 'patelkeshav@upi' is automatically upgraded
+    test_db.set_setting("upi_id", "patelkeshav@upi")
+    migrated_cfg = _run_async_direct(webapp_server.get_shop_config())
+    assert migrated_cfg["upi_id"] == "keshavpatel3690-1@oksbi"
+    migrated_pricing = _run_async_direct(
+        webapp_server.get_admin_pricing(user_id="admin", admin_secret=ADMIN_SECRET)
+    )
+    assert migrated_pricing["upi_id"] == "keshavpatel3690-1@oksbi"
+
+    # Switching to official alternate UPI preserves explicit value
+    test_db.set_setting("upi_id", "9131201107@upi")
+    alt_cfg = _run_async_direct(webapp_server.get_shop_config())
+    assert alt_cfg["upi_id"] == "9131201107@upi"
+
+    # Both static Robot QR assets exist on disk
+    root = Path(__file__).resolve().parent.parent
+    assert (root / "webapp" / "static" / "qr" / "keshav_official_qr_1_robot.png").is_file()
+    assert (root / "webapp" / "static" / "qr" / "keshav_official_qr_2_robot.png").is_file()

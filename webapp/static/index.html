@@ -21,7 +21,7 @@
     }
   }
   </script>
-  <link rel="stylesheet" href="/static/style.css?v=20261202_5" />
+  <link rel="stylesheet" href="/static/style.css?v=20261202_6" />
   <script>
     if (localStorage.getItem("app_theme") === "light") {
       document.documentElement.classList.add("theme-light");
@@ -94,7 +94,7 @@
           <div class="bms-3d-wrap" id="homeMascotLogoWrap" title="Tap to interact with our 3D mascot!">
             <model-viewer
               id="homeMascotViewer"
-              src="/static/chibi_rigged.glb?v=20261202_5"
+              src="/static/chibi_rigged.glb?v=20261202_6"
               poster="/static/chibi_poster.png"
               alt="Starry Gamebot 3D Logo"
               autoplay
@@ -1695,7 +1695,7 @@
               </div>
               <div>
                 <label>UPI ID (for INR Deposits)</label>
-                <input id="priceUpiId" type="text" placeholder="patelkeshav@upi" />
+                <input id="priceUpiId" type="text" placeholder="keshavpatel3690-1@oksbi" />
               </div>
             </div>
 
@@ -2324,11 +2324,28 @@
             </div>
           </div>
 
-          <!-- Dynamic QR & Intent Section -->
+          <!-- Official Robot QR & Intent Section -->
           <div class="upi-pay-card">
+            <div class="upi-qr-method-switch" id="upiQrMethodSwitch" role="tablist" aria-label="Official UPI QR">
+              <button type="button" class="upi-method-pill active" data-upi-method="oksbi" data-upi-id="keshavpatel3690-1@oksbi">
+                👑 GPay (OKSBI)
+              </button>
+              <button type="button" class="upi-method-pill" data-upi-method="upi" data-upi-id="9131201107@upi">
+                ⚡ Official UPI
+              </button>
+            </div>
+
             <div class="upi-qr-wrap">
-              <img id="upiQrImage" src="" alt="UPI QR Code" class="upi-qr-img" />
+              <img id="upiQrImage" src="/static/qr/keshav_official_qr_2_robot.png?v=20261202_6" alt="Official Robot UPI QR Code" class="upi-qr-img" title="Tap to zoom QR" />
               <div class="upi-qr-amount-badge" id="upiAmountBadge">PAY ₹99</div>
+              <div class="upi-qr-actions-row">
+                <a id="btnSaveUpiQr" href="/static/qr/keshav_official_qr_2_robot.png?v=20261202_6" download="keshav_official_robot_qr_gpay.png" class="btn-qr-secondary">
+                  ⬇ Save QR
+                </a>
+                <button type="button" id="btnZoomUpiQr" class="btn-qr-secondary">
+                  🔍 Fullscreen QR
+                </button>
+              </div>
             </div>
 
             <div class="upi-instructions">
@@ -2338,8 +2355,8 @@
 
               <div class="upi-id-copy-box">
                 <span class="upi-id-label">UPI ID:</span>
-                <span class="upi-id-text" id="displayUpiId">loading...</span>
-                <button id="btnCopyUpiId" class="btn-copy-upi" title="Copy UPI ID">📋</button>
+                <span class="upi-id-text" id="displayUpiId">keshavpatel3690-1@oksbi</span>
+                <button type="button" id="btnCopyUpiId" class="btn-copy-upi" title="Copy UPI ID">📋</button>
               </div>
             </div>
 
@@ -2423,7 +2440,7 @@
     <span class="smb-lbl">Buddy</span>
   </button>
 
-  <script type="module" src="/static/gamebot3d.js?v=20261202_5"></script>
-  <script src="/static/app.js?v=20261202_5"></script>
+  <script type="module" src="/static/gamebot3d.js?v=20261202_6"></script>
+  <script src="/static/app.js?v=20261202_6"></script>
 </body>
 </html>
