@@ -2139,6 +2139,18 @@
     const oppCard = document.getElementById("opponentCard");
     const isChess = room.game_type === "chess";
 
+    const oppAv = document.getElementById("oppAvatarBox");
+    const selfAv = document.getElementById("selfAvatarBox");
+    const AVATAR_MAP = {
+      chess: { opp: "♞", self: "♙" },
+      othello: { opp: "●", self: "○" },
+      connect4: { opp: "🔴", self: "🟡" },
+      tictactoe: { opp: "✕", self: "○" },
+    };
+    const avSet = AVATAR_MAP[room.game_type] || { opp: "🎮", self: "👤" };
+    if (oppAv) oppAv.textContent = avSet.opp;
+    if (selfAv) selfAv.textContent = avSet.self;
+
     if (selfP) {
       let extra = "";
       if (room.game_type === "othello" && room.counts) extra = ` • ${room.counts[selfP.role] ?? 0}`;
@@ -2146,7 +2158,10 @@
       const eloEl = document.getElementById("selfElo") || selfCard?.querySelector(".p-elo");
       const clockEl = document.getElementById("selfClock") || selfCard?.querySelector(".p-clock");
       if (nameEl) nameEl.textContent = `${selfP.name}${extra}`;
-      if (eloEl) eloEl.textContent = isChess ? `${selfP.elo} ELO` : `🏆 ${selfP.wins || 0} Wins`;
+      if (eloEl) {
+        const formattedElo = Number(selfP.elo || 1200).toLocaleString();
+        eloEl.textContent = isChess ? `${formattedElo} ELO · You` : `🏆 ${selfP.wins || 0} Wins · You`;
+      }
       if (clockEl) clockEl.textContent = formatClock(selfP.clock);
       selfCard?.classList.toggle("active-turn", room.status === "active" && room.turn_role === selfP.role);
     }
@@ -2158,8 +2173,13 @@
       const eloEl = document.getElementById("oppElo") || oppCard?.querySelector(".p-elo");
       const clockEl = document.getElementById("oppClock") || oppCard?.querySelector(".p-clock");
       const dotEl = document.getElementById("oppStatusDot");
-      if (nameEl) nameEl.textContent = `${oppP.name}${extra}`;
-      const oppRating = isChess ? (oppP.is_ai ? "AI" : `${oppP.elo} ELO`) : (oppP.is_ai ? "AI Bot" : `🏆 ${oppP.wins || 0} Wins`);
+      const cleanOppName = oppP.is_ai ? String(oppP.name || "Arena AI").replace(/^🤖\s*/, "") : oppP.name;
+      if (nameEl) nameEl.textContent = `${cleanOppName}${extra}`;
+      const oppRating = oppP.is_ai
+        ? "AI opponent · Ready"
+        : isChess
+        ? `${Number(oppP.elo || 1200).toLocaleString()} ELO · Rival`
+        : `🏆 ${oppP.wins || 0} Wins · Rival`;
       if (eloEl) eloEl.textContent = oppRating;
       if (clockEl) clockEl.textContent = oppP.is_ai ? "∞" : formatClock(oppP.clock);
       if (dotEl) dotEl.classList.add("active");
@@ -2170,7 +2190,7 @@
       const clockEl = document.getElementById("oppClock") || oppCard?.querySelector(".p-clock");
       const dotEl = document.getElementById("oppStatusDot");
       if (nameEl) nameEl.textContent = "Waiting for opponent...";
-      if (eloEl) eloEl.textContent = isChess ? "-- ELO" : "-- Wins";
+      if (eloEl) eloEl.textContent = isChess ? "Open slot · Invite" : "Open slot · Ready";
       if (clockEl) clockEl.textContent = "--:--";
       if (dotEl) dotEl.classList.remove("active");
       oppCard?.classList.remove("active-turn");
@@ -2211,20 +2231,38 @@
     const myTurn = !isSpectator && room.status === "active" && selfP.role === room.turn_role;
 
     const banner = document.getElementById("statusBanner");
-    if (room.status === "waiting") {
-      banner.textContent = `Share code ${room.room_id} or tap Invite!`;
-    } else if (room.status === "finished") {
-      if (room.winner_role === "Draw") banner.textContent = `🤝 Draw (${room.reason || "Draw"})`;
-      else {
-        const winP = room.players.find((p) => p.role === room.winner_role);
-        banner.textContent = `🏆 ${winP ? winP.name : room.winner_role} wins! (${room.reason})`;
+    if (banner) {
+      banner.classList.remove("my-turn", "waiting-turn");
+      if (room.status === "waiting") {
+        banner.textContent = `Share code ${room.room_id} or tap Invite`;
+        banner.classList.add("waiting-turn");
+      } else if (room.status === "finished") {
+        if (room.winner_role === "Draw") banner.textContent = `Draw · ${room.reason || "Draw"}`;
+        else {
+          const winP = room.players.find((p) => p.role === room.winner_role);
+          const cleanWin = winP ? String(winP.name || "").replace(/^🤖\s*/, "") : room.winner_role;
+          banner.textContent = `${cleanWin} wins · ${room.reason}`;
+        }
+        banner.classList.add("waiting-turn");
+      } else if (isSpectator) {
+        const active = room.players.find((p) => p.role === room.turn_role);
+        banner.textContent = `Spectating · ${active ? active.name : room.turn_role}'s turn`;
+        banner.classList.add("waiting-turn");
+      } else {
+        let sideNote = "";
+        if (room.game_type === "chess") {
+          sideNote = (selfP.role === "w" || selfP.role === "white") ? "Playing white" : "Playing black";
+        } else if (room.game_type === "othello") {
+          sideNote = selfP.role === "B" ? "Playing dark" : "Playing light";
+        } else if (room.game_type === "connect4") {
+          sideNote = selfP.role === "R" ? "Playing red" : "Playing yellow";
+        } else if (room.game_type === "tictactoe") {
+          sideNote = `Playing ${selfP.role}`;
+        }
+        const checkNote = room.in_check ? " · Check!" : "";
+        banner.textContent = (myTurn ? (sideNote ? `Your turn · ${sideNote}` : "Your turn") : "Opponent's turn") + checkNote;
+        banner.classList.add(myTurn ? "my-turn" : "waiting-turn");
       }
-    } else if (isSpectator) {
-      const active = room.players.find((p) => p.role === room.turn_role);
-      banner.textContent = `👁️ Spectating • ${active ? active.name : room.turn_role}'s turn`;
-    } else {
-      const checkNote = room.in_check ? " • ⚠️ CHECK!" : "";
-      banner.textContent = (myTurn ? "👉 Your turn!" : "⏳ Opponent's turn...") + checkNote;
     }
 
     // Match Result Celebration Pop-up
@@ -5151,13 +5189,17 @@
         if (rBadge) rBadge.textContent = `+${topReward} 🪙`;
       }
 
-      const inlineAd = data.ads.find((a) => a.ad_type === "banner_inline");
+      const inlineAd = data.ads.find((a) => a.ad_type === "banner_inline" || a.ad_type === "banner");
       if (inlineSlot) {
         if (inlineAd) {
           inlineSlot.classList.remove("hidden");
+          const iUrl = normalizeAdMediaUrl(inlineAd.media_url || "/static/banners/welcome_banner.jpg");
+          const mediaHtml = isAdVideoUrl(iUrl)
+            ? `<video src="${escapeHtml(iUrl)}" class="hiad-img" muted autoplay loop playsinline webkit-playsinline preload="metadata"></video>`
+            : `<img src="${escapeHtml(iUrl)}" class="hiad-img" alt="Promo" onerror="this.src='/static/banners/welcome_banner.jpg'" />`;
           inlineSlot.innerHTML = `
             <div class="hiad-left">
-              <img src="${escapeHtml(inlineAd.media_url || "/static/banners/welcome_banner.jpg")}" class="hiad-img" alt="Promo" onerror="this.src='/static/banners/welcome_banner.jpg'" />
+              ${mediaHtml}
               <div style="min-width:0;">
                 <div class="hiad-badge">SPONSORED OFFER</div>
                 <div class="hiad-title">${escapeHtml(inlineAd.title)}</div>
@@ -5172,7 +5214,7 @@
       }
 
       // Show Fullscreen Product Popup Ad once per session if configured
-      const popupAd = data.ads.find((a) => a.ad_type === "fullscreen_popup");
+      const popupAd = data.ads.find((a) => a.ad_type === "fullscreen_popup" || a.ad_type === "popup");
       if (popupAd && !sessionStorage.getItem(`popup_shown_${popupAd.id}`)) {
         sessionStorage.setItem(`popup_shown_${popupAd.id}`, "1");
         setTimeout(() => openPopupAd(popupAd), 1800);
@@ -5180,35 +5222,263 @@
     } catch (_) {}
   }
 
-  function openPopupAd(ad) {
-    if (!ad) return;
-    const modal = document.getElementById("modalPopupAd");
-    if (!modal) return;
-    const img = document.getElementById("popupAdImg");
-    const title = document.getElementById("popupAdTitle");
-    const desc = document.getElementById("popupAdDesc");
-    const cta = document.getElementById("popupAdCta");
-    if (img) img.src = ad.media_url || "/static/banners/welcome_banner.jpg";
-    if (title) title.textContent = ad.title || "Special Offer";
-    if (desc) desc.textContent = ad.description || "Check out this sponsored promotion!";
-    if (cta) {
-      cta.href = ad.target_url || "#";
-      cta.textContent = `🚀 ${ad.cta_label || "Visit Offer"}`;
+  function showAdToast(msg, ms = 2600) {
+    let el = document.getElementById("adToastPill");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "adToastPill";
+      el.className = "ad-toast-pill";
+      document.body.appendChild(el);
     }
-    modal.classList.remove("hidden");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(el._hideTimer);
+    el._hideTimer = setTimeout(() => el.classList.remove("show"), ms);
   }
 
-  document.getElementById("btnClosePopupAd")?.addEventListener("click", () => {
-    document.getElementById("modalPopupAd")?.classList.add("hidden");
-  });
+  function normalizeAdMediaUrl(url) {
+    const clean = String(url || "").trim();
+    if (!clean) return "";
+    if (/^(https?:|data:|blob:|\/)/i.test(clean)) return clean;
+    if (/^(api\/|static\/)/i.test(clean)) return `/${clean}`;
+    return clean;
+  }
 
-  function isAdVideoUrl(url) {
+  function isAdVideoUrl(url, hintKind = "") {
+    if (hintKind === "video") return true;
+    if (hintKind === "image") return false;
     const clean = String(url || "").trim();
     return /\.(mp4|webm|ogg|ogv|mov|m4v)(\?.*)?$/i.test(clean) || /^data:video\//i.test(clean);
   }
 
+  function stopAdVideoEl(vid) {
+    if (!vid) return;
+    vid.onerror = null;
+    vid.onplaying = null;
+    vid.pause();
+    vid.removeAttribute("src");
+    vid.load();
+    vid.style.display = "none";
+  }
+
+  function renderAdMediaInto({
+    url,
+    hintKind = "",
+    videoEl,
+    imgEl,
+    fallbackEl,
+    playOverlayEl = null,
+    muteBtnEl = null,
+    controlsOnVideo = false,
+  }) {
+    const mediaUrl = normalizeAdMediaUrl(url);
+    playOverlayEl?.classList.add("hidden");
+
+    if (!mediaUrl) {
+      stopAdVideoEl(videoEl);
+      if (imgEl) {
+        imgEl.onerror = null;
+        imgEl.style.display = "none";
+        imgEl.src = "";
+      }
+      if (muteBtnEl) muteBtnEl.style.display = "none";
+      if (fallbackEl) fallbackEl.style.display = "flex";
+      return;
+    }
+
+    const startVideo = (allowFallbackToImg) => {
+      if (!videoEl) {
+        if (allowFallbackToImg && imgEl) startImage(false);
+        else if (fallbackEl) fallbackEl.style.display = "flex";
+        return;
+      }
+      if (imgEl) {
+        imgEl.onerror = null;
+        imgEl.style.display = "none";
+        imgEl.src = "";
+      }
+      if (fallbackEl) fallbackEl.style.display = "none";
+      videoEl.style.display = "block";
+      if (muteBtnEl) {
+        muteBtnEl.style.display = "inline-flex";
+        muteBtnEl.textContent = "🔇";
+      }
+      videoEl.muted = true;
+      videoEl.setAttribute("muted", "");
+      videoEl.autoplay = true;
+      videoEl.loop = true;
+      videoEl.playsInline = true;
+      videoEl.controls = Boolean(controlsOnVideo);
+      videoEl.setAttribute("playsinline", "");
+      videoEl.setAttribute("webkit-playsinline", "");
+      videoEl.onerror = null;
+      videoEl.onplaying = () => playOverlayEl?.classList.add("hidden");
+      videoEl.src = mediaUrl;
+      videoEl.load();
+
+      videoEl.onerror = () => {
+        stopAdVideoEl(videoEl);
+        playOverlayEl?.classList.add("hidden");
+        if (muteBtnEl) muteBtnEl.style.display = "none";
+        if (allowFallbackToImg && imgEl) {
+          startImage(false);
+        } else if (fallbackEl) {
+          fallbackEl.style.display = "flex";
+        }
+      };
+
+      if (playOverlayEl) {
+        playOverlayEl.onclick = () => {
+          videoEl.muted = false;
+          if (muteBtnEl) muteBtnEl.textContent = "🔊";
+          videoEl.play().then(() => playOverlayEl.classList.add("hidden")).catch(() => {
+            videoEl.muted = true;
+            if (muteBtnEl) muteBtnEl.textContent = "🔇";
+            videoEl.play().catch(() => {});
+          });
+        };
+      }
+
+      const p = videoEl.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          playOverlayEl?.classList.remove("hidden");
+        });
+      }
+    };
+
+    const startImage = (allowFallbackToVideo) => {
+      stopAdVideoEl(videoEl);
+      if (muteBtnEl) muteBtnEl.style.display = "none";
+      if (fallbackEl) fallbackEl.style.display = "none";
+      if (!imgEl) {
+        if (allowFallbackToVideo && videoEl) startVideo(false);
+        else if (fallbackEl) fallbackEl.style.display = "flex";
+        return;
+      }
+      imgEl.style.display = "block";
+      imgEl.onload = null;
+      imgEl.onerror = () => {
+        imgEl.onerror = null;
+        imgEl.style.display = "none";
+        if (allowFallbackToVideo && videoEl) {
+          startVideo(false);
+        } else if (fallbackEl) {
+          fallbackEl.style.display = "flex";
+        }
+      };
+      imgEl.src = mediaUrl;
+    };
+
+    if (isAdVideoUrl(mediaUrl, hintKind)) {
+      startVideo(true);
+    } else {
+      startImage(true);
+    }
+  }
+
+  function closePopupAdModal() {
+    const modal = document.getElementById("modalPopupAd");
+    const vid = document.getElementById("popupAdVideo");
+    const img = document.getElementById("popupAdImg");
+    stopAdVideoEl(vid);
+    if (img) img.onerror = null;
+    document.getElementById("btnPopupAdPlayOverlay")?.classList.add("hidden");
+    modal?.classList.add("hidden");
+  }
+
+  function openPopupAd(ad) {
+    if (!ad) return;
+    const modal = document.getElementById("modalPopupAd");
+    if (!modal) return;
+    const vid = document.getElementById("popupAdVideo");
+    const img = document.getElementById("popupAdImg");
+    const fb = document.getElementById("popupAdFallback");
+    const fbTitle = document.getElementById("popupAdFallbackTitle");
+    const playOverlay = document.getElementById("btnPopupAdPlayOverlay");
+    const muteBtn = document.getElementById("btnPopupAdMute");
+    const title = document.getElementById("popupAdTitle");
+    const desc = document.getElementById("popupAdDesc");
+    const cta = document.getElementById("popupAdCta");
+    const safeTitle = ad.title || "Special Offer";
+    if (title) title.textContent = safeTitle;
+    if (fbTitle) fbTitle.textContent = safeTitle;
+    if (desc) desc.textContent = ad.description || "Check out this sponsored promotion!";
+    if (cta) {
+      if (ad.target_url) {
+        cta.href = ad.target_url;
+        cta.target = "_blank";
+        cta.onclick = null;
+        cta.textContent = `🚀 ${ad.cta_label || "Visit Offer"}`;
+        cta.classList.remove("hidden");
+      } else {
+        cta.removeAttribute("href");
+        cta.removeAttribute("target");
+        cta.onclick = (e) => {
+          e.preventDefault();
+          closePopupAdModal();
+        };
+        cta.textContent = `✅ ${ad.cta_label || "Got It"}`;
+        cta.classList.remove("hidden");
+      }
+    }
+    // Reveal modal BEFORE media.load()/play() so mobile WebViews paint frames
+    modal.classList.remove("hidden");
+    renderAdMediaInto({
+      url: ad.media_url || "/static/banners/welcome_banner.jpg",
+      hintKind: ad._mediaKind || "",
+      videoEl: vid,
+      imgEl: img,
+      fallbackEl: fb,
+      playOverlayEl: playOverlay,
+      muteBtnEl: muteBtn,
+    });
+  }
+
+  document.getElementById("btnClosePopupAd")?.addEventListener("click", closePopupAdModal);
+  document.getElementById("btnPopupAdMute")?.addEventListener("click", () => {
+    const vid = document.getElementById("popupAdVideo");
+    const btn = document.getElementById("btnPopupAdMute");
+    if (vid && btn) {
+      vid.muted = !vid.muted;
+      btn.textContent = vid.muted ? "🔇" : "🔊";
+    }
+  });
+
+  let activeRewardSession = null;
+
+  function closeRewardedVideoAdModal({ early = false } = {}) {
+    const modal = document.getElementById("modalRewardedVideoAd");
+    const vid = document.getElementById("rvcVideoPlayer");
+    const imgEl = document.getElementById("rvcImagePreview");
+    if (activeVideoAdTimer) {
+      clearInterval(activeVideoAdTimer);
+      activeVideoAdTimer = null;
+    }
+    stopAdVideoEl(vid);
+    if (imgEl) {
+      imgEl.onerror = null;
+      imgEl.style.display = "none";
+      imgEl.src = "";
+    }
+    document.getElementById("btnRvcPlayOverlay")?.classList.add("hidden");
+    modal?.classList.add("hidden");
+
+    const session = activeRewardSession;
+    activeRewardSession = null;
+    if (early && session && !session.claimed) {
+      if (session.isPreview) {
+        showAdToast("Ad preview closed");
+      } else if (session.remaining > 0) {
+        // Explicit early close before timer ends -> NO reward granted
+        showAdToast("Closed early — no reward earned (0 🪙)");
+        window.__siteBuddyCtrl?.say?.("Closed early — no coins! ⏳", 2400);
+      }
+    }
+  }
+
   function openRewardedVideoAd(ad) {
-    if (!publicAdsState.ads_enabled) return;
+    if (!publicAdsState.ads_enabled && !ad?.isPreviewDraft) return;
     const videoAd = ad || publicAdsState.ads.find((a) => a.ad_type === "video_reward") || {
       id: 0,
       title: "Ghost Plays Sponsored Showcase",
@@ -5248,121 +5518,60 @@
 
     // Reveal modal BEFORE calling vid.load() / vid.play() so WebViews render video frames
     modal.classList.remove("hidden");
+    renderAdMediaInto({
+      url: videoAd.media_url,
+      hintKind: videoAd._mediaKind || "",
+      videoEl: vid,
+      imgEl,
+      fallbackEl: fb,
+      playOverlayEl: playOverlay,
+      muteBtnEl: muteBtn,
+    });
 
-    const mediaUrl = String(videoAd.media_url || "").trim();
-    const isVideo = isAdVideoUrl(mediaUrl);
-    playOverlay?.classList.add("hidden");
-
-    if (vid && fb) {
-      vid.onerror = null;
-      vid.onplaying = null;
-
-      if (isVideo && mediaUrl) {
-        if (imgEl) {
-          imgEl.style.display = "none";
-          imgEl.src = "";
-        }
-        fb.style.display = "none";
-        vid.style.display = "block";
-        if (muteBtn) {
-          muteBtn.style.display = "inline-flex";
-          muteBtn.textContent = "🔇";
-        }
-        vid.muted = true;
-        vid.autoplay = true;
-        vid.playsInline = true;
-        vid.setAttribute("playsinline", "");
-        vid.setAttribute("webkit-playsinline", "");
-        vid.src = mediaUrl;
-        vid.load();
-
-        vid.onplaying = () => playOverlay?.classList.add("hidden");
-        vid.onerror = () => {
-          vid.style.display = "none";
-          playOverlay?.classList.add("hidden");
-          if (muteBtn) muteBtn.style.display = "none";
-          fb.style.display = "block";
-        };
-
-        if (playOverlay) {
-          playOverlay.onclick = () => {
-            vid.muted = false;
-            if (muteBtn) muteBtn.textContent = "🔊";
-            vid.play().then(() => playOverlay.classList.add("hidden")).catch(() => {
-              vid.muted = true;
-              if (muteBtn) muteBtn.textContent = "🔇";
-              vid.play().catch(() => {});
-            });
-          };
-        }
-
-        const p = vid.play();
-        if (p && typeof p.catch === "function") {
-          p.catch(() => {
-            playOverlay?.classList.remove("hidden");
-          });
-        }
-      } else if (mediaUrl && imgEl) {
-        vid.pause();
-        vid.removeAttribute("src");
-        vid.load();
-        vid.style.display = "none";
-        if (muteBtn) muteBtn.style.display = "none";
-        fb.style.display = "none";
-        imgEl.style.display = "block";
-        imgEl.onerror = () => {
-          imgEl.style.display = "none";
-          fb.style.display = "block";
-        };
-        imgEl.src = mediaUrl;
-      } else {
-        vid.pause();
-        vid.removeAttribute("src");
-        vid.load();
-        vid.style.display = "none";
-        if (imgEl) {
-          imgEl.style.display = "none";
-          imgEl.src = "";
-        }
-        if (muteBtn) muteBtn.style.display = "none";
-        fb.style.display = "block";
-      }
-    }
-
-    const totalSec = Math.max(5, parseInt(videoAd.skip_seconds ?? 30, 10));
-    const reward = parseInt(videoAd.reward_coins ?? 100, 10);
-    let remaining = totalSec;
+    const parsedSec = Number.parseInt(videoAd.skip_seconds, 10);
+    const totalSec = Number.isFinite(parsedSec) ? Math.max(1, parsedSec) : 30;
+    const parsedReward = Number.parseInt(videoAd.reward_coins, 10);
+    const reward = Number.isFinite(parsedReward) ? Math.max(0, parsedReward) : 100;
+    const isPreview = Boolean(videoAd.isPreviewDraft);
 
     if (activeVideoAdTimer) clearInterval(activeVideoAdTimer);
+    activeRewardSession = { remaining: totalSec, reward, isPreview, claimed: false };
+
     if (claimBtn) {
       claimBtn.disabled = true;
-      claimBtn.textContent = `⏳ Wait ${remaining}s to Claim +${reward} 🪙`;
+      claimBtn.onclick = null;
+      claimBtn.textContent = `⏳ Wait ${totalSec}s to Claim +${reward} 🪙`;
     }
-    if (pill) pill.textContent = `⏳ Skip in ${remaining}s`;
+    if (pill) pill.textContent = `⏳ ${totalSec}s left`;
     if (fill) fill.style.width = "0%";
 
     activeVideoAdTimer = setInterval(() => {
-      remaining--;
-      const pct = Math.min(100, Math.round(((totalSec - remaining) / totalSec) * 100));
+      if (!activeRewardSession) {
+        clearInterval(activeVideoAdTimer);
+        activeVideoAdTimer = null;
+        return;
+      }
+      activeRewardSession.remaining = Math.max(0, activeRewardSession.remaining - 1);
+      const rem = activeRewardSession.remaining;
+      const pct = Math.min(100, Math.round(((totalSec - rem) / totalSec) * 100));
       if (fill) fill.style.width = `${pct}%`;
 
-      if (remaining <= 0) {
+      if (rem <= 0) {
         clearInterval(activeVideoAdTimer);
         activeVideoAdTimer = null;
         if (pill) pill.textContent = "✅ Reward Ready!";
         if (claimBtn) {
           claimBtn.disabled = false;
-          claimBtn.textContent = `✅ Skip & Claim +${reward} 🪙`;
+          claimBtn.textContent = isPreview
+            ? "✅ Finish Preview (No Coins)"
+            : `✅ Claim +${reward} 🪙`;
           claimBtn.onclick = async () => {
-            modal.classList.add("hidden");
-            if (vid) {
-              vid.pause();
-              vid.removeAttribute("src");
-              vid.load();
-            }
-            if (imgEl) {
-              imgEl.style.display = "none";
-              imgEl.src = "";
+            if (!activeRewardSession || activeRewardSession.claimed) return;
+            activeRewardSession.claimed = true;
+            closeRewardedVideoAdModal({ early: false });
+            if (isPreview) {
+              showAdToast("Preview completed!");
+              return;
             }
             if (videoAd.id) {
               await fetch("/api/ads/claim-reward", {
@@ -5381,11 +5590,149 @@
           };
         }
       } else {
-        if (pill) pill.textContent = `⏳ Skip in ${remaining}s`;
-        if (claimBtn) claimBtn.textContent = `⏳ Wait ${remaining}s to Claim +${reward} 🪙`;
+        if (pill) pill.textContent = `⏳ ${rem}s left`;
+        if (claimBtn) claimBtn.textContent = `⏳ Wait ${rem}s to Claim +${reward} 🪙`;
       }
     }, 1000);
   }
+
+  document.getElementById("btnRvcEarlyClose")?.addEventListener("click", () => {
+    closeRewardedVideoAdModal({ early: true });
+  });
+
+  function initAdminAdLivePreview() {
+    const form = document.getElementById("formAddPromoAd");
+    if (!form) return;
+    const titleInput = document.getElementById("adTitleInput");
+    const typeSelect = document.getElementById("adTypeSelect");
+    const descInput = document.getElementById("adDescInput");
+    const mediaUrlInput = document.getElementById("adMediaUrlInput");
+    const fileInput = document.getElementById("adVideoFileInput");
+    const uploadStatus = document.getElementById("adUploadStatus");
+    const targetInput = document.getElementById("adTargetUrlInput");
+    const ctaInput = document.getElementById("adCtaInput");
+    const skipInput = document.getElementById("adSkipSecInput");
+    const rewardInput = document.getElementById("adRewardCoinsInput");
+
+    const prevMeta = document.getElementById("adPrevMetaPill");
+    const prevVideo = document.getElementById("adPrevVideo");
+    const prevImg = document.getElementById("adPrevImg");
+    const prevEmpty = document.getElementById("adPrevEmpty");
+    const prevTitle = document.getElementById("adPrevTitle");
+    const prevDesc = document.getElementById("adPrevDesc");
+    const prevCta = document.getElementById("adPrevCta");
+    const testBtn = document.getElementById("btnPreviewAdModal");
+
+    let localBlobUrl = "";
+    let localMediaKind = "";
+    let lastRenderedUrl = "__init__";
+    let lastRenderedKind = "";
+
+    const TYPE_LABELS = {
+      video_reward: "🎬 Rewarded Video",
+      fullscreen_popup: "🪄 Fullscreen Popup",
+      banner_inline: "🏠 Inline Card",
+      popup: "🪄 Fullscreen Popup",
+      banner: "🏠 Inline Card",
+    };
+
+    const getDraft = () => {
+      const typedUrl = String(mediaUrlInput?.value || "").trim();
+      const effectiveUrl = typedUrl || localBlobUrl;
+      const hintKind = typedUrl ? (localBlobUrl && localMediaKind ? localMediaKind : "") : localMediaKind;
+      return {
+        id: 0,
+        title: String(titleInput?.value || "").trim() || "Special Offer",
+        ad_type: typeSelect?.value || "fullscreen_popup",
+        description: String(descInput?.value || "").trim() || "Your ad description preview will appear here.",
+        media_url: effectiveUrl,
+        _mediaKind: hintKind,
+        target_url: String(targetInput?.value || "").trim(),
+        cta_label: String(ctaInput?.value || "").trim() || "Visit Offer",
+        skip_seconds: parseInt(skipInput?.value || "30", 10) || 30,
+        reward_coins: parseInt(rewardInput?.value || "100", 10) || 0,
+        isPreviewDraft: true,
+      };
+    };
+
+    const refreshPreview = () => {
+      const draft = getDraft();
+      const typeLabel = TYPE_LABELS[draft.ad_type] || "Ad";
+      if (prevMeta) {
+        prevMeta.textContent = draft.ad_type === "video_reward"
+          ? `${typeLabel} • ⏳ ${draft.skip_seconds}s • +${draft.reward_coins} 🪙`
+          : typeLabel;
+      }
+      if (prevTitle) prevTitle.textContent = draft.title;
+      if (prevDesc) prevDesc.textContent = draft.description;
+      if (prevCta) prevCta.textContent = `🚀 ${draft.cta_label}`;
+
+      if (draft.media_url !== lastRenderedUrl || draft._mediaKind !== lastRenderedKind) {
+        lastRenderedUrl = draft.media_url;
+        lastRenderedKind = draft._mediaKind;
+        renderAdMediaInto({
+          url: draft.media_url,
+          hintKind: draft._mediaKind,
+          videoEl: prevVideo,
+          imgEl: prevImg,
+          fallbackEl: prevEmpty,
+          controlsOnVideo: true,
+        });
+      }
+    };
+
+    fileInput?.addEventListener("change", () => {
+      const file = fileInput.files?.[0];
+      if (localBlobUrl) {
+        try { URL.revokeObjectURL(localBlobUrl); } catch (_) {}
+        localBlobUrl = "";
+        localMediaKind = "";
+      }
+      if (file) {
+        localBlobUrl = URL.createObjectURL(file);
+        localMediaKind = (file.type || "").startsWith("video/") ? "video" : (file.type || "").startsWith("image/") ? "image" : "";
+        lastRenderedUrl = "__force__";
+      }
+      refreshPreview();
+    });
+
+    if (uploadStatus) {
+      const obs = new MutationObserver(() => refreshPreview());
+      obs.observe(uploadStatus, { childList: true, characterData: true, subtree: true });
+    }
+
+    [titleInput, typeSelect, descInput, mediaUrlInput, targetInput, ctaInput, skipInput, rewardInput].forEach((el) => {
+      el?.addEventListener("input", () => {
+        if (el === mediaUrlInput && String(mediaUrlInput.value || "").trim()) {
+          localMediaKind = "";
+        }
+        refreshPreview();
+      });
+      el?.addEventListener("change", refreshPreview);
+    });
+
+    form.addEventListener("reset", () => {
+      if (localBlobUrl) {
+        try { URL.revokeObjectURL(localBlobUrl); } catch (_) {}
+        localBlobUrl = "";
+        localMediaKind = "";
+      }
+      setTimeout(refreshPreview, 0);
+    });
+
+    testBtn?.addEventListener("click", () => {
+      const draft = getDraft();
+      if (draft.ad_type === "video_reward") {
+        openRewardedVideoAd(draft);
+      } else {
+        openPopupAd(draft);
+      }
+    });
+
+    refreshPreview();
+  }
+
+  initAdminAdLivePreview();
 
   document.getElementById("btnRvcMuteToggle")?.addEventListener("click", () => {
     const vid = document.getElementById("rvcVideoPlayer");

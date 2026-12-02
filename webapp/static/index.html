@@ -21,7 +21,7 @@
     }
   }
   </script>
-  <link rel="stylesheet" href="/static/style.css?v=20261202_3" />
+  <link rel="stylesheet" href="/static/style.css?v=20261202_4" />
   <script>
     if (localStorage.getItem("app_theme") === "light") {
       document.documentElement.classList.add("theme-light");
@@ -94,7 +94,7 @@
           <div class="bms-3d-wrap" id="homeMascotLogoWrap" title="Tap to interact with our 3D mascot!">
             <model-viewer
               id="homeMascotViewer"
-              src="/static/chibi_rigged.glb?v=20261202_3"
+              src="/static/chibi_rigged.glb?v=20261202_4"
               poster="/static/chibi_poster.png"
               alt="Starry Gamebot 3D Logo"
               autoplay
@@ -757,7 +757,7 @@
         <div id="chessMoveTicker" class="chess-move-ticker">1. Start</div>
         <div class="match-header-right">
           <span class="spec-pill icon-title-row" id="specPill"><i data-lucide="eye" class="lucide-xs"></i> 0</span>
-          <button id="btnCopyInvite" class="btn small btn-match-invite" title="Invite Friend to Board"><i data-lucide="user-plus" class="lucide-xs"></i> Invite</button>
+          <button id="btnCopyInvite" class="btn small btn-match-invite" title="Invite Friend to Board"><span class="invite-plus">+</span> Invite</button>
         </div>
       </div>
 
@@ -776,6 +776,7 @@
       <div class="player-card match-player-card lichess-player-card" id="opponentCard">
         <div class="p-left">
           <span class="lichess-status-dot" id="oppStatusDot"></span>
+          <div class="match-avatar-box opp" id="oppAvatarBox" aria-hidden="true">♞</div>
           <div class="p-info">
             <div class="lichess-name-row">
               <span class="lichess-name" id="oppName">Waiting for opponent...</span>
@@ -788,17 +789,18 @@
         </div>
       </div>
 
-      <div id="statusBanner" class="status-banner">Waiting for opponent to join...</div>
-
       <div id="boardContainer" class="board-container"></div>
+
+      <div id="statusBanner" class="status-banner">Waiting for opponent to join...</div>
 
       <div class="player-card self match-player-card lichess-player-card" id="selfCard">
         <div class="p-left">
           <span class="lichess-status-dot active" id="selfStatusDot"></span>
+          <div class="match-avatar-box self" id="selfAvatarBox" aria-hidden="true">♙</div>
           <div class="p-info">
             <div class="lichess-name-row">
               <span class="lichess-name" id="selfName">You</span>
-              <span class="lichess-elo" id="selfElo">1200</span>
+              <span class="lichess-elo" id="selfElo">1,200 ELO · You</span>
             </div>
           </div>
         </div>
@@ -819,7 +821,7 @@
             <span>Resign</span>
           </button>
           <button id="btnOfferDraw" class="btn-lichess-tool btn-tool-draw" title="Offer Draw">
-            <i data-lucide="scale" class="lucide-sm"></i>
+            <span class="mc-draw-half" aria-hidden="true">½</span>
             <span>Draw</span>
           </button>
           <button id="btnFlipBoard" class="btn-lichess-tool btn-tool-flip" title="Flip Board">
@@ -842,6 +844,7 @@
         </div>
         <span class="mc-desktop-meta" id="desktopFooterMeta">3+2 • Rated match</span>
       </div>
+      <div class="mobile-match-footer">Ghost Plays · Game room</div>
         </div>
 
         <!-- Desktop Right Sidebar (Figma Ghost Plays - Desktop) -->
@@ -1799,6 +1802,26 @@
               </div>
             </div>
 
+            <div id="adLivePreviewCard" class="ad-live-preview-box">
+              <div class="ad-lp-head">
+                <span class="ad-lp-label"><i data-lucide="eye" class="lucide-xs"></i> LIVE AD PREVIEW</span>
+                <span id="adPrevMetaPill" class="ad-lp-meta">Popup • ⏳ 30s • +100 🪙</span>
+              </div>
+              <div class="ad-lp-media-wrap">
+                <video id="adPrevVideo" playsinline webkit-playsinline muted autoplay loop controls style="width:100%;height:100%;object-fit:contain;background:#050814;display:none;"></video>
+                <img id="adPrevImg" src="" alt="Ad preview" style="width:100%;height:100%;object-fit:contain;background:#050814;display:none;" />
+                <div id="adPrevEmpty" class="ad-lp-empty">Upload an image/video or paste Media URL to preview</div>
+              </div>
+              <div class="ad-lp-body">
+                <div id="adPrevTitle" class="ad-lp-title">Special Offer</div>
+                <div id="adPrevDesc" class="ad-lp-desc">Your ad description preview will appear here.</div>
+                <div class="ad-lp-actions">
+                  <span id="adPrevCta" class="btn small primary">🚀 Play Now</span>
+                  <button type="button" id="btnPreviewAdModal" class="btn small secondary">👁️ Test Popup</button>
+                </div>
+              </div>
+            </div>
+
             <button type="submit" class="btn primary full" style="margin-top:8px;"><i data-lucide="rocket" class="lucide-xs"></i> Publish Advertisement</button>
           </form>
         </div>
@@ -2012,7 +2035,10 @@
       <div class="modal-card rewarded-video-card">
         <div class="rvc-top-bar">
           <span class="rvc-badge">🎬 SPONSORED VIDEO</span>
-          <div class="rvc-timer-pill" id="rvcTimerPill">⏳ Reward in 30s</div>
+          <div class="rvc-top-right">
+            <div class="rvc-timer-pill" id="rvcTimerPill">⏳ Reward in 30s</div>
+            <button type="button" id="btnRvcEarlyClose" class="btn-rvc-close" title="Close (no reward if timer is still running)">✕</button>
+          </div>
         </div>
         <div class="rvc-media-wrap" id="rvcMediaWrap">
           <video id="rvcVideoPlayer" playsinline webkit-playsinline muted autoplay loop preload="auto" style="width:100%;height:100%;object-fit:contain;background:#050814;display:none;"></video>
@@ -2038,7 +2064,17 @@
       <div class="modal-card popup-ad-card">
         <button type="button" id="btnClosePopupAd" class="popup-ad-close">✕</button>
         <div class="popup-ad-badge icon-title-row"><i data-lucide="megaphone" class="lucide-xs"></i> SPONSORED OFFER</div>
-        <img id="popupAdImg" src="/static/banners/welcome_banner.jpg" alt="Promotion" class="popup-ad-img" />
+        <div class="popup-ad-media-wrap" id="popupAdMediaWrap">
+          <video id="popupAdVideo" playsinline webkit-playsinline muted autoplay loop preload="auto" style="width:100%;height:100%;object-fit:contain;background:#050814;display:none;"></video>
+          <img id="popupAdImg" src="/static/banners/welcome_banner.jpg" alt="Promotion" class="popup-ad-img" />
+          <button type="button" id="btnPopupAdPlayOverlay" class="rvc-play-overlay hidden">▶ Tap to Play Video</button>
+          <button type="button" id="btnPopupAdMute" class="rvc-mute-btn" style="display:none;" title="Toggle Sound">🔇</button>
+          <div id="popupAdFallback" class="rvc-fallback-showcase" style="display:none;">
+            <div class="rvc-fb-icon">📣</div>
+            <h3 id="popupAdFallbackTitle">Sponsored Offer</h3>
+            <p>Tap below to view this promotion</p>
+          </div>
+        </div>
         <h3 id="popupAdTitle" class="popup-ad-title">Special Offer</h3>
         <p id="popupAdDesc" class="popup-ad-desc">Check out this exclusive promotion!</p>
         <div class="popup-ad-btns">
@@ -2333,7 +2369,7 @@
     <span class="smb-lbl">Buddy</span>
   </button>
 
-  <script type="module" src="/static/gamebot3d.js?v=20261202_3"></script>
-  <script src="/static/app.js?v=20261202_3"></script>
+  <script type="module" src="/static/gamebot3d.js?v=20261202_4"></script>
+  <script src="/static/app.js?v=20261202_4"></script>
 </body>
 </html>

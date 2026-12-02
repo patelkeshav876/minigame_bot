@@ -964,9 +964,18 @@ async function initSiteCompanion({
 
   const vw = () => window.innerWidth || document.documentElement.clientWidth || 1024;
   const vh = () => window.innerHeight || document.documentElement.clientHeight || 768;
+  const clampBotX = (x) => Math.max(4, Math.min(Math.max(4, vw() - 144), x));
+  const clampBotY = (y) => Math.max(54, Math.min(Math.max(54, vh() - 134), y));
 
   let curX = Math.max(24, vw() - 165);
   let curY = Math.max(120, vh() - 210);
+  try {
+    const savedPos = JSON.parse(sessionStorage.getItem("gamebot_buddy_pos") || "null");
+    if (savedPos && Number.isFinite(savedPos.x) && Number.isFinite(savedPos.y)) {
+      curX = clampBotX(savedPos.x);
+      curY = clampBotY(savedPos.y);
+    }
+  } catch (_) {}
   let srcX = curX;
   let srcY = curY;
   let dstX = curX;
@@ -974,12 +983,14 @@ async function initSiteCompanion({
   let moveElapsed = 0;
   let moveDuration = 1.5;
   let yaw = -0.25;
-  let stateName = "idle"; // idle | walk | jump_to_sit | sit | kick | dance | wave
+  let stateName = "idle"; // idle | walk | jump_to_sit | sit | kick | dance | wave | dragging
   let stateTimer = 0;
   let nextActionAt = 5.5;
   let targetElement = null;
   let kickedPhysics = null;
   let speechTimer = null;
+  let dragState = null;
+  let suppressNextClick = false;
 
   function activeList() {
     const out = [];
@@ -1155,10 +1166,126 @@ async function initSiteCompanion({
     }
   }
 
+  function findDropPerchNear(botX, botY) {
+    const activeView = document.querySelector(".view.active");
+    if (!activeView) return null;
+    const feetX = botX + 74;
+    const feetY = botY + 106;
+    const candidates = Array.from(
+      activeView.querySelectorAll(
+        ".hub-shortcut-btn, .arena-mode-card, .custom-game-card, .cat-filter-btn, .comm-card, .arena-tourn-row, .leaderboard-row, .ranks-sage-promo, .cgc-icon, .atr-icon, .hero-card"
+      )
+    );
+    for (const el of candidates) {
+      const r = el.getBoundingClientRect();
+      if (r.width < 30 || r.height < 24) continue;
+      if (feetX >= r.left - 14 && feetX <= r.right + 14 && Math.abs(feetY - r.top) <= 36) {
+        return el;
+      }
+    }
+    return null;
+  }
+
+  function handlePointerDown(e) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (!activeList().length) return;
+    e.stopPropagation();
+    dragState = {
+      pointerId: e.pointerId,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      startBotX: curX,
+      startBotY: curY,
+      lastClientX: e.clientX,
+      moved: false,
+    };
+    try {
+      wrapEl.setPointerCapture(e.pointerId);
+    } catch (_) {}
+  }
+
+  function handlePointerMove(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const dx = e.clientX - dragState.startClientX;
+    const dy = e.clientY - dragState.startClientY;
+    const stepX = e.clientX - dragState.lastClientX;
+    dragState.lastClientX = e.clientX;
+
+    if (!dragState.moved && Math.hypot(dx, dy) > 6) {
+      dragState.moved = true;
+      targetElement = null;
+      kickedPhysics = null;
+      kickedEl.classList.add("hidden");
+      stateName = "dragging";
+      stateTimer = 0;
+      wrapEl.classList.add("is-dragging");
+      setAllMoodAndClip("shock", "Jump", { loop: true, fade: 0.12 });
+      say("Wheee! Put me anywhere! ✨", 1700);
+    }
+
+    if (dragState.moved) {
+      curX = clampBotX(dragState.startBotX + dx);
+      curY = clampBotY(dragState.startBotY + dy);
+      srcX = curX;
+      srcY = curY;
+      dstX = curX;
+      dstY = curY;
+      yaw = Math.max(-0.65, Math.min(0.65, yaw * 0.72 + stepX * 0.035));
+    }
+  }
+
+  function finishDrag(e) {
+    if (!dragState || (e.pointerId !== undefined && e.pointerId !== dragState.pointerId)) return;
+    const wasMoved = dragState.moved;
+    try {
+      wrapEl.releasePointerCapture(dragState.pointerId);
+    } catch (_) {}
+    dragState = null;
+    wrapEl.classList.remove("is-dragging");
+    if (!wasMoved) return;
+
+    suppressNextClick = true;
+    try {
+      sessionStorage.setItem("gamebot_buddy_pos", JSON.stringify({ x: Math.round(curX), y: Math.round(curY) }));
+    } catch (_) {}
+
+    const perchEl = findDropPerchNear(curX, curY);
+    if (perchEl) {
+      targetElement = perchEl;
+      stateName = "sit";
+      stateTimer = 0;
+      setAllMoodAndClip("love", "Sit", { loop: true, fade: 0.2 });
+      say("Cozy spot! 💖", 2000);
+      perchEl.classList.add("mascot-icon-perched");
+      setTimeout(() => perchEl.classList.remove("mascot-icon-perched"), 700);
+    } else {
+      targetElement = null;
+      enterCalmIdle();
+      nextActionAt = 10.0;
+      setAllMoodAndClip("wink", "Idle", { loop: true, fade: 0.2 });
+      say("Staying right here! 😊", 1800);
+    }
+  }
+
+  function handleResizeClamp() {
+    curX = clampBotX(curX);
+    curY = clampBotY(curY);
+  }
+
+  wrapEl.addEventListener("pointerdown", handlePointerDown);
+  window.addEventListener("pointermove", handlePointerMove);
+  window.addEventListener("pointerup", finishDrag);
+  window.addEventListener("pointercancel", finishDrag);
+  window.addEventListener("resize", handleResizeClamp);
+
   wrapEl.addEventListener("click", (e) => {
     e.stopPropagation();
+    if (suppressNextClick) {
+      suppressNextClick = false;
+      return;
+    }
     const quips = [
-      "Chilling & vibing! ✨",
+      "Drag me anywhere! ✨",
       "Check Profile 3D Stage!",
       "Ready to play & win! 🎮",
       "Tap me anytime! 💖",
@@ -1198,7 +1325,9 @@ async function initSiteCompanion({
     });
     stateTimer += dt;
 
-    if (stateName === "idle") {
+    if (stateName === "dragging") {
+      yaw += (0 - yaw) * Math.min(1, dt * 4);
+    } else if (stateName === "idle") {
       yaw += (-0.16 - yaw) * Math.min(1, dt * 4);
       if (stateTimer >= nextActionAt) {
         startNextBehavior();
@@ -1294,6 +1423,11 @@ async function initSiteCompanion({
     },
     destroy: () => {
       if (rafId) cancelAnimationFrame(rafId);
+      wrapEl.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", finishDrag);
+      window.removeEventListener("pointercancel", finishDrag);
+      window.removeEventListener("resize", handleResizeClamp);
       kickedEl.remove();
       renderer.dispose();
     },
