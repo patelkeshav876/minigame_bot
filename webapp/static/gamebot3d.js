@@ -964,11 +964,14 @@ async function initSiteCompanion({
 
   const vw = () => window.innerWidth || document.documentElement.clientWidth || 1024;
   const vh = () => window.innerHeight || document.documentElement.clientHeight || 768;
-  const clampBotX = (x) => Math.max(4, Math.min(Math.max(4, vw() - 144), x));
-  const clampBotY = (y) => Math.max(54, Math.min(Math.max(54, vh() - 134), y));
+  const isMobileVp = () => vw() < 768;
+  const wrapW = () => wrapEl.offsetWidth || (isMobileVp() ? 96 : 148);
+  const wrapH = () => wrapEl.offsetHeight || (isMobileVp() ? 80 : 124);
+  const clampBotX = (x) => Math.max(4, Math.min(Math.max(4, vw() - wrapW()), x));
+  const clampBotY = (y) => Math.max(54, Math.min(Math.max(54, vh() - wrapH() - 10), y));
 
-  let curX = Math.max(24, vw() - 165);
-  let curY = Math.max(120, vh() - 210);
+  let curX = Math.max(12, vw() - wrapW() - 16);
+  let curY = Math.max(110, vh() - wrapH() - 88);
   try {
     const savedPos = JSON.parse(sessionStorage.getItem("gamebot_buddy_pos") || "null");
     if (savedPos && Number.isFinite(savedPos.x) && Number.isFinite(savedPos.y)) {
@@ -1097,8 +1100,10 @@ async function initSiteCompanion({
     if (!candidates.length) return null;
     const pick = candidates[Math.floor(Math.random() * candidates.length)];
     const rect = pick.getBoundingClientRect();
-    const px = Math.max(12, Math.min(vw() - 154, rect.left + Math.min(rect.width * 0.55, 86) - 62));
-    const py = Math.max(72, Math.min(vh() - 196, rect.top - 96));
+    const w = wrapW();
+    const h = wrapH();
+    const px = Math.max(10, Math.min(vw() - w - 6, rect.left + Math.min(rect.width * 0.5, 76) - w * 0.45));
+    const py = Math.max(70, Math.min(vh() - h - 72, rect.top - h * 0.78));
     return { el: pick, x: px, y: py };
   }
 
@@ -1137,8 +1142,8 @@ async function initSiteCompanion({
       yaw = dir > 0 ? 0.72 : -0.72;
       kickedPhysics = {
         started: false,
-        x: curX + 68 + dir * 20,
-        y: curY + 86,
+        x: curX + wrapW() * 0.46 + dir * 16,
+        y: curY + wrapH() * 0.68,
         vx: dir * (210 + Math.random() * 110),
         vy: -340 - Math.random() * 110,
         rot: 0,
@@ -1156,8 +1161,10 @@ async function initSiteCompanion({
       targetElement = null;
       srcX = curX;
       srcY = curY;
-      dstX = Math.max(18, Math.min(vw() - 164, 36 + Math.random() * (vw() - 220)));
-      dstY = Math.max(vh() - 218, 130);
+      const w = wrapW();
+      const h = wrapH();
+      dstX = Math.max(12, Math.min(vw() - w - 12, 24 + Math.random() * Math.max(40, vw() - w - 48)));
+      dstY = Math.max(vh() - h - 94, 130);
       moveElapsed = 0;
       moveDuration = Math.max(1.6, Math.abs(dstX - srcX) / 105);
       stateName = "walk";
@@ -1169,8 +1176,8 @@ async function initSiteCompanion({
   function findDropPerchNear(botX, botY) {
     const activeView = document.querySelector(".view.active");
     if (!activeView) return null;
-    const feetX = botX + 74;
-    const feetY = botY + 106;
+    const feetX = botX + wrapW() * 0.5;
+    const feetY = botY + wrapH() * 0.85;
     const candidates = Array.from(
       activeView.querySelectorAll(
         ".hub-shortcut-btn, .arena-mode-card, .custom-game-card, .cat-filter-btn, .comm-card, .arena-tourn-row, .leaderboard-row, .ranks-sage-promo, .cgc-icon, .atr-icon, .hero-card"
@@ -1267,10 +1274,20 @@ async function initSiteCompanion({
     }
   }
 
+  function syncRendererSize() {
+    const w = Math.max(72, wrapW());
+    const h = Math.max(60, wrapH());
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+
   function handleResizeClamp() {
+    syncRendererSize();
     curX = clampBotX(curX);
     curY = clampBotY(curY);
   }
+  syncRendererSize();
 
   wrapEl.addEventListener("pointerdown", handlePointerDown);
   window.addEventListener("pointermove", handlePointerMove);
@@ -1358,7 +1375,8 @@ async function initSiteCompanion({
           enterCalmIdle();
           return;
         }
-        const perchY = Math.max(72, Math.min(vh() - 196, r.top - 96));
+        const h = wrapH();
+        const perchY = Math.max(70, Math.min(vh() - h - 72, r.top - h * 0.78));
         curY += (perchY - curY) * Math.min(1, dt * 10);
       }
       if (stateTimer > 4.2) {

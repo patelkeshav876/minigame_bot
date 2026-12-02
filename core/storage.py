@@ -313,6 +313,7 @@ class GameStorage:
                                 xp INTEGER NOT NULL DEFAULT 0,
                                 coins INTEGER NOT NULL DEFAULT 1000,
                                 stars_spent INTEGER NOT NULL DEFAULT 0,
+                                is_premier INTEGER NOT NULL DEFAULT 0,
                                 wins INTEGER NOT NULL DEFAULT 0,
                                 losses INTEGER NOT NULL DEFAULT 0,
                                 draws INTEGER NOT NULL DEFAULT 0,
@@ -496,6 +497,7 @@ class GameStorage:
                         t_count = conn.execute("SELECT COUNT(*) AS c FROM tournaments").fetchone()["c"]
                         if t_count == 0:
                             self._seed_default_tournaments(conn)
+                        conn.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS is_premier INTEGER NOT NULL DEFAULT 0")
                         conn.commit()
                         return
                 except Exception as e:
@@ -692,6 +694,8 @@ class GameStorage:
                 conn.execute("ALTER TABLE players ADD COLUMN coins INTEGER NOT NULL DEFAULT 1000")
             if "stars_spent" not in cols:
                 conn.execute("ALTER TABLE players ADD COLUMN stars_spent INTEGER NOT NULL DEFAULT 0")
+            if "is_premier" not in cols:
+                conn.execute("ALTER TABLE players ADD COLUMN is_premier INTEGER NOT NULL DEFAULT 0")
 
             cg_cols = {
                 r["name"] for r in conn.execute("PRAGMA table_info(custom_games)").fetchall()
@@ -781,6 +785,7 @@ class GameStorage:
         data["tier"] = get_rank_tier(float(data["elo"]))
         data["coins"] = int(data.get("coins", 1000) if data.get("coins") is not None else 1000)
         data["stars_spent"] = int(data.get("stars_spent", 0) if data.get("stars_spent") is not None else 0)
+        data["is_premier"] = bool(data.get("is_premier", 0))
         ratings = conn.execute(
             "SELECT game_type, elo, wins, losses, draws FROM game_ratings WHERE user_id = ?",
             (data["user_id"],),
@@ -865,6 +870,7 @@ class GameStorage:
     ) -> dict[str, Any]:
         uid = str(user_id)
         now = time.time()
+        grants_premier = pack_id in ("pack_vip_premier", "pack_sticker_premium", "pack_1000")
         with self._lock, self._connect() as conn:
             conn.execute(
                 """
@@ -878,13 +884,14 @@ class GameStorage:
                 UPDATE players
                 SET coins = coins + ?,
                     stars_spent = stars_spent + ?,
+                    is_premier = CASE WHEN ? = 1 THEN 1 ELSE is_premier END,
                     updated_at = ?
                 WHERE user_id = ?
                 """,
-                (coins_credited, stars_amount, now, uid),
+                (coins_credited, stars_amount, 1 if grants_premier else 0, now, uid),
             )
             conn.commit()
-            row = conn.execute("SELECT coins, stars_spent FROM players WHERE user_id = ?", (uid,)).fetchone()
+            row = conn.execute("SELECT coins, stars_spent, is_premier FROM players WHERE user_id = ?", (uid,)).fetchone()
             new_coins = int(row["coins"]) if row and row["coins"] is not None else coins_credited
             return {
                 "user_id": uid,
@@ -893,8 +900,28 @@ class GameStorage:
                 "coins_credited": coins_credited,
                 "pack_id": pack_id,
                 "new_coins": new_coins,
+                "is_premier": bool(row["is_premier"]) if row else grants_premier,
                 "created_at": now,
             }
+
+    def set_player_premier(self, user_id: int | str, is_premier: bool = True) -> dict[str, Any]:
+        uid = str(user_id).strip()
+        now = time.time()
+        val = 1 if is_premier else 0
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO players (user_id, display_name, is_premier, updated_at)
+                VALUES (?, 'Player', ?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET
+                    is_premier = excluded.is_premier,
+                    updated_at = excluded.updated_at
+                """,
+                (uid, val, now),
+            )
+            conn.commit()
+            row = conn.execute("SELECT * FROM players WHERE user_id = ?", (uid,)).fetchone()
+            return self._enrich_player(conn, row)
 
     def get_setting(self, key: str, default: str = "") -> str:
         with self._lock, self._connect() as conn:

@@ -228,3 +228,87 @@ def test_uploaded_media_persistence_and_range_streaming():
     finally:
         if disk_file.exists():
             disk_file.unlink()
+
+
+def _run_async_direct(coro):
+    try:
+        while True:
+            coro.send(None)
+    except StopIteration as stop:
+        return stop.value
+
+
+def test_premier_tier_and_auto_fullscreen_ads_settings(tmp_path, monkeypatch):
+    import os
+    os.environ["TESTING"] = "1"
+    from config import ADMIN_SECRET
+    from core import storage as storage_mod
+    from core.storage import GameStorage
+    from webapp import server as webapp_server
+
+    monkeypatch.setattr(storage_mod, "DATABASE_URL", "")
+    test_db = GameStorage(tmp_path / "premier_ads.db")
+    monkeypatch.setattr(webapp_server, "storage", test_db)
+
+    uid = "test_premier_user_999"
+    prof = test_db.upsert_player(uid, "Free Tester", "freetest")
+    assert prof["is_premier"] is False
+
+    # Recording a premier pack upgrades user to Premier
+    rec = test_db.record_star_payment(
+        user_id=uid,
+        charge_id="test_chg_vip_1",
+        stars_amount=1,
+        coins_credited=0,
+        pack_id="pack_vip_premier",
+    )
+    assert rec["is_premier"] is True
+    upgraded = test_db.get_player(uid)
+    assert upgraded is not None and upgraded["is_premier"] is True
+
+    # Reverting to Free works cleanly
+    reverted = test_db.set_player_premier(uid, False)
+    assert reverted["is_premier"] is False
+
+    # Public ads config includes auto_fullscreen_ads flag
+    cfg = _run_async_direct(webapp_server.get_public_ads_config())
+    assert cfg["auto_fullscreen_ads"] is True
+
+    # Admin toggles auto_fullscreen_ads OFF -> reflected publicly
+    t_res = _run_async_direct(
+        webapp_server.toggle_admin_auto_fullscreen_ads(
+            webapp_server.ToggleSettingRequest(enabled=False, user_id="admin", admin_secret=ADMIN_SECRET)
+        )
+    )
+    assert t_res["auto_fullscreen_ads"] is False
+    assert _run_async_direct(webapp_server.get_public_ads_config())["auto_fullscreen_ads"] is False
+
+    # /api/auth returns Free tier initially, then /api/admin/premier upgrades to Premier
+    auth_free = _run_async_direct(
+        webapp_server.auth(webapp_server.AuthRequest(init_data="", guest_id=uid, guest_name="Free Tester"))
+    )
+    assert auth_free["is_premier"] is False
+
+    adm_prem = _run_async_direct(
+        webapp_server.admin_set_premier(
+            webapp_server.AdminPremierRequest(
+                target_user_id=uid, is_premier=True, user_id="admin", admin_secret=ADMIN_SECRET
+            )
+        )
+    )
+    assert adm_prem["is_premier"] is True
+
+    auth_prem = _run_async_direct(
+        webapp_server.auth(webapp_server.AuthRequest(init_data="", guest_id=uid, guest_name="Free Tester"))
+    )
+    assert auth_prem["is_premier"] is True
+
+    # Premier coin activation works cleanly for a Free user with enough coins
+    free_uid = "test_coin_premier_777"
+    test_db.upsert_player(free_uid, "Coin Tester", "cointest")
+    act = _run_async_direct(
+        webapp_server.activate_premier_tier(
+            webapp_server.PremierActivateRequest(init_data="", guest_id=free_uid, guest_name="Coin Tester", method="coins")
+        )
+    )
+    assert act["is_premier"] is True

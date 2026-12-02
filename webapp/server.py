@@ -383,6 +383,7 @@ async def auth(req: AuthRequest) -> dict[str, Any]:
     result["bot_username"] = BOT_USERNAME
     uid = result["profile"]["user_id"]
     result["is_admin"] = _is_admin(uid)
+    result["is_premier"] = bool(result["profile"].get("is_premier", False))
     return result
 
 
@@ -774,6 +775,17 @@ async def create_stars_invoice(req: StarInvoiceRequest) -> dict[str, Any]:
             "badge": "ALL ACCESS",
             "icon": "💎",
         }
+    elif req.pack_id == "pack_vip_premier":
+        fp = _get_feature_pricing()
+        pack = {
+            "id": "pack_vip_premier",
+            "title": "Premier Ad-Free Pass",
+            "description": "Stop automatic fullscreen video ads forever & get VIP badge",
+            "stars": fp["vip_pass_stars"],
+            "coins": 0,
+            "badge": "PREMIER AD-FREE",
+            "icon": "👑",
+        }
     else:
         pack = _get_star_packs().get(req.pack_id)
     if not pack:
@@ -825,6 +837,7 @@ async def get_user_wallet(user_id: str) -> dict[str, Any]:
         "user_id": user_id,
         "coins": coins,
         "stars_spent": profile.get("stars_spent", 0) if profile else 0,
+        "is_premier": bool(profile.get("is_premier", False)) if profile else False,
     }
 
 
@@ -832,6 +845,54 @@ async def get_user_wallet(user_id: str) -> dict[str, Any]:
 async def dev_credit_coins(req: ClaimMockCoinsRequest) -> dict[str, Any]:
     new_bal = storage.add_player_coins(req.user_id, req.coins)
     return {"status": "ok", "user_id": req.user_id, "coins": new_bal}
+
+
+class PremierActivateRequest(BaseModel):
+    init_data: str = ""
+    guest_id: str = ""
+    guest_name: str = "Player"
+    method: str = "coins"
+
+
+class AdminPremierRequest(BaseModel):
+    target_user_id: str
+    is_premier: bool = True
+    user_id: str = ""
+    admin_secret: str = ""
+
+
+@app.post("/api/premier/activate")
+async def activate_premier_tier(req: PremierActivateRequest) -> dict[str, Any]:
+    user_info = _resolve_user(req.init_data, req.guest_id, req.guest_name)
+    profile = user_info["profile"]
+    uid = str(profile["user_id"])
+
+    if req.method == "mock_stars" and not BOT_TOKEN:
+        updated = storage.set_player_premier(uid, True)
+        return {"status": "activated", "is_premier": True, "coins": updated["coins"], "profile": updated}
+
+    if req.method == "coins":
+        cost = _get_feature_pricing()["sticker_premium_coins"]
+        cur_coins = int(profile.get("coins", 1000))
+        if cur_coins < cost:
+            raise HTTPException(status_code=400, detail=f"Need {cost} coins to unlock Premier")
+        if cost > 0:
+            storage.add_player_coins(uid, -cost)
+        updated = storage.set_player_premier(uid, True)
+        return {"status": "activated", "is_premier": True, "coins": updated["coins"], "profile": updated}
+
+    raise HTTPException(status_code=400, detail="Complete Stars payment to activate Premier")
+
+
+@app.post("/api/admin/premier")
+async def admin_set_premier(req: AdminPremierRequest) -> dict[str, Any]:
+    if not _is_admin(req.user_id, req.admin_secret):
+        raise HTTPException(status_code=403, detail="Admin permissions required")
+    target = (req.target_user_id or req.user_id or "").strip()
+    if not target:
+        raise HTTPException(status_code=400, detail="target_user_id required")
+    updated = storage.set_player_premier(target, bool(req.is_premier))
+    return {"status": "ok", "is_premier": bool(updated.get("is_premier", False)), "profile": updated}
 
 
 # --- Advertisements & Promotion Products API ---
@@ -881,8 +942,9 @@ class VerifySubscribeRequest(BaseModel):
 @app.get("/api/ads/config")
 async def get_public_ads_config() -> dict[str, Any]:
     ads_enabled = storage.get_setting("ads_enabled", "1") == "1"
+    auto_fullscreen_ads = storage.get_setting("auto_fullscreen_ads", "1") == "1"
     ads = storage.list_promo_ads(only_active=True) if ads_enabled else []
-    return {"ads_enabled": ads_enabled, "ads": ads}
+    return {"ads_enabled": ads_enabled, "auto_fullscreen_ads": auto_fullscreen_ads, "ads": ads}
 
 
 @app.post("/api/ads/claim-reward")
@@ -906,6 +968,7 @@ async def get_admin_ads(user_id: str = Query(default=""), admin_secret: str = Qu
         raise HTTPException(status_code=403, detail="Admin permissions required")
     return {
         "ads_enabled": storage.get_setting("ads_enabled", "1") == "1",
+        "auto_fullscreen_ads": storage.get_setting("auto_fullscreen_ads", "1") == "1",
         "ads": storage.list_promo_ads(only_active=False),
     }
 
@@ -916,6 +979,14 @@ async def toggle_admin_ads(req: ToggleSettingRequest) -> dict[str, Any]:
         raise HTTPException(status_code=403, detail="Admin permissions required")
     storage.set_setting("ads_enabled", "1" if req.enabled else "0")
     return {"ads_enabled": req.enabled}
+
+
+@app.post("/api/admin/ads/auto-toggle")
+async def toggle_admin_auto_fullscreen_ads(req: ToggleSettingRequest) -> dict[str, Any]:
+    if not _is_admin(req.user_id, req.admin_secret):
+        raise HTTPException(status_code=403, detail="Admin permissions required")
+    storage.set_setting("auto_fullscreen_ads", "1" if req.enabled else "0")
+    return {"auto_fullscreen_ads": req.enabled}
 
 
 @app.post("/api/admin/ads")

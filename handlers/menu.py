@@ -508,11 +508,13 @@ async def handle_successful_payment(update: Update, context: ContextTypes.DEFAUL
             [InlineKeyboardButton("🚀 Launch Ghost Plays", web_app=WebAppInfo(url=WEBAPP_URL))]
         ])
 
+    premier_note = "\n👑 *Premier Ad-Free:* Fullscreen ads stopped!" if rec.get("is_premier") else ""
     await update.message.reply_text(
         f"🎉 *Payment Verified!*\n\n"
         f"⭐ *Paid:* `{payment.total_amount} Stars`\n"
         f"🪙 *Credited:* `+{coins:,} Coins`\n"
-        f"💰 *New Balance:* `{rec['new_coins']:,} Coins`\n\n"
+        f"💰 *New Balance:* `{rec['new_coins']:,} Coins`"
+        f"{premier_note}\n\n"
         f"Your coins are ready to use in Aviator and all arcade battle tables!",
         reply_markup=markup,
         parse_mode="Markdown",

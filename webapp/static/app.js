@@ -47,6 +47,8 @@
     clockTimer: null,
     prevView: "home",
     isAdmin: false,
+    isPremier: false,
+    authResolved: false,
     currentGameUrl: "",
   };
 
@@ -156,6 +158,10 @@
 
     // Expand view to comfortable full viewport with safe headroom (no aggressive requestFullscreen to prevent overlapping top controls)
     try { tg?.expand(); } catch (_) {}
+
+    if (!isFullscreen && typeof maybeTriggerAutoFullscreenAd === "function") {
+      setTimeout(() => maybeTriggerAutoFullscreenAd("view_switch"), 650);
+    }
 
     if (window.lucide) {
       setTimeout(() => { window.lucide.createIcons(); }, 10);
@@ -569,6 +575,8 @@
     state.userName = data.profile.display_name;
     state.botUsername = data.bot_username || "";
     state.isAdmin = Boolean(data.is_admin);
+    state.isPremier = Boolean(data.is_premier || data.profile?.is_premier);
+    state.authResolved = true;
 
     const adminGameButtons = [
       document.getElementById("btnOpenAddGameModal"),
@@ -583,10 +591,13 @@
         btn.classList.add("hidden");
       }
     });
+    document.getElementById("homeAdsAdminBar")?.classList.toggle("hidden", !state.isAdmin);
+    if (typeof updatePremierTierUI === "function") updatePremierTierUI();
 
     renderProfileSummary(data.profile);
     refreshLiveRooms();
     loadCustomGames();
+    loadPublicAds();
 
     const urlParams = new URLSearchParams(window.location.search);
     const startParam = tg?.initDataUnsafe?.start_param || urlParams.get("tgWebAppStartParam") || urlParams.get("startapp") || "";
@@ -1531,14 +1542,14 @@
         if (res.ok && data.invoice_link && tg?.openInvoice && !data.mock) {
           tg.openInvoice(data.invoice_link, (status) => {
             if (status === "paid") {
-              activatePremiumStickersLocal();
+              activatePremiumStickersLocal({ syncMethod: null });
             }
           });
           return true;
         }
         // Mock/dev or web browser instant 1-star promo unlock
         if (res.ok) {
-          activatePremiumStickersLocal();
+          activatePremiumStickersLocal({ syncMethod: "mock_stars" });
           return true;
         }
       } catch (_) {}
@@ -1546,23 +1557,166 @@
 
     const curCoins = parseInt(localStorage.getItem("flipster_coins") || "1250", 10);
     if (curCoins < coinCost) {
-      alert(`⚠️ Need ${coinCost} Coins (or ${starCost} ⭐ Star) to unlock Premium Stickers!`);
+      alert(`⚠️ Need ${coinCost} Coins (or ${starCost} ⭐ Star) to unlock Premier & Stickers!`);
       return false;
     }
-    if (!confirm(`💎 Unlock all Premium Stickers permanently for ${coinCost} Coins?`)) return false;
+    if (!confirm(`💎 Unlock Premier Ad-Free & Stickers permanently for ${coinCost} Coins?`)) return false;
     const nextCoins = curCoins - coinCost;
     localStorage.setItem("flipster_coins", String(nextCoins));
     const coinValEl = document.getElementById("coinVal");
     if (coinValEl) coinValEl.textContent = nextCoins.toLocaleString();
-    activatePremiumStickersLocal();
+    activatePremiumStickersLocal({ syncMethod: "coins" });
     return true;
   }
 
-  function activatePremiumStickersLocal() {
+  function updatePremierTierUI() {
+    const isPrem = Boolean(state.isPremier);
+    const profBtn = document.getElementById("btnProfGoPremier");
+    if (profBtn) {
+      profBtn.innerHTML = isPrem
+        ? `<i data-lucide="crown" class="lucide-xs"></i> Premier Active`
+        : `<i data-lucide="crown" class="lucide-xs"></i> Go Premier`;
+      profBtn.classList.toggle("primary", isPrem);
+      profBtn.classList.toggle("secondary", !isPrem);
+    }
+    const card = document.getElementById("shopPremierPassCard");
+    const sub = document.getElementById("shopPremierSub");
+    const buyBtn = document.getElementById("btnBuyPremierPass");
+    const vipStars = state.featurePricing?.vip_pass_stars || 1;
+    if (card) card.classList.toggle("is-premier", isPrem);
+    if (sub) {
+      sub.textContent = isPrem
+        ? "Full-screen ads stopped permanently on your account!"
+        : "Stop automatic fullscreen video ads permanently";
+    }
+    if (buyBtn) {
+      buyBtn.disabled = isPrem;
+      buyBtn.textContent = isPrem ? "✅ Premier Active" : `👑 Upgrade ${vipStars} ⭐`;
+    }
+    if (window.lucide) window.lucide.createIcons();
+  }
+
+  async function upgradeToPremierPass() {
+    if (state.isPremier) {
+      showAdToast?.("👑 Premier Ad-Free Pass is already active!");
+      return;
+    }
+    const vipStars = state.featurePricing?.vip_pass_stars || 1;
+    const coinCost = state.featurePricing?.sticker_premium_coins ?? 500;
+    const buyBtn = document.getElementById("btnBuyPremierPass");
+    if (buyBtn) {
+      buyBtn.disabled = true;
+      buyBtn.textContent = "⏳ Opening...";
+    }
+    try {
+      const res = await fetch("/api/stars/create-invoice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          pack_id: "pack_vip_premier",
+          init_data: tg?.initData || "",
+          guest_id: state.userId || "guest",
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.invoice_link && tg?.openInvoice && !data.mock) {
+        tg.openInvoice(data.invoice_link, (status) => {
+          if (status === "paid") {
+            state.isPremier = true;
+            updatePremierTierUI();
+            if (typeof stopAllForcedAutoAds === "function") stopAllForcedAutoAds();
+            triggerConfetti?.();
+            alert("👑 Premier Ad-Free Pass activated! Fullscreen ads are now stopped.");
+            closeStarsShop?.();
+          }
+        });
+        return;
+      }
+      if (res.ok && data.mock) {
+        const act = await fetch("/api/premier/activate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            init_data: tg?.initData || "",
+            guest_id: state.userId || "guest",
+            guest_name: state.userName || "Player",
+            method: "mock_stars",
+          }),
+        });
+        if (act.ok) {
+          state.isPremier = true;
+          updatePremierTierUI();
+          if (typeof stopAllForcedAutoAds === "function") stopAllForcedAutoAds();
+          triggerConfetti?.();
+          alert(`👑 Premier Ad-Free Pass activated (${vipStars} ⭐)! Fullscreen ads are now stopped.`);
+          closeStarsShop?.();
+          return;
+        }
+      }
+      if (confirm(`Upgrade to Premier Ad-Free using ${coinCost} Coins?`)) {
+        const act = await fetch("/api/premier/activate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            init_data: tg?.initData || "",
+            guest_id: state.userId || "guest",
+            guest_name: state.userName || "Player",
+            method: "coins",
+          }),
+        });
+        const actData = await act.json().catch(() => ({}));
+        if (act.ok) {
+          state.isPremier = true;
+          if (Number.isFinite(actData.coins)) {
+            localStorage.setItem("flipster_coins", String(actData.coins));
+            const cv = document.getElementById("coinVal");
+            if (cv) cv.textContent = Number(actData.coins).toLocaleString();
+          }
+          updatePremierTierUI();
+          if (typeof stopAllForcedAutoAds === "function") stopAllForcedAutoAds();
+          triggerConfetti?.();
+          alert("👑 Premier Ad-Free Pass activated!");
+          closeStarsShop?.();
+        } else {
+          alert(actData.detail || "Could not unlock Premier.");
+        }
+      }
+    } catch (err) {
+      alert(`Premier upgrade failed: ${err?.message || "Network error"}`);
+    } finally {
+      updatePremierTierUI();
+    }
+  }
+
+  document.getElementById("btnBuyPremierPass")?.addEventListener("click", upgradeToPremierPass);
+  document.getElementById("btnProfGoPremier")?.addEventListener("click", () => {
+    haptic("light");
+    if (state.isPremier) {
+      showAdToast?.("👑 You already have Premier (Ad-Free)!");
+    } else {
+      openStarsShop();
+    }
+  });
+
+  function activatePremiumStickersLocal({ syncMethod = "coins" } = {}) {
     localStorage.setItem("minigame_sticker_premium", "true");
+    state.isPremier = true;
+    if (typeof updatePremierTierUI === "function") updatePremierTierUI();
+    if (syncMethod) {
+      fetch("/api/premier/activate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          init_data: tg?.initData || "",
+          guest_id: state.userId || "guest",
+          guest_name: state.userName || "Player",
+          method: syncMethod,
+        }),
+      }).catch(() => {});
+    }
     if (state.profile) renderProfileSummary(state.profile);
     initStickerPicker();
-    triggerMagicalScreenReaction({ type: "reaction", emoji: "💎", fx: "rain", senderName: "Premium Unlocked", isSelf: true });
+    triggerMagicalScreenReaction({ type: "reaction", emoji: "💎", fx: "rain", senderName: "Premier Unlocked", isSelf: true });
   }
 
   function triggerMagicalScreenReaction({ type, emoji, sticker_id, fx, senderName, isSelf }) {
@@ -4220,10 +4374,9 @@
     }
   }
 
-  // Initial load of sliding window banners, ads & subscribe gate
+  // Initial load of sliding window banners, pricing & tournaments (loadPublicAds runs cleanly after initAuth resolves isAdmin/isPremier)
   loadHeroCarouselBanners();
   loadShopConfig();
-  loadPublicAds();
   loadPublicTournaments();
   setTimeout(checkForceSubscribeGate, 700);
 
@@ -4508,6 +4661,7 @@
         });
         document.getElementById("shopTrialNoticeBanner")?.classList.toggle("hidden", !hasOneStar);
       }
+      if (typeof updatePremierTierUI === "function") updatePremierTierUI();
       if (Array.isArray(data.inr_packs)) {
         data.inr_packs.forEach((ip) => {
           const pill = document.querySelector(`.upi-pack-pill[data-pack="${ip.id}"]`);
@@ -4891,21 +5045,71 @@
   const btnNavAddGame = document.getElementById("btnNavAddGame");
   const btnShortcutAddGame = document.getElementById("btnShortcutAddGame");
 
-  function openAddGameStudio() {
-    if (!state.isAdmin) {
-      if (typeof showToast === "function") showToast("Admin access required to open Game Studio");
-      else alert("Admin access required to open Game Studio");
-      return;
+  async function ensureStudioAdminAccess() {
+    if (state.isAdmin) return true;
+    let secret = getAdminSecret();
+    if (!secret) {
+      const entered = prompt("Enter Admin Secret Passcode to open Game & Sponsor Video Studio:");
+      if (!entered || !entered.trim()) return false;
+      secret = entered.trim();
+      syncAdminSecret(secret);
     }
+    try {
+      const res = await fetch(
+        `/api/admin/ads?user_id=${encodeURIComponent(state.userId || "")}&admin_secret=${encodeURIComponent(secret)}`
+      );
+      if (res.ok) {
+        state.isAdmin = true;
+        document.getElementById("homeAdsAdminBar")?.classList.remove("hidden");
+        document.getElementById("btnOpenAddGameModal")?.classList.remove("hidden");
+        document.getElementById("btnNavAddGame")?.classList.remove("hidden");
+        document.getElementById("btnShortcutAddGame")?.classList.remove("hidden");
+        return true;
+      }
+      alert("Invalid Admin Secret Passcode.");
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function openAddGameStudio() {
+    if (!(await ensureStudioAdminAccess())) return;
     showView("addGame");
     loadAdminGamesList();
     loadAdminBannersList();
     populateBannerGameSelect();
   }
 
+  async function openStudioAdsTab(defaultType = "auto_fullscreen") {
+    if (!(await ensureStudioAdminAccess())) return;
+    showView("addGame");
+    switchStudioTab("adsTasks");
+    const typeSel = document.getElementById("adTypeSelect");
+    if (typeSel && defaultType) {
+      typeSel.value = defaultType;
+      typeSel.dispatchEvent(new Event("change"));
+    }
+    setTimeout(() => {
+      document.getElementById("formAddPromoAd")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 120);
+  }
+
   btnOpenAddGameModal?.addEventListener("click", openAddGameStudio);
   btnNavAddGame?.addEventListener("click", openAddGameStudio);
   btnShortcutAddGame?.addEventListener("click", openAddGameStudio);
+  document.getElementById("btnHomeAddSponsorVideo")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openStudioAdsTab("auto_fullscreen");
+  });
+  document.getElementById("btnHomeManageAds")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openStudioAdsTab("auto_fullscreen");
+  });
+  document.getElementById("btnProfileOpenAdsStudio")?.addEventListener("click", () => {
+    haptic("light");
+    openStudioAdsTab("auto_fullscreen");
+  });
 
   document.getElementById("btnBackFromStudio")?.addEventListener("click", () => {
     showView(state.prevView || "home");
@@ -4956,7 +5160,7 @@
   tabBtnTournaments?.addEventListener("click", () => switchStudioTab("tournaments"));
 
   // =========================================================
-  // ADMIN ADS & SUBSCRIBE TASKS ENGINE + PUBLIC 30s VIDEO ADS
+  // ADMIN ADS & SUBSCRIBE TASKS ENGINE + PUBLIC VIDEO ADS
   // =========================================================
   async function loadAdminAdsAndTasks() {
     initAdminSecretInputs();
@@ -4964,6 +5168,7 @@
     const adsList = document.getElementById("adminAdsList");
     const tasksList = document.getElementById("adminTasksList");
     const btnAdsMaster = document.getElementById("btnToggleAdsMaster");
+    const btnAutoFsMaster = document.getElementById("btnToggleAutoFullscreenAds");
     const btnSubMaster = document.getElementById("btnToggleForceSubMaster");
 
     try {
@@ -4977,6 +5182,11 @@
         if (btnAdsMaster) {
           btnAdsMaster.classList.toggle("active", Boolean(d.ads_enabled));
           btnAdsMaster.textContent = d.ads_enabled ? "ON" : "OFF";
+        }
+        if (btnAutoFsMaster) {
+          const isAutoOn = d.auto_fullscreen_ads !== false;
+          btnAutoFsMaster.classList.toggle("active", isAutoOn);
+          btnAutoFsMaster.textContent = isAutoOn ? "ON" : "OFF";
         }
         if (adsList) {
           if (!d.ads.length) {
@@ -5003,13 +5213,13 @@
                   body: JSON.stringify({ ...ad, is_active: ad.is_active ? 0 : 1, user_id: state.userId, admin_secret: getAdminSecret() }),
                 });
                 loadAdminAdsAndTasks();
-                loadPublicAds();
+                loadPublicAds({ allowAutoLaunch: false });
               });
               row.querySelector(".del-ad-btn")?.addEventListener("click", async () => {
                 if (!confirm("Delete this ad?")) return;
                 await fetch(`/api/admin/ads/${ad.id}?user_id=${encodeURIComponent(state.userId)}&admin_secret=${encodeURIComponent(getAdminSecret())}`, { method: "DELETE" });
                 loadAdminAdsAndTasks();
-                loadPublicAds();
+                loadPublicAds({ allowAutoLaunch: false });
               });
               adsList.appendChild(row);
             });
@@ -5067,11 +5277,60 @@
     });
     if (res.ok) {
       loadAdminAdsAndTasks();
-      loadPublicAds();
+      loadPublicAds({ allowAutoLaunch: false });
     } else {
       alert("Admin secret required to toggle Ads.");
     }
   });
+
+  document.getElementById("btnToggleAutoFullscreenAds")?.addEventListener("click", async () => {
+    const btn = document.getElementById("btnToggleAutoFullscreenAds");
+    const next = !btn?.classList.contains("active");
+    const res = await fetch("/api/admin/ads/auto-toggle", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ enabled: next, user_id: state.userId, admin_secret: getAdminSecret() }),
+    });
+    if (res.ok) {
+      loadAdminAdsAndTasks();
+      loadPublicAds({ allowAutoLaunch: false });
+    } else {
+      alert("Admin permissions or secret required to toggle Auto Fullscreen Ads.");
+    }
+  });
+
+  async function adminUpdateUserPremier(isPrem) {
+    const targetId = document.getElementById("adminPremierUserIdInput")?.value.trim() || state.userId || "";
+    const statusEl = document.getElementById("adminPremierStatus");
+    const res = await fetch("/api/admin/premier", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        target_user_id: targetId,
+        is_premier: isPrem,
+        user_id: state.userId || "",
+        admin_secret: getAdminSecret(),
+      }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (res.ok) {
+      if (String(targetId) === String(state.userId)) {
+        state.isPremier = Boolean(d.is_premier);
+        updatePremierTierUI();
+        if (state.isPremier && typeof stopAllForcedAutoAds === "function") stopAllForcedAutoAds();
+      }
+      if (statusEl) {
+        statusEl.textContent = d.is_premier
+          ? `👑 User ${targetId} is now PREMIER (fullscreen ads stopped).`
+          : `🆓 User ${targetId} set to FREE tier (fullscreen ads enabled).`;
+      }
+    } else if (statusEl) {
+      statusEl.textContent = d.detail || "Admin permission required.";
+    }
+  }
+
+  document.getElementById("btnAdminGrantPremier")?.addEventListener("click", () => adminUpdateUserPremier(true));
+  document.getElementById("btnAdminRevokePremier")?.addEventListener("click", () => adminUpdateUserPremier(false));
 
   document.getElementById("btnToggleForceSubMaster")?.addEventListener("click", async () => {
     const btn = document.getElementById("btnToggleForceSubMaster");
@@ -5091,12 +5350,12 @@
   document.getElementById("formAddPromoAd")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const secret = getAdminSecret("adsAdminSecret");
-    syncAdminSecret(secret);
+    if (secret) syncAdminSecret(secret);
     const rawSkip = parseInt(document.getElementById("adSkipSecInput")?.value ?? "30", 10);
     const rawReward = parseInt(document.getElementById("adRewardCoinsInput")?.value ?? "100", 10);
     const payload = {
       title: document.getElementById("adTitleInput")?.value.trim() || "Sponsored Offer",
-      ad_type: document.getElementById("adTypeSelect")?.value || "video_reward",
+      ad_type: document.getElementById("adTypeSelect")?.value || "auto_fullscreen",
       description: document.getElementById("adDescInput")?.value.trim() || "",
       media_url: document.getElementById("adMediaUrlInput")?.value.trim() || "",
       target_url: document.getElementById("adTargetUrlInput")?.value.trim() || "",
@@ -5120,7 +5379,7 @@
         const statusEl = document.getElementById("adUploadStatus");
         if (statusEl) statusEl.textContent = "";
         loadAdminAdsAndTasks();
-        loadPublicAds();
+        loadPublicAds({ allowAutoLaunch: false });
         alert("Advertisement published!");
       } else {
         const err = await res.json().catch(() => ({}));
@@ -5162,27 +5421,86 @@
     }
   });
 
-  // Public Website Ads & 30s Rewarded Video Player
-  let publicAdsState = { ads_enabled: false, ads: [] };
+  // Public Website Ads & Fullscreen / Rewarded Video Engine
+  let publicAdsState = { ads_enabled: false, auto_fullscreen_ads: true, ads: [] };
   let activeVideoAdTimer = null;
+  let autoAdLaunchTimer = null;
+  const AUTO_AD_COOLDOWN_MS = 90000;
 
-  async function loadPublicAds() {
+  function pickAutoFullscreenAd(adsList) {
+    const ads = Array.isArray(adsList) ? adsList : (publicAdsState.ads || []);
+    return (
+      ads.find((a) => a.ad_type === "auto_fullscreen" && (a.media_url || a.title)) ||
+      ads.find((a) => a.ad_type === "fullscreen_popup" && isAdVideoUrl(a.media_url)) ||
+      ads.find((a) => a.ad_type === "video_reward" && isAdVideoUrl(a.media_url)) ||
+      null
+    );
+  }
+
+  function stopAllForcedAutoAds() {
+    if (autoAdLaunchTimer) {
+      clearTimeout(autoAdLaunchTimer);
+      autoAdLaunchTimer = null;
+    }
+    const modal = document.getElementById("modalRewardedVideoAd");
+    if (modal && !modal.classList.contains("hidden") && activeRewardSession?.forcedFullscreen) {
+      closeRewardedVideoAdModal({ early: false });
+    }
+  }
+
+  function maybeTriggerAutoFullscreenAd(trigger = "startup") {
+    if (!state.authResolved) return;
+    if (state.isPremier) return; // Stopped completely for Premier users!
+    if (!publicAdsState.ads_enabled || publicAdsState.auto_fullscreen_ads === false) return;
+    if (document.getElementById("view-match")?.classList.contains("active")) return;
+    if (document.getElementById("view-add-game")?.classList.contains("active")) return;
+    if (document.getElementById("view-player")?.classList.contains("active")) return;
+    const modal = document.getElementById("modalRewardedVideoAd");
+    if (modal && !modal.classList.contains("hidden")) return;
+
+    const autoAd = pickAutoFullscreenAd();
+    if (!autoAd) return;
+
+    if (state.isAdmin) {
+      if (sessionStorage.getItem("auto_ad_admin_dismissed") === "1") return;
+      if (trigger !== "startup") return;
+    } else {
+      const lastTs = parseInt(sessionStorage.getItem("last_auto_ad_ts") || "0", 10);
+      if (lastTs && Date.now() - lastTs < AUTO_AD_COOLDOWN_MS) return;
+    }
+
+    if (autoAdLaunchTimer) clearTimeout(autoAdLaunchTimer);
+    autoAdLaunchTimer = setTimeout(() => {
+      if (state.isPremier) return;
+      if (document.getElementById("view-match")?.classList.contains("active")) return;
+      if (document.getElementById("view-add-game")?.classList.contains("active")) return;
+      if (!state.isAdmin) sessionStorage.setItem("last_auto_ad_ts", String(Date.now()));
+      openRewardedVideoAd(autoAd, { forcedFullscreen: true });
+    }, trigger === "startup" ? 1300 : 500);
+  }
+
+  async function loadPublicAds({ allowAutoLaunch = true } = {}) {
     const section = document.getElementById("homeAdsSection");
+    const watchBar = document.getElementById("btnHomeWatchAd");
     const inlineSlot = document.getElementById("homeInlineAdSlot");
+    const adminBar = document.getElementById("homeAdsAdminBar");
     try {
       const res = await fetch("/api/ads/config");
       if (!res.ok) return;
       const data = await res.json();
       publicAdsState = data;
 
+      adminBar?.classList.toggle("hidden", !state.isAdmin);
       if (!data.ads_enabled) {
-        section?.classList.add("hidden");
+        watchBar?.classList.add("hidden");
+        inlineSlot?.classList.add("hidden");
+        section?.classList.toggle("hidden", !state.isAdmin);
         return;
       }
       section?.classList.remove("hidden");
+      watchBar?.classList.remove("hidden");
 
-      const videoAds = data.ads.filter((a) => a.ad_type === "video_reward");
-      const watchBar = document.getElementById("btnHomeWatchAd");
+      const videoAds = data.ads.filter((a) => a.ad_type === "video_reward" || a.ad_type === "auto_fullscreen");
       if (watchBar) {
         const topReward = videoAds[0]?.reward_coins || 100;
         const rBadge = watchBar.querySelector(".wapb-reward");
@@ -5213,11 +5531,17 @@
         }
       }
 
-      // Show Fullscreen Product Popup Ad once per session if configured
-      const popupAd = data.ads.find((a) => a.ad_type === "fullscreen_popup" || a.ad_type === "popup");
-      if (popupAd && !sessionStorage.getItem(`popup_shown_${popupAd.id}`)) {
-        sessionStorage.setItem(`popup_shown_${popupAd.id}`, "1");
-        setTimeout(() => openPopupAd(popupAd), 1800);
+      if (allowAutoLaunch) {
+        const autoAd = pickAutoFullscreenAd(data.ads);
+        if (autoAd && data.auto_fullscreen_ads !== false) {
+          maybeTriggerAutoFullscreenAd("startup");
+        } else if (!state.isPremier) {
+          const popupAd = data.ads.find((a) => a.ad_type === "fullscreen_popup" || a.ad_type === "popup");
+          if (popupAd && !sessionStorage.getItem(`popup_shown_${popupAd.id}`)) {
+            sessionStorage.setItem(`popup_shown_${popupAd.id}`, "1");
+            setTimeout(() => openPopupAd(popupAd), 1800);
+          }
+        }
       }
     } catch (_) {}
   }
@@ -5248,13 +5572,16 @@
     if (hintKind === "video") return true;
     if (hintKind === "image") return false;
     const clean = String(url || "").trim();
-    return /\.(mp4|webm|ogg|ogv|mov|m4v)(\?.*)?$/i.test(clean) || /^data:video\//i.test(clean);
+    return /\.(mp4|webm|ogg|ogv|mov|m4v|mkv)(\?.*)?$/i.test(clean) || /^data:video\//i.test(clean);
   }
 
   function stopAdVideoEl(vid) {
     if (!vid) return;
     vid.onerror = null;
     vid.onplaying = null;
+    vid.onloadedmetadata = null;
+    vid.ontimeupdate = null;
+    vid.onended = null;
     vid.pause();
     vid.removeAttribute("src");
     vid.load();
@@ -5270,6 +5597,11 @@
     playOverlayEl = null,
     muteBtnEl = null,
     controlsOnVideo = false,
+    forceNoLoop = false,
+    onVideoMetadata = null,
+    onVideoTimeUpdate = null,
+    onVideoEnded = null,
+    onMediaFallback = null,
   }) {
     const mediaUrl = normalizeAdMediaUrl(url);
     playOverlayEl?.classList.add("hidden");
@@ -5283,13 +5615,17 @@
       }
       if (muteBtnEl) muteBtnEl.style.display = "none";
       if (fallbackEl) fallbackEl.style.display = "flex";
+      onMediaFallback?.("empty");
       return;
     }
 
     const startVideo = (allowFallbackToImg) => {
       if (!videoEl) {
         if (allowFallbackToImg && imgEl) startImage(false);
-        else if (fallbackEl) fallbackEl.style.display = "flex";
+        else {
+          if (fallbackEl) fallbackEl.style.display = "flex";
+          onMediaFallback?.("no_video_el");
+        }
         return;
       }
       if (imgEl) {
@@ -5306,13 +5642,16 @@
       videoEl.muted = true;
       videoEl.setAttribute("muted", "");
       videoEl.autoplay = true;
-      videoEl.loop = true;
+      videoEl.loop = !forceNoLoop;
       videoEl.playsInline = true;
-      videoEl.controls = Boolean(controlsOnVideo);
+      videoEl.controls = forceNoLoop ? false : Boolean(controlsOnVideo);
       videoEl.setAttribute("playsinline", "");
       videoEl.setAttribute("webkit-playsinline", "");
       videoEl.onerror = null;
       videoEl.onplaying = () => playOverlayEl?.classList.add("hidden");
+      videoEl.onloadedmetadata = () => onVideoMetadata?.(videoEl);
+      videoEl.ontimeupdate = () => onVideoTimeUpdate?.(videoEl);
+      videoEl.onended = () => onVideoEnded?.(videoEl);
       videoEl.src = mediaUrl;
       videoEl.load();
 
@@ -5322,8 +5661,9 @@
         if (muteBtnEl) muteBtnEl.style.display = "none";
         if (allowFallbackToImg && imgEl) {
           startImage(false);
-        } else if (fallbackEl) {
-          fallbackEl.style.display = "flex";
+        } else {
+          if (fallbackEl) fallbackEl.style.display = "flex";
+          onMediaFallback?.("video_error");
         }
       };
 
@@ -5353,18 +5693,22 @@
       if (fallbackEl) fallbackEl.style.display = "none";
       if (!imgEl) {
         if (allowFallbackToVideo && videoEl) startVideo(false);
-        else if (fallbackEl) fallbackEl.style.display = "flex";
+        else {
+          if (fallbackEl) fallbackEl.style.display = "flex";
+          onMediaFallback?.("no_img_el");
+        }
         return;
       }
       imgEl.style.display = "block";
-      imgEl.onload = null;
+      imgEl.onload = () => onMediaFallback?.("image");
       imgEl.onerror = () => {
         imgEl.onerror = null;
         imgEl.style.display = "none";
         if (allowFallbackToVideo && videoEl) {
           startVideo(false);
-        } else if (fallbackEl) {
-          fallbackEl.style.display = "flex";
+        } else {
+          if (fallbackEl) fallbackEl.style.display = "flex";
+          onMediaFallback?.("image_error");
         }
       };
       imgEl.src = mediaUrl;
@@ -5389,6 +5733,7 @@
 
   function openPopupAd(ad) {
     if (!ad) return;
+    if (state.isPremier && !ad.isPreviewDraft) return;
     const modal = document.getElementById("modalPopupAd");
     if (!modal) return;
     const vid = document.getElementById("popupAdVideo");
@@ -5451,6 +5796,12 @@
     const modal = document.getElementById("modalRewardedVideoAd");
     const vid = document.getElementById("rvcVideoPlayer");
     const imgEl = document.getElementById("rvcImagePreview");
+    const session = activeRewardSession;
+
+    if (early && session && session.forcedFullscreen && !session.canCloseEarly && !session.completed) {
+      return; // Forced full-length ad: non-admin Free user cannot close early!
+    }
+
     if (activeVideoAdTimer) {
       clearInterval(activeVideoAdTimer);
       activeVideoAdTimer = null;
@@ -5462,11 +5813,17 @@
       imgEl.src = "";
     }
     document.getElementById("btnRvcPlayOverlay")?.classList.add("hidden");
+    modal?.classList.remove("fullscreen-forced");
     modal?.classList.add("hidden");
+    document.getElementById("rvcForcedNote")?.classList.add("hidden");
 
-    const session = activeRewardSession;
     activeRewardSession = null;
     if (early && session && !session.claimed) {
+      if (session.forcedFullscreen && state.isAdmin) {
+        sessionStorage.setItem("auto_ad_admin_dismissed", "1");
+        showAdToast("Closed by Admin");
+        return;
+      }
       if (session.isPreview) {
         showAdToast("Ad preview closed");
       } else if (session.remaining > 0) {
@@ -5477,18 +5834,20 @@
     }
   }
 
-  function openRewardedVideoAd(ad) {
+  function openRewardedVideoAd(ad, { forcedFullscreen = false } = {}) {
     if (!publicAdsState.ads_enabled && !ad?.isPreviewDraft) return;
-    const videoAd = ad || publicAdsState.ads.find((a) => a.ad_type === "video_reward") || {
-      id: 0,
-      title: "Ghost Plays Sponsored Showcase",
-      description: "Watch for 30 seconds to earn free Bonus Coins!",
-      media_url: "",
-      target_url: "",
-      cta_label: "Visit Sponsor",
-      skip_seconds: 30,
-      reward_coins: 100,
-    };
+    const videoAd =
+      ad ||
+      publicAdsState.ads.find((a) => a.ad_type === "video_reward" || a.ad_type === "auto_fullscreen") || {
+        id: 0,
+        title: "Ghost Plays Sponsored Showcase",
+        description: "Watch the full sponsor video!",
+        media_url: "",
+        target_url: "",
+        cta_label: "Visit Sponsor",
+        skip_seconds: 30,
+        reward_coins: 100,
+      };
 
     const modal = document.getElementById("modalRewardedVideoAd");
     const vid = document.getElementById("rvcVideoPlayer");
@@ -5496,6 +5855,8 @@
     const fb = document.getElementById("rvcFallbackShowcase");
     const playOverlay = document.getElementById("btnRvcPlayOverlay");
     const muteBtn = document.getElementById("btnRvcMuteToggle");
+    const closeBtn = document.getElementById("btnRvcEarlyClose");
+    const forcedNote = document.getElementById("rvcForcedNote");
     const titleEl = document.getElementById("rvcAdTitle");
     const descEl = document.getElementById("rvcAdDesc");
     const pill = document.getElementById("rvcTimerPill");
@@ -5504,8 +5865,27 @@
     const ctaLink = document.getElementById("rvcCtaLink");
     if (!modal) return;
 
+    const isPreview = Boolean(videoAd.isPreviewDraft);
+    const isForcedFullLength = Boolean(forcedFullscreen || videoAd.ad_type === "auto_fullscreen");
+    const canCloseEarly = Boolean(state.isAdmin || isPreview || !isForcedFullLength);
+
+    if (closeBtn) {
+      closeBtn.classList.toggle("hidden", !canCloseEarly);
+      closeBtn.style.display = canCloseEarly ? "inline-flex" : "none";
+      if (state.isAdmin && isForcedFullLength) {
+        closeBtn.textContent = "✕ Close (Admin)";
+        closeBtn.classList.add("admin-close-pill");
+      } else {
+        closeBtn.textContent = "✕";
+        closeBtn.classList.remove("admin-close-pill");
+      }
+    }
+
+    modal.classList.toggle("fullscreen-forced", isForcedFullLength);
+    forcedNote?.classList.toggle("hidden", !isForcedFullLength);
+
     if (titleEl) titleEl.textContent = videoAd.title || "Sponsored Video";
-    if (descEl) descEl.textContent = videoAd.description || "Watch until the timer ends to claim your reward!";
+    if (descEl) descEl.textContent = videoAd.description || "Watch the full video to continue!";
     if (ctaLink) {
       if (videoAd.target_url) {
         ctaLink.href = videoAd.target_url;
@@ -5516,63 +5896,61 @@
       }
     }
 
-    // Reveal modal BEFORE calling vid.load() / vid.play() so WebViews render video frames
-    modal.classList.remove("hidden");
-    renderAdMediaInto({
-      url: videoAd.media_url,
-      hintKind: videoAd._mediaKind || "",
-      videoEl: vid,
-      imgEl,
-      fallbackEl: fb,
-      playOverlayEl: playOverlay,
-      muteBtnEl: muteBtn,
-    });
-
     const parsedSec = Number.parseInt(videoAd.skip_seconds, 10);
     const totalSec = Number.isFinite(parsedSec) ? Math.max(1, parsedSec) : 30;
     const parsedReward = Number.parseInt(videoAd.reward_coins, 10);
     const reward = Number.isFinite(parsedReward) ? Math.max(0, parsedReward) : 100;
-    const isPreview = Boolean(videoAd.isPreviewDraft);
 
-    if (activeVideoAdTimer) clearInterval(activeVideoAdTimer);
-    activeRewardSession = { remaining: totalSec, reward, isPreview, claimed: false };
-
-    if (claimBtn) {
-      claimBtn.disabled = true;
-      claimBtn.onclick = null;
-      claimBtn.textContent = `⏳ Wait ${totalSec}s to Claim +${reward} 🪙`;
+    if (activeVideoAdTimer) {
+      clearInterval(activeVideoAdTimer);
+      activeVideoAdTimer = null;
     }
-    if (pill) pill.textContent = `⏳ ${totalSec}s left`;
-    if (fill) fill.style.width = "0%";
+    activeRewardSession = {
+      remaining: totalSec,
+      reward,
+      isPreview,
+      forcedFullscreen: isForcedFullLength,
+      canCloseEarly,
+      completed: false,
+      claimed: false,
+      usingFullVideo: false,
+      maxWatched: 0,
+    };
 
-    activeVideoAdTimer = setInterval(() => {
-      if (!activeRewardSession) {
+    const setWaitButtonLabel = (sec) => {
+      if (!claimBtn) return;
+      claimBtn.disabled = true;
+      claimBtn.textContent = isForcedFullLength
+        ? `⏳ Watch Full Video (${sec}s left)`
+        : `⏳ Wait ${sec}s to Claim +${reward} 🪙`;
+    };
+
+    const unlockCompletion = () => {
+      if (!activeRewardSession || activeRewardSession.completed) return;
+      activeRewardSession.completed = true;
+      activeRewardSession.remaining = 0;
+      if (activeVideoAdTimer) {
         clearInterval(activeVideoAdTimer);
         activeVideoAdTimer = null;
-        return;
       }
-      activeRewardSession.remaining = Math.max(0, activeRewardSession.remaining - 1);
-      const rem = activeRewardSession.remaining;
-      const pct = Math.min(100, Math.round(((totalSec - rem) / totalSec) * 100));
-      if (fill) fill.style.width = `${pct}%`;
-
-      if (rem <= 0) {
-        clearInterval(activeVideoAdTimer);
-        activeVideoAdTimer = null;
-        if (pill) pill.textContent = "✅ Reward Ready!";
-        if (claimBtn) {
-          claimBtn.disabled = false;
-          claimBtn.textContent = isPreview
-            ? "✅ Finish Preview (No Coins)"
-            : `✅ Claim +${reward} 🪙`;
-          claimBtn.onclick = async () => {
-            if (!activeRewardSession || activeRewardSession.claimed) return;
-            activeRewardSession.claimed = true;
-            closeRewardedVideoAdModal({ early: false });
-            if (isPreview) {
-              showAdToast("Preview completed!");
-              return;
-            }
+      if (fill) fill.style.width = "100%";
+      if (pill) pill.textContent = isForcedFullLength ? "✅ Full Ad Completed" : "✅ Reward Ready!";
+      if (claimBtn) {
+        claimBtn.disabled = false;
+        claimBtn.textContent = isPreview
+          ? "✅ Finish Preview"
+          : reward > 0
+          ? `✅ Continue & Claim +${reward} 🪙`
+          : "✅ Continue";
+        claimBtn.onclick = async () => {
+          if (!activeRewardSession || activeRewardSession.claimed) return;
+          activeRewardSession.claimed = true;
+          closeRewardedVideoAdModal({ early: false });
+          if (isPreview) {
+            showAdToast("Preview completed!");
+            return;
+          }
+          if (reward > 0) {
             if (videoAd.id) {
               await fetch("/api/ads/claim-reward", {
                 method: "POST",
@@ -5587,17 +5965,110 @@
             if (coinValEl) coinValEl.textContent = nextCoins.toLocaleString();
             if (state.profile) renderProfileSummary(state.profile);
             triggerMagicalScreenReaction({ type: "reaction", emoji: "🪙", fx: "rain", senderName: `Ad Reward (+${reward})`, isSelf: true });
-          };
-        }
-      } else {
-        if (pill) pill.textContent = `⏳ ${rem}s left`;
-        if (claimBtn) claimBtn.textContent = `⏳ Wait ${rem}s to Claim +${reward} 🪙`;
+          }
+        };
       }
-    }, 1000);
+    };
+
+    const startFallbackCountdown = (secLimit) => {
+      if (activeVideoAdTimer) clearInterval(activeVideoAdTimer);
+      if (!activeRewardSession) return;
+      activeRewardSession.remaining = secLimit;
+      if (pill) pill.textContent = `⏳ ${secLimit}s left`;
+      setWaitButtonLabel(secLimit);
+
+      activeVideoAdTimer = setInterval(() => {
+        if (!activeRewardSession || activeRewardSession.usingFullVideo) {
+          clearInterval(activeVideoAdTimer);
+          activeVideoAdTimer = null;
+          return;
+        }
+        activeRewardSession.remaining = Math.max(0, activeRewardSession.remaining - 1);
+        const rem = activeRewardSession.remaining;
+        const pct = Math.min(100, Math.round(((secLimit - rem) / Math.max(1, secLimit)) * 100));
+        if (fill) fill.style.width = `${pct}%`;
+        if (rem <= 0) {
+          unlockCompletion();
+        } else {
+          if (pill) pill.textContent = `⏳ ${rem}s left`;
+          setWaitButtonLabel(rem);
+        }
+      }, 1000);
+    };
+
+    if (claimBtn) claimBtn.onclick = null;
+    if (fill) fill.style.width = "0%";
+    if (pill) pill.textContent = `⏳ ${totalSec}s left`;
+    setWaitButtonLabel(totalSec);
+
+    // Reveal modal BEFORE calling vid.load() / vid.play() so WebViews render video frames
+    modal.classList.remove("hidden");
+
+    const expectVideoDuration = isForcedFullLength && isAdVideoUrl(videoAd.media_url, videoAd._mediaKind || "");
+    if (!expectVideoDuration) {
+      startFallbackCountdown(totalSec);
+    }
+
+    renderAdMediaInto({
+      url: videoAd.media_url,
+      hintKind: videoAd._mediaKind || "",
+      videoEl: vid,
+      imgEl,
+      fallbackEl: fb,
+      playOverlayEl: playOverlay,
+      muteBtnEl: muteBtn,
+      forceNoLoop: isForcedFullLength,
+      onVideoMetadata: (v) => {
+        if (!activeRewardSession || !isForcedFullLength) return;
+        const dur = Number.isFinite(v.duration) && v.duration > 0 ? Math.ceil(v.duration) : 0;
+        if (dur > 0) {
+          activeRewardSession.usingFullVideo = true;
+          activeRewardSession.remaining = dur;
+          if (activeVideoAdTimer) {
+            clearInterval(activeVideoAdTimer);
+            activeVideoAdTimer = null;
+          }
+          if (pill) pill.textContent = `⏳ Full Video: ${dur}s`;
+          setWaitButtonLabel(dur);
+        } else {
+          startFallbackCountdown(totalSec);
+        }
+      },
+      onVideoTimeUpdate: (v) => {
+        if (!activeRewardSession || !isForcedFullLength || !Number.isFinite(v.duration) || v.duration <= 0) return;
+        // Prevent skipping/seeking forward during forced full-length video
+        if (v.currentTime > activeRewardSession.maxWatched + 1.5) {
+          v.currentTime = activeRewardSession.maxWatched;
+          return;
+        }
+        activeRewardSession.maxWatched = Math.max(activeRewardSession.maxWatched, v.currentTime);
+        const rem = Math.max(0, Math.ceil(v.duration - v.currentTime));
+        activeRewardSession.remaining = rem;
+        const pct = Math.min(100, Math.round((v.currentTime / v.duration) * 100));
+        if (fill) fill.style.width = `${pct}%`;
+        if (pill) pill.textContent = `⏳ Full Video: ${rem}s`;
+        setWaitButtonLabel(rem);
+      },
+      onVideoEnded: () => {
+        if (isForcedFullLength) unlockCompletion();
+      },
+      onMediaFallback: () => {
+        if (activeRewardSession && !activeRewardSession.usingFullVideo && !activeVideoAdTimer) {
+          startFallbackCountdown(totalSec);
+        }
+      },
+    });
   }
 
   document.getElementById("btnRvcEarlyClose")?.addEventListener("click", () => {
     closeRewardedVideoAdModal({ early: true });
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && activeRewardSession?.forcedFullscreen && !activeRewardSession.canCloseEarly && !activeRewardSession.completed) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
   });
 
   function initAdminAdLivePreview() {
@@ -5607,7 +6078,8 @@
     const typeSelect = document.getElementById("adTypeSelect");
     const descInput = document.getElementById("adDescInput");
     const mediaUrlInput = document.getElementById("adMediaUrlInput");
-    const fileInput = document.getElementById("adVideoFileInput");
+    const videoFileInput = document.getElementById("adVideoFileInput");
+    const imageFileInput = document.getElementById("adImageFileInput");
     const uploadStatus = document.getElementById("adUploadStatus");
     const targetInput = document.getElementById("adTargetUrlInput");
     const ctaInput = document.getElementById("adCtaInput");
@@ -5629,7 +6101,8 @@
     let lastRenderedKind = "";
 
     const TYPE_LABELS = {
-      video_reward: "🎬 Rewarded Video",
+      auto_fullscreen: "🎬 Auto Fullscreen (Free Users)",
+      video_reward: "🪙 Rewarded Video",
       fullscreen_popup: "🪄 Fullscreen Popup",
       banner_inline: "🏠 Inline Card",
       popup: "🪄 Fullscreen Popup",
@@ -5643,7 +6116,7 @@
       return {
         id: 0,
         title: String(titleInput?.value || "").trim() || "Special Offer",
-        ad_type: typeSelect?.value || "fullscreen_popup",
+        ad_type: typeSelect?.value || "auto_fullscreen",
         description: String(descInput?.value || "").trim() || "Your ad description preview will appear here.",
         media_url: effectiveUrl,
         _mediaKind: hintKind,
@@ -5659,9 +6132,10 @@
       const draft = getDraft();
       const typeLabel = TYPE_LABELS[draft.ad_type] || "Ad";
       if (prevMeta) {
-        prevMeta.textContent = draft.ad_type === "video_reward"
-          ? `${typeLabel} • ⏳ ${draft.skip_seconds}s • +${draft.reward_coins} 🪙`
-          : typeLabel;
+        prevMeta.textContent =
+          draft.ad_type === "video_reward" || draft.ad_type === "auto_fullscreen"
+            ? `${typeLabel} • +${draft.reward_coins} 🪙`
+            : typeLabel;
       }
       if (prevTitle) prevTitle.textContent = draft.title;
       if (prevDesc) prevDesc.textContent = draft.description;
@@ -5681,20 +6155,24 @@
       }
     };
 
-    fileInput?.addEventListener("change", () => {
-      const file = fileInput.files?.[0];
+    const onFilePicked = (inp, fallbackKind) => {
+      const file = inp?.files?.[0];
+      if (!file) return;
       if (localBlobUrl) {
         try { URL.revokeObjectURL(localBlobUrl); } catch (_) {}
-        localBlobUrl = "";
-        localMediaKind = "";
       }
-      if (file) {
-        localBlobUrl = URL.createObjectURL(file);
-        localMediaKind = (file.type || "").startsWith("video/") ? "video" : (file.type || "").startsWith("image/") ? "image" : "";
-        lastRenderedUrl = "__force__";
-      }
+      localBlobUrl = URL.createObjectURL(file);
+      localMediaKind = (file.type || "").startsWith("video/")
+        ? "video"
+        : (file.type || "").startsWith("image/")
+        ? "image"
+        : fallbackKind;
+      lastRenderedUrl = "__force__";
       refreshPreview();
-    });
+    };
+
+    videoFileInput?.addEventListener("change", () => onFilePicked(videoFileInput, "video"));
+    imageFileInput?.addEventListener("change", () => onFilePicked(imageFileInput, "image"));
 
     if (uploadStatus) {
       const obs = new MutationObserver(() => refreshPreview());
@@ -5722,8 +6200,8 @@
 
     testBtn?.addEventListener("click", () => {
       const draft = getDraft();
-      if (draft.ad_type === "video_reward") {
-        openRewardedVideoAd(draft);
+      if (draft.ad_type === "auto_fullscreen" || draft.ad_type === "video_reward") {
+        openRewardedVideoAd(draft, { forcedFullscreen: draft.ad_type === "auto_fullscreen" });
       } else {
         openPopupAd(draft);
       }
@@ -5746,7 +6224,7 @@
   document.getElementById("btnHomeWatchAd")?.addEventListener("click", async () => {
     haptic("light");
     if (!publicAdsState.ads || !publicAdsState.ads.length) {
-      await loadPublicAds();
+      await loadPublicAds({ allowAutoLaunch: false });
     }
     openRewardedVideoAd();
   });
@@ -7313,23 +7791,30 @@
     alert("🏆 Tournament published!");
   });
 
-  document.getElementById("adVideoFileInput")?.addEventListener("change", async (e) => {
+  async function handleAdMediaUploadChange(e) {
     const file = e.target.files?.[0];
     if (!file) return;
     const statusEl = document.getElementById("adUploadStatus");
     const urlInput = document.getElementById("adMediaUrlInput");
-    const secret = getAdminSecret("adsAdminSecret");
-    if (!secret) {
+    let secret = getAdminSecret("adsAdminSecret");
+    if (!secret && !state.isAdmin) {
+      const prompted = prompt("Enter Admin Secret Passcode to upload media:");
+      if (prompted && prompted.trim()) {
+        secret = prompted.trim();
+        syncAdminSecret(secret);
+      }
+    }
+    if (!secret && !state.isAdmin) {
       if (statusEl) statusEl.textContent = "Please enter Admin Secret first.";
       e.target.value = "";
       return;
     }
-    syncAdminSecret(secret);
-    if (statusEl) statusEl.textContent = "Uploading media...";
+    if (secret) syncAdminSecret(secret);
+    if (statusEl) statusEl.textContent = `⏳ Uploading ${file.name}...`;
     const fd = new FormData();
     fd.append("file", file);
     fd.append("user_id", state.userId || "");
-    fd.append("admin_secret", secret);
+    fd.append("admin_secret", secret || "");
     try {
       const res = await fetch("/api/admin/upload-media", { method: "POST", body: fd });
       const data = await res.json();
@@ -7337,14 +7822,20 @@
         if (statusEl) statusEl.textContent = data.detail || "Upload failed.";
         return;
       }
-      if (urlInput) urlInput.value = data.url;
-      if (statusEl) statusEl.textContent = `Uploaded: ${file.name}`;
+      if (urlInput) {
+        urlInput.value = data.url;
+        urlInput.dispatchEvent(new Event("input"));
+      }
+      if (statusEl) statusEl.textContent = `✅ Uploaded: ${file.name}`;
     } catch {
       if (statusEl) statusEl.textContent = "Network error during upload.";
     } finally {
       e.target.value = "";
     }
-  });
+  }
+
+  document.getElementById("adVideoFileInput")?.addEventListener("change", handleAdMediaUploadChange);
+  document.getElementById("adImageFileInput")?.addEventListener("change", handleAdMediaUploadChange);
 
   // =========================================================
   // 3D RIGGED STARRY GAMEBOT PLAYGROUND (PROFILE + SITE BUDDY)

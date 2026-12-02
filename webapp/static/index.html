@@ -21,7 +21,7 @@
     }
   }
   </script>
-  <link rel="stylesheet" href="/static/style.css?v=20261202_4" />
+  <link rel="stylesheet" href="/static/style.css?v=20261202_5" />
   <script>
     if (localStorage.getItem("app_theme") === "light") {
       document.documentElement.classList.add("theme-light");
@@ -94,7 +94,7 @@
           <div class="bms-3d-wrap" id="homeMascotLogoWrap" title="Tap to interact with our 3D mascot!">
             <model-viewer
               id="homeMascotViewer"
-              src="/static/chibi_rigged.glb?v=20261202_4"
+              src="/static/chibi_rigged.glb?v=20261202_5"
               poster="/static/chibi_poster.png"
               alt="Starry Gamebot 3D Logo"
               autoplay
@@ -336,12 +336,16 @@
               <span class="wapb-icon">🎬</span>
               <div>
                 <div class="wapb-title">Watch Sponsored Video Ad</div>
-                <div class="wapb-sub">Watch 30s &amp; claim free Coins!</div>
+                <div class="wapb-sub">Watch &amp; claim free Coins!</div>
               </div>
             </div>
             <span class="wapb-reward">+100 🪙</span>
           </div>
           <div id="homeInlineAdSlot" class="home-inline-ad-slot hidden"></div>
+          <div id="homeAdsAdminBar" class="home-ads-admin-bar hidden">
+            <button type="button" id="btnHomeAddSponsorVideo" class="btn small primary">🎬 + Add Sponsor Video</button>
+            <button type="button" id="btnHomeManageAds" class="btn small secondary">⚙️ Manage Ads</button>
+          </div>
         </div>
       </div>
 
@@ -1193,6 +1197,8 @@
           <div class="pwa-btns">
             <button type="button" id="btnClaimDailyBonus" class="btn small primary icon-title-row"><i data-lucide="gift" class="lucide-xs anim-bounce"></i> Daily +250</button>
             <button type="button" id="btnProfOpenShop" class="btn small outline icon-title-row"><i data-lucide="shopping-bag" class="lucide-xs"></i> Shop</button>
+            <button type="button" id="btnProfGoPremier" class="btn small secondary icon-title-row"><i data-lucide="crown" class="lucide-xs"></i> Go Premier</button>
+            <button type="button" id="btnProfileOpenAdsStudio" class="btn small outline icon-title-row" title="Admin Studio & Sponsor Video Upload"><i data-lucide="film" class="lucide-xs"></i> Ads Studio</button>
           </div>
         </div>
       </div>
@@ -1723,9 +1729,16 @@
             <div class="prof-pref-row">
               <div>
                 <div class="ppr-title icon-title-row"><i data-lucide="megaphone" class="lucide-xs"></i> Website Advertisements</div>
-                <div class="ppr-sub">Show popup promos, inline ads &amp; 30s rewarded video ads</div>
+                <div class="ppr-sub">Show popup promos, inline ads &amp; rewarded video ads</div>
               </div>
               <button type="button" id="btnToggleAdsMaster" class="pref-toggle-btn active">ON</button>
+            </div>
+            <div class="prof-pref-row">
+              <div>
+                <div class="ppr-title icon-title-row"><i data-lucide="tv" class="lucide-xs"></i> Auto Full-Screen Video Ads (Free Users)</div>
+                <div class="ppr-sub">Auto-launch full-length unskippable video ads for Free users (stopped for Premier; Admin closes anytime)</div>
+              </div>
+              <button type="button" id="btnToggleAutoFullscreenAds" class="pref-toggle-btn active">ON</button>
             </div>
             <div class="prof-pref-row">
               <div>
@@ -1754,7 +1767,8 @@
               <div>
                 <label>Ad Type</label>
                 <select id="adTypeSelect" class="studio-select">
-                  <option value="video_reward">Rewarded Video (30s Skip)</option>
+                  <option value="auto_fullscreen">Auto Fullscreen Video (Free Users • Full Length)</option>
+                  <option value="video_reward">Rewarded Video (Watch &amp; Claim)</option>
                   <option value="fullscreen_popup">Fullscreen Product Popup</option>
                   <option value="banner_inline">Inline Promo Card</option>
                 </select>
@@ -1762,16 +1776,22 @@
             </div>
 
             <label>Description / Offer Copy</label>
-            <input id="adDescInput" type="text" placeholder="Watch 30s or check out this exclusive sponsor offer!" />
+            <input id="adDescInput" type="text" placeholder="Watch full sponsor video or claim bonus offer!" />
 
             <div class="form-row-2">
               <div>
                 <label>Media URL (MP4, WebM, MOV Video or Image)</label>
                 <input id="adMediaUrlInput" type="text" placeholder="https://.../promo.mp4 or upload below" />
-                <label class="btn-file-upload" style="margin-top:6px;">
-                  <i data-lucide="upload" class="lucide-sm"></i> Upload Promotion Video / Image
-                  <input id="adVideoFileInput" type="file" accept="video/*,image/*" class="hidden-file-input" />
-                </label>
+                <div class="ad-upload-btns-row">
+                  <label class="btn-file-upload" style="margin-top:6px;">
+                    <i data-lucide="video" class="lucide-sm"></i> Upload Video (MP4/MOV)
+                    <input id="adVideoFileInput" type="file" accept="video/*,.mp4,.webm,.mov,.m4v,.mkv" class="hidden-file-input" />
+                  </label>
+                  <label class="btn-file-upload" style="margin-top:6px;">
+                    <i data-lucide="image" class="lucide-sm"></i> Upload Image
+                    <input id="adImageFileInput" type="file" accept="image/*" class="hidden-file-input" />
+                  </label>
+                </div>
                 <span id="adUploadStatus" class="studio-section-sub" style="display:block;margin-top:4px;"></span>
               </div>
               <div>
@@ -1830,6 +1850,27 @@
           <h3 class="studio-section-title icon-title-row"><i data-lucide="tv" class="lucide-sm"></i> Active &amp; Paused Ads</h3>
           <p class="studio-section-sub">Pause, resume, or remove active website advertisements</p>
           <div id="adminAdsList" class="admin-banners-list">Loading ads...</div>
+        </div>
+
+        <!-- Premier Ad-Free User Manager -->
+        <div class="card studio-form-card">
+          <div class="studio-section-header">
+            <div>
+              <h3 class="studio-section-title icon-title-row"><i data-lucide="crown" class="lucide-sm"></i> Premier Ad-Free Users</h3>
+              <p class="studio-section-sub">Stop automatic fullscreen ads for upgraded Premier accounts (or switch back to Free to test)</p>
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div>
+              <label>Player User ID (blank = yourself)</label>
+              <input id="adminPremierUserIdInput" type="text" placeholder="e.g. 123456789" />
+            </div>
+            <div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="btnAdminGrantPremier" class="btn small primary">👑 Grant Premier</button>
+              <button type="button" id="btnAdminRevokePremier" class="btn small outline">🆓 Set Free Tier</button>
+            </div>
+          </div>
+          <div id="adminPremierStatus" class="studio-section-sub" style="margin-top:6px;"></div>
         </div>
 
         <!-- Channel & Group Subscribe Tasks -->
@@ -2056,6 +2097,7 @@
           <a id="rvcCtaLink" href="#" target="_blank" class="btn outline full hidden">🔗 Visit Offer</a>
           <button type="button" id="btnRvcClaimClose" class="btn primary full" disabled>⏳ Wait 30s to Claim +100 🪙</button>
         </div>
+        <div id="rvcForcedNote" class="rvc-forced-note hidden">Free Plan Full-Screen Sponsor Video • Go Premier in Store to stop automatic ads</div>
       </div>
     </div>
 
@@ -2197,6 +2239,18 @@
           <div class="stars-shop-subtitle">
             Refill your gaming chips instantly using official <strong>Telegram Stars (XTR)</strong>.
           </div>
+
+          <div class="premier-pass-banner" id="shopPremierPassCard">
+            <div class="ppb-left">
+              <span class="ppb-crown">👑</span>
+              <div>
+                <div class="ppb-title">Premier Ad-Free Pass</div>
+                <div class="ppb-sub" id="shopPremierSub">Stop automatic fullscreen video ads permanently</div>
+              </div>
+            </div>
+            <button type="button" id="btnBuyPremierPass" class="btn small primary">👑 Upgrade 1 ⭐</button>
+          </div>
+
           <div class="stars-packs-grid" id="starsPacksGrid">
             <!-- Tier 1 -->
             <div class="star-pack-card" data-pack="pack_50">
@@ -2369,7 +2423,7 @@
     <span class="smb-lbl">Buddy</span>
   </button>
 
-  <script type="module" src="/static/gamebot3d.js?v=20261202_4"></script>
-  <script src="/static/app.js?v=20261202_4"></script>
+  <script type="module" src="/static/gamebot3d.js?v=20261202_5"></script>
+  <script src="/static/app.js?v=20261202_5"></script>
 </body>
 </html>
