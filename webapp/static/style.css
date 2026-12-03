@@ -3859,6 +3859,10 @@ body {
 }
 .btn-upi-intent {
   display: flex;
+  width: 100%;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
   align-items: center;
   justify-content: center;
   gap: 8px;

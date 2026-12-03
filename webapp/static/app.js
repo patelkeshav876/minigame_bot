@@ -4681,14 +4681,14 @@
     oksbi: {
       upiId: "keshavpatel3690-1@oksbi",
       upiName: "Keshav Patel",
-      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261202_8",
+      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261203_1",
       filename: "keshav_official_robot_qr_gpay.png",
       label: "👑 GPay (OKSBI) Robot QR",
     },
     upi: {
       upiId: "9131201107@upi",
       upiName: "KESHAV PATEL",
-      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261202_8",
+      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261203_1",
       filename: "keshav_official_robot_qr_upi.png",
       label: "⚡ Official UPI Robot QR",
     },
@@ -4760,10 +4760,17 @@
     } catch (_) {}
   }
 
+  function isInsideTelegramWebView() {
+    const twa = window.Telegram?.WebApp;
+    const hasPlat = Boolean(twa && twa.platform && twa.platform !== "unknown");
+    const hasInit = Boolean(twa && twa.initData);
+    const uaHasTg = /Telegram/i.test(navigator.userAgent || "");
+    return hasInit || hasPlat || uaHasTg;
+  }
+
   function updateUpiDisplay() {
     const active = getActiveUpiDetails();
     const amount = selectedUpiPack.inr;
-    const upiUrl = `upi://pay?pa=${encodeURIComponent(active.upiId)}&pn=${encodeURIComponent(active.upiName)}&am=${amount}&cu=INR`;
     const qrSrc = active.src;
 
     const methodSwitch = document.getElementById("upiQrMethodSwitch");
@@ -4789,8 +4796,6 @@
 
     const amtBadge = document.getElementById("upiAmountBadge");
     if (amtBadge) amtBadge.textContent = `PAY ₹${amount}`;
-    const intentBtn = document.getElementById("btnPayUpiIntent");
-    if (intentBtn) intentBtn.href = upiUrl;
   }
 
   function openUpiQrZoom() {
@@ -4835,6 +4840,14 @@
     });
   });
 
+  document.getElementById("btnSaveUpiQr")?.addEventListener("click", (e) => {
+    if (isInsideTelegramWebView()) {
+      e.preventDefault();
+      openUpiQrZoom();
+      alert("📸 Take a screenshot of this Robot QR to save it, or copy the UPI ID below.");
+    }
+  });
+
   document.getElementById("btnPayUpiIntent")?.addEventListener("click", (e) => {
     e.preventDefault();
     haptic("light");
@@ -4842,12 +4855,14 @@
     const amount = selectedUpiPack.inr;
     const upiUrl = `upi://pay?pa=${encodeURIComponent(active.upiId)}&pn=${encodeURIComponent(active.upiName)}&am=${amount}&cu=INR`;
     const isAndroidMobile = /Android/i.test(navigator.userAgent || "");
-    const inTelegramWebView = Boolean(window.Telegram?.WebApp?.initData);
 
     try { navigator.clipboard?.writeText(active.upiId); } catch (_) {}
 
-    if (isAndroidMobile && !inTelegramWebView) {
-      window.location.href = upiUrl;
+    if (isAndroidMobile && !isInsideTelegramWebView()) {
+      const a = document.createElement("a");
+      a.href = upiUrl;
+      a.rel = "noopener";
+      a.click();
       return;
     }
 
