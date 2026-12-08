@@ -10,33 +10,41 @@ body{background:#0a0e17;color:#fff;font-family:'Segoe UI',sans-serif;display:fle
 </style>
 </head>
 <body>
+<div style="position:relative;width:100%;max-width:360px;">
 <canvas id="cvs" width="360" height="480"></canvas>
+<button id="flappyCloseBtn" type="button" onclick="dismissFlappyOver()" style="display:none;position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.22);background:rgba(15,23,42,0.75);color:#fff;font-weight:800;cursor:pointer;z-index:10;">✖</button>
+<button id="flappyReplayBtn" type="button" onclick="restartFlappy()" style="display:none;position:absolute;bottom:14px;right:14px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);background:#6366f1;color:#fff;font-weight:800;cursor:pointer;z-index:10;">🔄 Play Again</button>
+</div>
 <script>
 const cvs = document.getElementById('cvs'), ctx = cvs.getContext('2d');
-let bird = {x:60, y:240, vy:0, r:16}, pipes = [], score = 0, best = 0, state = 'start';
+let bird = {x:60, y:240, vy:0, r:16}, pipes = [], score = 0, best = 0, state = 'start', overOverlayHidden = false;
 function jump() {
-  if (state==='start') { state = 'play'; pipes = []; score = 0; bird.y = 240; bird.vy = -6; }
-  else if (state==='play') bird.vy = -6.5;
-  else if (state==='over') { state = 'start'; }
+  if (state==='start') { state = 'play'; overOverlayHidden = false; pipes = []; score = 0; bird.y = 240; bird.vy = -5.4; }
+  else if (state==='play') bird.vy = -5.4;
+  else if (state==='over' && !overOverlayHidden) { state = 'start'; }
 }
+function dismissFlappyOver() { overOverlayHidden = true; document.getElementById('flappyCloseBtn').style.display='none'; document.getElementById('flappyReplayBtn').style.display='inline-block'; }
+function restartFlappy() { overOverlayHidden = false; document.getElementById('flappyCloseBtn').style.display='none'; document.getElementById('flappyReplayBtn').style.display='none'; state = 'play'; pipes = []; score = 0; bird.y = 240; bird.vy = -5.4; }
 window.addEventListener('keydown', e => { if (e.code==='Space') jump(); });
 cvs.addEventListener('pointerdown', jump);
 function update() {
   if (state !== 'play') return;
-  bird.vy += 0.32; bird.y += bird.vy;
+  bird.vy += 0.25; bird.y += bird.vy;
+  const lvl = Math.floor(score / 5) + 1;
+  const pipeSpeed = Math.min(3.3, 1.45 + (lvl - 1) * 0.22);
   if (pipes.length === 0 || pipes[pipes.length-1].x < 210) {
     let top = 40 + Math.random()*220;
-    pipes.push({x: 360, top, gap: 125, passed:false});
+    pipes.push({x: 360, top, gap: 132, passed:false});
   }
   pipes.forEach(p => {
-    p.x -= 2.2;
+    p.x -= pipeSpeed;
     if (!p.passed && p.x + 40 < bird.x) { p.passed = true; score++; if(score>best)best=score; }
     if (bird.x + bird.r > p.x && bird.x - bird.r < p.x + 40) {
-      if (bird.y - bird.r < p.top || bird.y + bird.r > p.top + p.gap) state = 'over';
+      if (bird.y - bird.r < p.top || bird.y + bird.r > p.top + p.gap) { state = 'over'; overOverlayHidden = false; }
     }
   });
   pipes = pipes.filter(p => p.x > -50);
-  if (bird.y > 470 || bird.y < 10) state = 'over';
+  if (bird.y > 470 || bird.y < 10) { state = 'over'; overOverlayHidden = false; }
 }
 function draw() {
   ctx.clearRect(0,0,360,480);
@@ -57,7 +65,8 @@ function draw() {
   if (state==='start') {
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0,0,360,480);
     ctx.fillStyle = '#fff'; ctx.font = 'bold 24px sans-serif'; ctx.fillText('TAP TO FLY 👻', 180, 240);
-  } else if (state==='over') {
+  } else if (state==='over' && !overOverlayHidden) {
+    document.getElementById('flappyCloseBtn').style.display = 'inline-block';
     ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(0,0,360,480);
     ctx.fillStyle = '#ef4444'; ctx.font = 'bold 28px sans-serif'; ctx.fillText('GAME OVER', 180, 210);
     ctx.fillStyle = '#fff'; ctx.font = '18px sans-serif'; ctx.fillText('Score: '+score+'  Best: '+best, 180, 250);

@@ -244,7 +244,8 @@ canvas {
 
   <!-- Game Over Modal -->
   <div id="modalGameOver" class="game-modal hidden">
-    <div class="modal-card">
+    <div class="modal-card" style="position: relative;">
+      <button type="button" id="btnCloseGameOver" aria-label="Close" title="Close &amp; view screen" style="position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);color:#fff;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">✖</button>
       <div style="font-size: 2.8rem; margin-bottom: 6px;" id="goIcon">💥</div>
       <h1 class="modal-title" id="goTitle" style="color: #ef4444;">GAME OVER</h1>
       <p class="modal-sub" id="goReason">Blade clashed with an existing knife!</p>
@@ -376,36 +377,36 @@ function triggerHaptic(type = 'medium') {
 
 // --- Levels Database (1 to 15+ Levels) ---
 const STAGES = [
-  // Stage 1
-  { totalKnives: 6, preKnives: [], apples: [], speed: 0.035, pattern: 'constant', boss: false },
+  // Stage 1 (Gentle starter speed)
+  { totalKnives: 6, preKnives: [], apples: [], speed: 0.020, pattern: 'constant', boss: false },
   // Stage 2
-  { totalKnives: 7, preKnives: [Math.PI], apples: [Math.PI/2], speed: 0.042, pattern: 'constant', boss: false },
+  { totalKnives: 7, preKnives: [Math.PI], apples: [Math.PI/2], speed: 0.025, pattern: 'constant', boss: false },
   // Stage 3 (Reversing)
-  { totalKnives: 7, preKnives: [], apples: [0.8], speed: 0.045, pattern: 'reverse', boss: false },
+  { totalKnives: 7, preKnives: [], apples: [0.8], speed: 0.029, pattern: 'reverse', boss: false },
   // Stage 4 (Jerky Bursts)
-  { totalKnives: 8, preKnives: [0.5, 3.2], apples: [1.8], speed: 0.05, pattern: 'burst', boss: false },
+  { totalKnives: 8, preKnives: [0.5, 3.2], apples: [1.8], speed: 0.034, pattern: 'burst', boss: false },
   // Stage 5 (Boss 1: Crimson Tomato)
-  { totalKnives: 9, preKnives: [1.0, 3.5], apples: [2.2, 5.0], speed: 0.055, pattern: 'reverse', boss: true, bossName: '🍅 CRIMSON TOMATO' },
+  { totalKnives: 9, preKnives: [1.0, 3.5], apples: [2.2, 5.0], speed: 0.038, pattern: 'reverse', boss: true, bossName: '🍅 CRIMSON TOMATO' },
   // Stage 6
-  { totalKnives: 8, preKnives: [0.3, 2.8], apples: [1.5], speed: 0.048, pattern: 'sine', boss: false },
+  { totalKnives: 8, preKnives: [0.3, 2.8], apples: [1.5], speed: 0.036, pattern: 'sine', boss: false },
   // Stage 7
-  { totalKnives: 9, preKnives: [1.2, 4.0], apples: [2.5], speed: 0.054, pattern: 'burst', boss: false },
+  { totalKnives: 9, preKnives: [1.2, 4.0], apples: [2.5], speed: 0.041, pattern: 'burst', boss: false },
   // Stage 8
-  { totalKnives: 9, preKnives: [0.6, 2.5, 4.8], apples: [1.8, 3.8], speed: 0.058, pattern: 'reverse', boss: false },
+  { totalKnives: 9, preKnives: [0.6, 2.5, 4.8], apples: [1.8, 3.8], speed: 0.045, pattern: 'reverse', boss: false },
   // Stage 9
-  { totalKnives: 10, preKnives: [0.8, 3.6], apples: [2.0], speed: 0.062, pattern: 'burst', boss: false },
+  { totalKnives: 10, preKnives: [0.8, 3.6], apples: [2.0], speed: 0.049, pattern: 'burst', boss: false },
   // Stage 10 (Boss 2: Titan Shield)
-  { totalKnives: 10, preKnives: [0.4, 2.2, 4.4], apples: [1.4, 3.4], speed: 0.065, pattern: 'reverse', boss: true, bossName: '🛡️ TITAN SHIELD' },
+  { totalKnives: 10, preKnives: [0.4, 2.2, 4.4], apples: [1.4, 3.4], speed: 0.052, pattern: 'reverse', boss: true, bossName: '🛡️ TITAN SHIELD' },
   // Stage 11
-  { totalKnives: 10, preKnives: [0.5, 2.0, 4.2], apples: [3.1], speed: 0.066, pattern: 'sine', boss: false },
+  { totalKnives: 10, preKnives: [0.5, 2.0, 4.2], apples: [3.1], speed: 0.055, pattern: 'sine', boss: false },
   // Stage 12
-  { totalKnives: 11, preKnives: [0.3, 1.8, 3.5, 5.2], apples: [2.6], speed: 0.07, pattern: 'reverse', boss: false },
+  { totalKnives: 11, preKnives: [0.3, 1.8, 3.5, 5.2], apples: [2.6], speed: 0.058, pattern: 'reverse', boss: false },
   // Stage 13 (Legendary Master Level)
-  { totalKnives: 11, preKnives: [0.6, 2.1, 3.8, 5.4], apples: [1.2, 4.5], speed: 0.074, pattern: 'burst', boss: false },
+  { totalKnives: 11, preKnives: [0.6, 2.1, 3.8, 5.4], apples: [1.2, 4.5], speed: 0.061, pattern: 'burst', boss: false },
   // Stage 14
-  { totalKnives: 12, preKnives: [0.4, 1.9, 3.4, 4.9], apples: [2.7], speed: 0.078, pattern: 'reverse', boss: false },
+  { totalKnives: 12, preKnives: [0.4, 1.9, 3.4, 4.9], apples: [2.7], speed: 0.064, pattern: 'reverse', boss: false },
   // Stage 15 (Boss 3: Empire Core)
-  { totalKnives: 12, preKnives: [0.5, 1.8, 3.1, 4.6], apples: [1.2, 3.8], speed: 0.082, pattern: 'burst', boss: true, bossName: '👑 EMPIRE CORE' }
+  { totalKnives: 12, preKnives: [0.5, 1.8, 3.1, 4.6], apples: [1.2, 3.8], speed: 0.068, pattern: 'burst', boss: true, bossName: '👑 EMPIRE CORE' }
 ];
 
 // Canvas Setup
@@ -506,9 +507,12 @@ function updateKnifeBar() {
   }
 }
 
+let crashSpot = null;
+let slowMoScale = 1.0;
+
 // Rotation engine
-function updateTargetRotation() {
-  patternTimer += 0.02;
+function updateTargetRotation(scale = 1.0) {
+  patternTimer += 0.02 * scale;
 
   let currentSpeed = targetBaseSpeed;
   if (targetPattern === 'reverse') {
@@ -522,7 +526,7 @@ function updateTargetRotation() {
     currentSpeed = targetBaseSpeed * (1 + 0.8 * Math.cos(patternTimer * 1.8));
   }
 
-  targetAngle += currentSpeed;
+  targetAngle += currentSpeed * scale;
 }
 
 // Throw knife
@@ -533,7 +537,7 @@ function throwKnife() {
   flyingKnife = {
     x: W / 2,
     y: H - 120,
-    vy: -85,
+    vy: -56,
     width: 14,
     height: 60,
     prevY: H - 120,
@@ -668,9 +672,16 @@ function handleKnifeClash(x, y) {
   }
 
   if (lives <= 0) {
+    gameState = 'slowmo_crash';
+    slowMoScale = 0.16;
+    crashSpot = { x, y, pulse: 0 };
+    ricochetKnife.vx = (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 2.5);
+    ricochetKnife.vy = 5.5;
+    ricochetKnife.vRot = 0.28;
     setTimeout(() => {
+      slowMoScale = 1.0;
       gameOver('clash');
-    }, 350);
+    }, 1450);
   } else {
     // Has remaining lives: restore the clashed knife so the player is never stuck!
     remainingKnivesToThrow++;
@@ -870,12 +881,16 @@ function drawGame() {
     drawKnife(W / 2, H - 120);
   }
 
-  // Ricochet knife
+  const stepScale = (gameState === 'slowmo_crash') ? slowMoScale : (gameState === 'gameover' ? 0 : 1.0);
+
+  // Ricochet knife (slowed cleanly during accident replay, frozen on final gameover screen)
   if (ricochetKnife) {
-    ricochetKnife.x += ricochetKnife.vx;
-    ricochetKnife.y += ricochetKnife.vy;
-    ricochetKnife.vy += 0.4;
-    ricochetKnife.rotation += ricochetKnife.vRot;
+    if (stepScale > 0) {
+      ricochetKnife.x += ricochetKnife.vx * stepScale;
+      ricochetKnife.y += ricochetKnife.vy * stepScale;
+      ricochetKnife.vy += 0.4 * stepScale;
+      ricochetKnife.rotation += ricochetKnife.vRot * stepScale;
+    }
 
     ctx.save();
     ctx.translate(ricochetKnife.x, ricochetKnife.y);
@@ -884,14 +899,35 @@ function drawGame() {
     ctx.restore();
   }
 
+  // Slow-motion accident ring & callout at the clash spot
+  if (crashSpot && (gameState === 'slowmo_crash' || gameState === 'gameover')) {
+    if (gameState === 'slowmo_crash') crashSpot.pulse += 0.08;
+    const ringR = 22 + Math.sin(crashSpot.pulse * 2.2) * 6;
+    ctx.save();
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.10)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.92)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(crashSpot.x, crashSpot.y, ringR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#fca5a5';
+    ctx.font = '900 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(gameState === 'slowmo_crash' ? '⏱️ SLOW-MO ACCIDENT' : '💥 IMPACT POINT', crashSpot.x, crashSpot.y - ringR - 10);
+    ctx.restore();
+  }
+
   // Particles
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
-    p.x += p.vx; p.y += p.vy;
-    p.life--;
-    if (p.life <= 0) {
-      particles.splice(i, 1);
-      continue;
+    if (stepScale > 0) {
+      p.x += p.vx * stepScale; p.y += p.vy * stepScale;
+      p.life -= stepScale;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
     }
     ctx.save();
     ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
@@ -921,8 +957,10 @@ let animFrameId = null;
 function gameLoop() {
   if (gameState === 'stopped') return;
   if (gameState === 'playing') {
-    updateTargetRotation();
+    updateTargetRotation(1.0);
     checkKnifeHit();
+  } else if (gameState === 'slowmo_crash') {
+    updateTargetRotation(slowMoScale);
   }
   drawGame();
   animFrameId = requestAnimationFrame(gameLoop);
@@ -935,6 +973,9 @@ function startGame() {
   triggerHaptic('light');
 
   gameState = 'playing';
+  crashSpot = null;
+  slowMoScale = 1.0;
+  document.getElementById('btnFloatRestart')?.remove();
   score = 0;
   lives = 3;
   applesSliced = 0;
@@ -1006,6 +1047,21 @@ function gameOver(reason) {
 
 document.getElementById('btnStartGame').addEventListener('click', startGame);
 document.getElementById('btnRestart').addEventListener('click', startGame);
+function closeGameOverModal() {
+  document.getElementById('modalGameOver').classList.add('hidden');
+  if (!document.getElementById('btnFloatRestart')) {
+    const b = document.createElement('button');
+    b.id = 'btnFloatRestart';
+    b.textContent = '🔄 Play Again';
+    b.style.cssText = 'position:absolute;bottom:20px;right:16px;z-index:25;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);background:rgba(245,158,11,0.92);color:#000;font-weight:900;font-size:0.85rem;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,0.45);';
+    b.onclick = startGame;
+    document.getElementById('gameContainer').appendChild(b);
+  }
+}
+document.getElementById('btnCloseGameOver')?.addEventListener('click', closeGameOverModal);
+document.getElementById('modalGameOver')?.addEventListener('click', (e) => {
+  if (e.target && e.target.id === 'modalGameOver') closeGameOverModal();
+});
 
 // --- Multiplayer Arena Bridge ---
 const urlParams = new URLSearchParams(window.location.search);

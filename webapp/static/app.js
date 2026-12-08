@@ -79,14 +79,20 @@
   applyTheme(localStorage.getItem("app_theme") || "dark");
 
   function triggerThemeBubbleTransition(x, y, newTheme) {
+    const vw = window.innerWidth || document.documentElement.clientWidth || 390;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 844;
+    const maxRadius = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y));
+    const targetScale = Math.max(18, Math.ceil((maxRadius * 2.15) / 24));
+
     const bubble = document.createElement("div");
     bubble.className = "theme-bubble-wave";
     bubble.style.left = `${x}px`;
     bubble.style.top = `${y}px`;
+    bubble.style.setProperty("--target-scale", String(targetScale));
     if (newTheme === "light") {
       bubble.style.background = "radial-gradient(circle, #ffffff 0%, #fef3c7 55%, #e2e8f0 100%)";
     } else {
-      bubble.style.background = "radial-gradient(circle, #0f172a 0%, #0b1120 60%, #060911 100%)";
+      bubble.style.background = "radial-gradient(circle, #18181b 0%, #09090b 55%, #000000 100%)";
     }
     document.body.appendChild(bubble);
 
@@ -99,12 +105,12 @@
 
     setTimeout(() => {
       applyTheme(newTheme);
-    }, 450);
+    }, 360);
 
     setTimeout(() => {
       bubble.classList.add("fade-out");
-      setTimeout(() => bubble.remove(), 480);
-    }, 880);
+      setTimeout(() => bubble.remove(), 420);
+    }, 700);
   }
 
   themeToggleBtn?.addEventListener("click", (e) => {
@@ -2424,12 +2430,6 @@
       state.resultModalShown = false;
       document.getElementById("modalMatchResult")?.classList.add("hidden");
     } else if (room.status === "finished") {
-      const existingIframe = document.getElementById("arenaGameIframe");
-      if (existingIframe) {
-        try {
-          existingIframe.contentWindow?.postMessage({ action: "destroy", type: "close", cmd: "stop" }, "*");
-        } catch (_) {}
-      }
       if (!state.resultModalShown) {
         state.resultModalShown = true;
         const modal = document.getElementById("modalMatchResult");
@@ -3135,6 +3135,15 @@
     }
   });
   document.getElementById("btnRematch")?.addEventListener("click", () => sendWs({ type: "rematch" }));
+  document.getElementById("btnCloseMatchResult")?.addEventListener("click", () => {
+    haptic("light");
+    document.getElementById("modalMatchResult")?.classList.add("hidden");
+  });
+  document.getElementById("modalMatchResult")?.addEventListener("click", (e) => {
+    if (e.target && e.target.id === "modalMatchResult") {
+      document.getElementById("modalMatchResult")?.classList.add("hidden");
+    }
+  });
   document.getElementById("btnResultRematch")?.addEventListener("click", () => {
     document.getElementById("modalMatchResult")?.classList.add("hidden");
     sendWs({ type: "rematch" });
@@ -4681,14 +4690,14 @@
     oksbi: {
       upiId: "keshavpatel3690-1@oksbi",
       upiName: "Keshav Patel",
-      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261203_1",
+      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261208_1",
       filename: "keshav_official_robot_qr_gpay.png",
       label: "👑 GPay (OKSBI) Robot QR",
     },
     upi: {
       upiId: "9131201107@upi",
       upiName: "KESHAV PATEL",
-      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261203_1",
+      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261208_1",
       filename: "keshav_official_robot_qr_upi.png",
       label: "⚡ Official UPI Robot QR",
     },

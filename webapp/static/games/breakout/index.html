@@ -10,10 +10,23 @@ body{background:#0a0e1a;color:#fff;font-family:'Segoe UI',sans-serif;display:fle
 </style>
 </head>
 <body>
+<div style="position:relative;width:100%;max-width:360px;">
 <canvas id="cvs" width="360" height="480"></canvas>
+<div id="boModal" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,0.72);align-items:center;justify-content:center;border-radius:18px;padding:18px;">
+  <div style="position:relative;background:#121216;border:1px solid rgba(255,255,255,0.16);border-radius:18px;padding:22px 18px;text-align:center;width:100%;max-width:280px;">
+    <button id="boCloseBtn" type="button" onclick="closeBoModal()" style="position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-weight:800;cursor:pointer;">✖</button>
+    <h2 id="boTitle" style="margin-bottom:6px;color:#ef4444;">GAME OVER</h2>
+    <p id="boSub" style="color:#94a3b8;font-size:0.9rem;margin-bottom:14px;">Score: 0</p>
+    <button id="boActionBtn" type="button" onclick="restartBo()" style="width:100%;padding:10px;border:none;border-radius:12px;background:#ec4899;color:#fff;font-weight:900;cursor:pointer;">🔄 Play Again</button>
+  </div>
+</div>
+<button id="boFloatBtn" type="button" onclick="restartBo()" style="display:none;position:absolute;bottom:14px;right:14px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);background:#ec4899;color:#fff;font-weight:800;cursor:pointer;">🔄 Play Again</button>
+</div>
 <script>
 const cvs = document.getElementById('cvs'), ctx = cvs.getContext('2d');
-let paddle = {x: 140, w: 80, h: 12}, ball = {x: 180, y: 350, vx: 3.5, vy: -3.5, r: 7}, score = 0, lives = 3;
+let level = 1, paused = false, gameEnded = false;
+function baseBallSpeed() { return Math.min(4.8, 2.2 + (level - 1) * 0.35); }
+let paddle = {x: 140, w: 80, h: 12}, ball = {x: 180, y: 350, vx: 2.2, vy: -2.2, r: 7}, score = 0, lives = 3;
 let bricks = [];
 const rows = 5, cols = 6, colors = ['#ef4444','#f97316','#facc15','#10b981','#06b6d4'];
 function initBricks() {
@@ -24,17 +37,49 @@ function initBricks() {
     }
   }
 }
+function showBoModal(won) {
+  paused = true; gameEnded = true;
+  document.getElementById('boTitle').textContent = won ? `🎉 LEVEL ${level} CLEAR!` : '💔 GAME OVER';
+  document.getElementById('boTitle').style.color = won ? '#10b981' : '#ef4444';
+  document.getElementById('boSub').textContent = `Score: ${score} • Level ${level}`;
+  document.getElementById('boActionBtn').textContent = won ? `▶ Next Level (${level + 1})` : '🔄 Play Again';
+  document.getElementById('boActionBtn').onclick = won ? nextBoLevel : restartBo;
+  document.getElementById('boModal').style.display = 'flex';
+}
+function closeBoModal() {
+  document.getElementById('boModal').style.display = 'none';
+  document.getElementById('boFloatBtn').style.display = 'inline-block';
+}
+function nextBoLevel() {
+  level++;
+  paused = false; gameEnded = false;
+  document.getElementById('boModal').style.display = 'none';
+  document.getElementById('boFloatBtn').style.display = 'none';
+  const spd = baseBallSpeed();
+  ball.x = 180; ball.y = 350; ball.vx = spd; ball.vy = -spd;
+  initBricks();
+}
+function restartBo() {
+  level = 1; lives = 3; score = 0; paused = false; gameEnded = false;
+  document.getElementById('boModal').style.display = 'none';
+  document.getElementById('boFloatBtn').style.display = 'none';
+  const spd = baseBallSpeed();
+  ball.x = 180; ball.y = 350; ball.vx = spd; ball.vy = -spd;
+  initBricks();
+}
 cvs.addEventListener('pointermove', e => {
+  if (paused) return;
   let rect = cvs.getBoundingClientRect();
   paddle.x = Math.max(0, Math.min(360 - paddle.w, (e.clientX - rect.left) * (360/rect.width) - paddle.w/2));
 });
 function update() {
+  if (paused || gameEnded) return;
   ball.x += ball.vx; ball.y += ball.vy;
   if (ball.x < ball.r || ball.x > 360 - ball.r) ball.vx = -ball.vx;
   if (ball.y < ball.r) ball.vy = -ball.vy;
   if (ball.y + ball.r >= 450 && ball.x >= paddle.x && ball.x <= paddle.x + paddle.w && ball.vy > 0) {
-    ball.vy = -Math.abs(ball.vy)*1.02;
-    ball.vx = ((ball.x - (paddle.x + paddle.w/2))/(paddle.w/2)) * 5;
+    ball.vy = -Math.abs(ball.vy)*1.015;
+    ball.vx = ((ball.x - (paddle.x + paddle.w/2))/(paddle.w/2)) * (baseBallSpeed() + 1.4);
   }
   bricks.forEach(b => {
     if (b.alive && ball.x > b.x && ball.x < b.x + b.w && ball.y > b.y && ball.y < b.y + b.h) {
@@ -43,10 +88,10 @@ function update() {
   });
   if (ball.y > 480) {
     lives--;
-    if (lives > 0) { ball.x = 180; ball.y = 350; ball.vy = -3.5; ball.vx = 3.5; }
-    else { alert('Game Over! Score: ' + score); lives = 3; score = 0; initBricks(); }
+    if (lives > 0) { const spd = baseBallSpeed(); ball.x = 180; ball.y = 350; ball.vy = -spd; ball.vx = spd; }
+    else { showBoModal(false); }
   }
-  if (bricks.every(b => !b.alive)) { alert('Winner! 🎉'); initBricks(); }
+  if (bricks.every(b => !b.alive)) { showBoModal(true); }
 }
 function draw() {
   ctx.clearRect(0,0,360,480);

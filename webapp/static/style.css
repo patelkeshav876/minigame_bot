@@ -27,12 +27,12 @@
 }
 
 [data-theme="dark"] {
-  --bg: #070b14;
-  --bg-gradient: radial-gradient(circle at top, #10203d 0%, #070b14 60%);
-  --card: #11192c;
-  --card-subtle: #17223b;
-  --text: #f1f5f9;
-  --muted: #94a3b8;
+  --bg: #000000;
+  --bg-gradient: linear-gradient(180deg, #000000 0%, #070709 55%, #0a0a0c 100%);
+  --card: #121215;
+  --card-subtle: #1a1a1f;
+  --text: #f5f5f7;
+  --muted: #98989f;
   --clay-yellow: #facc15;
   --clay-yellow-light: #fef08a;
   --clay-yellow-dark: #854d0e;
@@ -1314,15 +1314,38 @@ body {
 
 /* MATCH RESULT CELEBRATION MODAL */
 .result-modal-card {
+  position: relative;
   text-align: center;
   max-width: 380px;
   width: 90%;
   padding: 28px 22px;
-  background: linear-gradient(180deg, #18223c 0%, #0b1120 100%);
-  border: 2px solid rgba(56, 189, 248, 0.4);
+  background: linear-gradient(180deg, #161619 0%, #09090b 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
   border-radius: 28px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(56, 189, 248, 0.25);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9), 0 0 24px rgba(255, 255, 255, 0.05);
   animation: resultPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.result-close-x {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f5f5f7;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+.result-close-x:hover {
+  background: rgba(255, 255, 255, 0.18);
+  transform: scale(1.06);
 }
 @keyframes resultPop {
   0% { transform: scale(0.6); opacity: 0; }
@@ -4709,10 +4732,10 @@ body.theme-light .admin-banner-card {
   opacity: 0.98;
   box-shadow: 0 0 60px rgba(0, 0, 0, 0.35);
   will-change: transform, opacity;
-  transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+  transition: transform 0.72s cubic-bezier(0.22, 0.88, 0.36, 1), opacity 0.36s ease;
 }
 .theme-bubble-wave.active {
-  transform: translate(-50%, -50%) scale(220);
+  transform: translate(-50%, -50%) scale(var(--target-scale, 70));
 }
 .theme-bubble-wave.fade-out {
   opacity: 0;
@@ -10311,4 +10334,41 @@ body.theme-light .sticker-tag {
   .desktop-profile-right #profileRatingsGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* ==================== IPHONE OLED MATTE BLACK DARK THEME ==================== */
+body:not(.theme-light) {
+  background: #000000 !important;
+  color: #f5f5f7;
+}
+body:not(.theme-light) .card,
+body:not(.theme-light) .modal-card,
+body:not(.theme-light) .upi-pay-card,
+body:not(.theme-light) .upi-id-copy-box,
+body:not(.theme-light) .star-pack-card,
+body:not(.theme-light) .crypto-pay-card,
+body:not(.theme-light) .profile-wallet-card,
+body:not(.theme-light) .ranks-head-card,
+body:not(.theme-light) .match-chat-box {
+  background: #121215 !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+body:not(.theme-light) .topbar,
+body:not(.theme-light) .bottom-nav {
+  background: rgba(12, 12, 14, 0.92) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+body:not(.theme-light) .game-tile,
+body:not(.theme-light) .profile-stat-card,
+body:not(.theme-light) .user-current-chips-box,
+body:not(.theme-light) .upi-pack-pill {
+  background: #18181c !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+body:not(.theme-light) input,
+body:not(.theme-light) select,
+body:not(.theme-light) textarea {
+  background: #1c1c21 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #f5f5f7 !important;
 }

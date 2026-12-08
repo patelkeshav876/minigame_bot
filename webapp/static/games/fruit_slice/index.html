@@ -242,6 +242,7 @@ canvas {
   <!-- Game Over Modal -->
   <div id="modalGameOver" class="game-modal hidden">
     <div class="modal-card">
+      <button type="button" id="btnCloseGameOver" aria-label="Close" title="Close &amp; view screen" style="position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.22);background:rgba(15,23,42,0.55);color:#fff;font-weight:800;cursor:pointer;z-index:10;display:inline-flex;align-items:center;justify-content:center;">✖</button>
       <div style="font-size: 2.8rem; margin-bottom: 6px;" id="goIcon">💥</div>
       <h1 class="modal-title" id="goTitle" style="color: #ef4444;">GAME OVER</h1>
       <p class="modal-sub" id="goReason">You lost all 3 lives!</p>
@@ -689,7 +690,8 @@ function updatePhysics() {
     const f = fruits[i];
     f.x += f.vx;
     f.y += f.vy;
-    f.vy += 0.38; // gravity
+    const gScale = Math.min(0.42, 0.27 + (level - 1) * 0.025);
+    f.vy += gScale; // gentle at Level 1, faster levelwise
     f.rotation += f.vRot;
 
     // Check if fruit fell off bottom without being sliced
@@ -1101,6 +1103,47 @@ document.addEventListener('visibilitychange', () => {
     try { AudioEngine.ctx.suspend(); } catch(_) {}
   }
 });
+</script>
+
+<script>
+(function(){
+  const modal = document.getElementById('modalGameOver');
+  const closeBtn = document.getElementById('btnCloseGameOver');
+  if (!modal || !closeBtn) return;
+  const card = modal.querySelector('.modal-card, .modal-box, .color-picker-box');
+  if (card && getComputedStyle(card).position === 'static') card.style.position = 'relative';
+  function ensureFloatBtn() {
+    let fb = document.getElementById('btnFloatReplayModal');
+    if (!fb) {
+      fb = document.createElement('button');
+      fb.id = 'btnFloatReplayModal';
+      fb.type = 'button';
+      fb.textContent = '🔄 Play Again';
+      fb.style.cssText = 'position:fixed;bottom:18px;right:16px;z-index:9999;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,0.22);background:rgba(16,185,129,0.92);color:#041019;font-weight:900;font-size:0.85rem;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,0.45);';
+      fb.onclick = function() {
+        fb.style.display = 'none';
+        const r = document.getElementById('btnRestart') || document.getElementById('btnRestartGame') || modal.querySelector('button[id*="Restart"], button[onclick*="restart"], button[onclick*="nextLevel"], button[onclick*="location"], .btn-start, .btn-play, .btn');
+        if (r) r.click();
+      };
+      document.body.appendChild(fb);
+    }
+    fb.style.display = 'inline-block';
+  }
+  function dismiss() {
+    modal.classList.add('hidden');
+    modal.classList.remove('active', 'show');
+    if (modal.style.display && modal.style.display !== 'none') modal.style.display = 'none';
+    ensureFloatBtn();
+  }
+  closeBtn.addEventListener('click', dismiss);
+  modal.addEventListener('click', function(e) { if (e.target === modal) dismiss(); });
+  modal.querySelectorAll('button').forEach(function(b) {
+    if (b !== closeBtn) b.addEventListener('click', function() {
+      const fb = document.getElementById('btnFloatReplayModal');
+      if (fb) fb.style.display = 'none';
+    });
+  });
+})();
 </script>
 </body>
 </html>
