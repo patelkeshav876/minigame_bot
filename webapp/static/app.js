@@ -4,6 +4,7 @@
     tg.ready();
     tg.expand();
   }
+  document.body?.classList.toggle("is-tg-miniapp", Boolean(tg?.initData));
 
   // Universal HTML sanitizer
   function escapeHtml(str) {
@@ -102,7 +103,7 @@
     const sep = rawUrl.includes("?") ? "&" : "?";
     const theme = document.body.classList.contains("theme-light") ? "light" : "dark";
     const spd = getConfiguredGameSpeed();
-    return `${rawUrl}${sep}theme=${theme}&speed=${spd}&v=20261210_7`;
+    return `${rawUrl}${sep}theme=${theme}&speed=${spd}&v=20261210_8`;
   }
 
   // Initial apply
@@ -3598,12 +3599,6 @@
     toggleReactionDock();
   });
 
-  document.getElementById("btnPlayerReact")?.addEventListener("click", (e) => {
-    e.stopPropagation();
-    haptic("light");
-    toggleReactionDock();
-  });
-
   document.querySelectorAll(".dock-react-btn:not(.dock-btn-more)").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -3625,7 +3620,7 @@
   // Close reaction dock when tapping outside
   document.addEventListener("click", (e) => {
     if (inGameReactionDock && !inGameReactionDock.classList.contains("hidden")) {
-      if (!inGameReactionDock.contains(e.target) && !e.target.closest("#btnQuickReaction") && !e.target.closest("#btnPlayerReact")) {
+      if (!inGameReactionDock.contains(e.target) && !e.target.closest("#btnQuickReaction")) {
         inGameReactionDock.classList.add("hidden");
       }
     }
@@ -4859,14 +4854,14 @@
     oksbi: {
       upiId: "keshavpatel3690-1@oksbi",
       upiName: "Keshav Patel",
-      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261210_7",
+      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261210_8",
       filename: "keshav_official_robot_qr_gpay.png",
       label: "👑 GPay (OKSBI) Robot QR",
     },
     upi: {
       upiId: "9131201107@upi",
       upiName: "KESHAV PATEL",
-      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261210_7",
+      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261210_8",
       filename: "keshav_official_robot_qr_upi.png",
       label: "⚡ Official UPI Robot QR",
     },
@@ -7798,12 +7793,12 @@
   // =========================================================
   function initBubbleText() {
     const bubbleTargets = document.querySelectorAll(
-      ".bubble-text, .hub-section-title, .comm-badge, .arena-head-pill, .studio-section-title, .hero-feature-title"
+      ".bubble-text, .hub-section-title, .comm-badge, .studio-section-title, .hero-feature-title"
     );
 
     bubbleTargets.forEach((container) => {
       if (container.dataset.bubbleInit === "true") return;
-      if (container.querySelector("button, input, select, form, .bubble-char")) return;
+      if (container.querySelector("button, input, select, form, svg, i, .bubble-char, .mobile-only-inline, .desktop-only-inline")) return;
 
       const rawText = container.textContent.trim();
       if (!rawText || rawText.length < 2) return;

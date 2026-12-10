@@ -97,7 +97,9 @@ canvas {
   z-index: 15;
 }
 body.embedded-iframe #hud {
-  top: 40px;
+  top: 10px;
+  left: 52px;
+  right: 52px;
 }
 .hud-pill {
   background: rgba(10, 16, 26, 0.68);
@@ -128,28 +130,9 @@ body.embedded-iframe #hud {
   cursor: pointer;
 }
 
-/* Compact Arena Opponent Chip (No full bar eating vertical space) */
-#oppBar {
-  position: absolute;
-  top: 6px;
-  left: 8px;
-  background: rgba(15, 23, 42, 0.72);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  border-radius: 999px;
-  padding: 3px 9px;
-  display: none;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.68rem;
-  font-weight: 700;
-  z-index: 15;
-  backdrop-filter: blur(6px);
-  pointer-events: none;
-}
-body.embedded-iframe #oppBar {
-  top: 40px;
-}
-#oppBar.active { display: inline-flex; }
+/* Compact Arena Opponent Chip Hidden (Arena top pill already tracks scores) */
+#oppBar,
+#oppBar.active { display: none !important; }
 .opp-info { color: #94a3b8; }
 .opp-score { color: #38bdf8; font-weight: 900; }
 

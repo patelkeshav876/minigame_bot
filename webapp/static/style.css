@@ -824,11 +824,25 @@ body {
 .arena-head-pill {
   font-size: 0.7rem;
   font-weight: 800;
-  padding: 4px 10px;
+  padding: 5px 11px;
   background: linear-gradient(135deg, rgba(0,240,255,0.2), rgba(168,85,247,0.2));
   border: 1px solid rgba(0,240,255,0.4);
   border-radius: 12px;
   color: var(--primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+  letter-spacing: 0.03em;
+}
+.battle-lobby-card .card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.battle-lobby-card .card-head h2 {
+  font-size: clamp(1.1rem, 4.4vw, 1.55rem);
+  line-height: 1.2;
+  margin: 0;
 }
 
 /* Arcade Real-Time Arena Matches (Fruit Slice & Knife Hit) */
@@ -2854,59 +2868,67 @@ body {
   display: flex !important;
 }
 .fullscreen-player iframe {
-  flex: 1 1 0%;
+  position: absolute;
+  inset: 0;
   width: 100vw;
-  height: 100%;
+  height: 100vh;
+  height: 100dvh;
   border: none;
   display: block;
 }
-/* Top in-game navigation bar with solid header and safe area padding */
+/* Minimal Transparent Floating Player Edge Controls (Zero Header Space Wasted) */
 .player-top-nav {
-  position: relative;
-  width: 100%;
-  padding-top: max(env(safe-area-inset-top, 0px), 34px);
-  padding-left: 14px;
-  padding-right: 14px;
-  padding-bottom: 8px;
-  background: #090e1a;
-  border-bottom: 2px solid rgba(56, 189, 248, 0.25);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.65);
+  position: absolute;
+  top: max(env(safe-area-inset-top, 0px), 10px);
+  left: 10px;
+  right: 10px;
+  padding: 0;
+  background: transparent;
+  border-bottom: none;
+  box-shadow: none;
   display: flex;
   justify-content: space-between;
   align-items: center;
   z-index: 100090 !important;
-  flex-shrink: 0;
-  min-height: 48px;
+  pointer-events: none;
+  min-height: 0;
+}
+body.is-tg-miniapp .player-top-nav {
+  top: calc(env(safe-area-inset-top, 0px) + 46px);
+}
+.player-top-nav-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .player-floating-btn {
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 8px 16px;
-  height: 38px;
-  border-radius: 12px;
-  background: rgba(30, 41, 59, 0.95);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   color: #ffffff;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   font-weight: 800;
-  letter-spacing: 0.03em;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
   transition: transform 0.1s ease, background 0.12s ease, border-color 0.12s ease;
-  white-space: nowrap;
 }
 
 .player-floating-btn:active {
-  transform: scale(0.93);
+  transform: scale(0.92);
 }
 
 .player-btn-close {
-  border-color: rgba(239, 68, 68, 0.45);
+  border-color: rgba(255, 255, 255, 0.24);
 }
 .player-btn-close:active {
   background: rgba(239, 68, 68, 0.85);
@@ -2914,8 +2936,8 @@ body {
 }
 
 .player-btn-pause {
-  border-color: rgba(56, 189, 248, 0.5);
-  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #7dd3fc;
 }
 .player-btn-pause:active {
   background: rgba(14, 165, 233, 0.4);
@@ -2924,24 +2946,6 @@ body {
 .player-floating-btn .btn-sym {
   font-size: 0.95rem;
   line-height: 1;
-}
-
-.game-player-watermark {
-  font-size: 0.78rem;
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: rgba(255, 255, 255, 0.9);
-  background: rgba(15, 23, 42, 0.85);
-  padding: 6px 14px;
-  border-radius: 999px;
-  backdrop-filter: blur(8px);
-  border: 1.5px solid rgba(56, 189, 248, 0.3);
-  max-width: 160px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: center;
 }
 
 /* In-Game Pause Overlay Modal */
@@ -11528,30 +11532,8 @@ body.theme-light .gp-footer-social-btn:hover {
 }
 
 /* ==================== IMMERSIVE FULLSCREEN PLAYER & ARENA (VIRUS BREAKER / FRUIT SLICE) ==================== */
-#view-player.immersive-fullscreen .player-top-nav {
-  position: absolute !important;
-  top: 0 !important;
-  left: 0 !important;
-  right: 0 !important;
-  z-index: 40 !important;
-  background: transparent !important;
-  border-bottom: none !important;
-  box-shadow: none !important;
-  padding: max(env(safe-area-inset-top, 0px), 6px) 8px 4px !important;
-  pointer-events: none;
-}
-#view-player.immersive-fullscreen .player-top-nav .player-floating-btn {
-  pointer-events: auto;
-  padding: 5px 10px !important;
-  font-size: 0.74rem !important;
-  border-radius: 999px !important;
-  opacity: 0.9;
-}
-#view-player.immersive-fullscreen #gamePlayerTitle {
-  display: none !important;
-}
 #view-player.immersive-fullscreen iframe {
-  position: absolute !important;
+  position: fixed !important;
   inset: 0 !important;
   width: 100vw !important;
   height: 100vh !important;
@@ -11566,39 +11548,54 @@ body.theme-light .gp-footer-social-btn:hover {
   max-width: none !important;
   height: 100vh !important;
   height: 100dvh !important;
+  min-height: 100dvh !important;
   margin: 0 !important;
   padding: 0 !important;
   background: #000 !important;
+  overflow: hidden !important;
 }
 #view-match.arena-mode-arcade.immersive-arena-fs .desktop-match-topbar,
-#view-match.arena-mode-arcade.immersive-arena-fs .match-chat-col,
-#view-match.arena-mode-arcade.immersive-arena-fs .mobile-match-footer {
+#view-match.arena-mode-arcade.immersive-arena-fs .match-sidebar-col,
+#view-match.arena-mode-arcade.immersive-arena-fs .mobile-match-title-row,
+#view-match.arena-mode-arcade.immersive-arena-fs .mobile-match-footer,
+#view-match.arena-mode-arcade.immersive-arena-fs .match-header,
+#view-match.arena-mode-arcade.immersive-arena-fs #opponentCard,
+#view-match.arena-mode-arcade.immersive-arena-fs #selfCard,
+#view-match.arena-mode-arcade.immersive-arena-fs #statusBanner,
+#view-match.arena-mode-arcade.immersive-arena-fs #matchControls {
   display: none !important;
 }
 #view-match.arena-mode-arcade.immersive-arena-fs .match-layout-grid,
-#view-match.arena-mode-arcade.immersive-arena-fs .match-board-col,
-#view-match.arena-mode-arcade.immersive-arena-fs #boardContainer,
-#view-match.arena-mode-arcade.immersive-arena-fs .arcade-arena-wrapper {
-  display: flex !important;
-  flex-direction: column !important;
+#view-match.arena-mode-arcade.immersive-arena-fs .match-board-col {
+  display: block !important;
   width: 100vw !important;
   max-width: none !important;
   height: 100vh !important;
   height: 100dvh !important;
-  min-height: 0 !important;
+  min-height: 100dvh !important;
   margin: 0 !important;
   padding: 0 !important;
-  gap: 0 !important;
 }
+#view-match.arena-mode-arcade.immersive-arena-fs #boardContainer,
+#view-match.arena-mode-arcade.immersive-arena-fs .arcade-arena-wrapper,
 #view-match.arena-mode-arcade.immersive-arena-fs .arcade-arena-iframe {
+  position: fixed !important;
+  inset: 0 !important;
   width: 100vw !important;
+  max-width: none !important;
   height: 100vh !important;
   height: 100dvh !important;
+  min-height: 100dvh !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
   border-radius: 0 !important;
+  border: none !important;
+  z-index: 20 !important;
 }
 #view-match.arena-mode-arcade.immersive-arena-fs .arcade-arena-header {
-  position: absolute !important;
-  top: max(env(safe-area-inset-top, 0px), 6px) !important;
+  position: fixed !important;
+  top: max(env(safe-area-inset-top, 0px), 8px) !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
   width: auto !important;
@@ -11609,7 +11606,10 @@ body.theme-light .gp-footer-social-btn:hover {
   background: rgba(10, 12, 18, 0.72) !important;
   border: 1px solid rgba(255, 255, 255, 0.16) !important;
   backdrop-filter: blur(8px) !important;
-  z-index: 30 !important;
+  z-index: 100010 !important;
+}
+#view-match.arena-mode-arcade.immersive-arena-fs #modalMatchResult {
+  z-index: 100050 !important;
 }
 #view-match.arena-mode-arcade.immersive-arena-fs .aah-vs,
 #view-match.arena-mode-arcade.immersive-arena-fs .aah-label {
