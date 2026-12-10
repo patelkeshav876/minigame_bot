@@ -1509,11 +1509,11 @@ body {
   width: 100%;
   max-width: 400px;
   aspect-ratio: 1 / 1;
-  border-radius: 3px;
+  border-radius: 10px;
   overflow: hidden;
   box-sizing: border-box;
-  border: 3px solid #2b1f14;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7), 0 0 15px rgba(0, 0, 0, 0.4);
+  border: 3px solid #2a2c3d;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65), 0 0 15px rgba(0, 0, 0, 0.35);
   user-select: none;
   -webkit-user-select: none;
 }
@@ -1534,11 +1534,11 @@ body {
   overflow: hidden;
 }
 
-/* Authentic Lichess Wood Palettes */
-.chess-sq.light { background: #eedbb7; color: #b88b4a; }
-.chess-sq.dark { background: #b88b4a; color: #eedbb7; }
+/* Figma Dark Lavender-Slate & Light Sage-Cream Board Palettes */
+.chess-sq.light { background: #d6dbe9; color: #5f6c91; }
+.chess-sq.dark { background: #717ca1; color: #d6dbe9; }
 
-/* Olive-Yellow Last Move Highlight (d2 & d4 in user screenshot) */
+/* Olive-Yellow Last Move Highlight */
 .chess-sq.last-move { 
   background: rgba(170, 162, 58, 0.72) !important; 
 }
@@ -1569,10 +1569,10 @@ body {
 }
 
 .chess-sq svg {
-  width: 86%;
-  height: 86%;
+  width: 84%;
+  height: 84%;
   pointer-events: none;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.28));
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.18));
   transition: transform 0.12s ease;
 }
 
@@ -11525,4 +11525,96 @@ body.theme-light .gp-footer-social-btn:hover {
   .everywhere-card {
     transition: none;
   }
+}
+
+/* ==================== IMMERSIVE FULLSCREEN PLAYER & ARENA (VIRUS BREAKER / FRUIT SLICE) ==================== */
+#view-player.immersive-fullscreen .player-top-nav {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 40 !important;
+  background: transparent !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  padding: max(env(safe-area-inset-top, 0px), 6px) 8px 4px !important;
+  pointer-events: none;
+}
+#view-player.immersive-fullscreen .player-top-nav .player-floating-btn {
+  pointer-events: auto;
+  padding: 5px 10px !important;
+  font-size: 0.74rem !important;
+  border-radius: 999px !important;
+  opacity: 0.9;
+}
+#view-player.immersive-fullscreen #gamePlayerTitle {
+  display: none !important;
+}
+#view-player.immersive-fullscreen iframe {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+}
+
+#view-match.arena-mode-arcade.immersive-arena-fs {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 99990 !important;
+  width: 100vw !important;
+  max-width: none !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #000 !important;
+}
+#view-match.arena-mode-arcade.immersive-arena-fs .desktop-match-topbar,
+#view-match.arena-mode-arcade.immersive-arena-fs .match-chat-col,
+#view-match.arena-mode-arcade.immersive-arena-fs .mobile-match-footer {
+  display: none !important;
+}
+#view-match.arena-mode-arcade.immersive-arena-fs .match-layout-grid,
+#view-match.arena-mode-arcade.immersive-arena-fs .match-board-col,
+#view-match.arena-mode-arcade.immersive-arena-fs #boardContainer,
+#view-match.arena-mode-arcade.immersive-arena-fs .arcade-arena-wrapper {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100vw !important;
+  max-width: none !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+}
+#view-match.arena-mode-arcade.immersive-arena-fs .arcade-arena-iframe {
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  border-radius: 0 !important;
+}
+#view-match.arena-mode-arcade.immersive-arena-fs .arcade-arena-header {
+  position: absolute !important;
+  top: max(env(safe-area-inset-top, 0px), 6px) !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: auto !important;
+  max-width: calc(100vw - 16px) !important;
+  padding: 3px 10px !important;
+  gap: 8px !important;
+  border-radius: 999px !important;
+  background: rgba(10, 12, 18, 0.72) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  backdrop-filter: blur(8px) !important;
+  z-index: 30 !important;
+}
+#view-match.arena-mode-arcade.immersive-arena-fs .aah-vs,
+#view-match.arena-mode-arcade.immersive-arena-fs .aah-label {
+  display: none !important;
+}
+#view-match.arena-mode-arcade.immersive-arena-fs .aah-val {
+  font-size: 0.74rem !important;
 }

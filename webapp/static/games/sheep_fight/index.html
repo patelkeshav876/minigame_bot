@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>Sheep Fight Royale</title>
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap');
 * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
 body {
-  background: #090d16;
-  color: #fff;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #2f7d24;
+  color: #1e293b;
+  font-family: 'Fredoka', 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   overflow: hidden;
   touch-action: none;
   display: flex;
@@ -20,13 +21,21 @@ body {
 #gameContainer {
   position: relative;
   width: 100%;
-  max-width: 420px;
+  max-width: 480px;
   height: 100vh;
-  max-height: 740px;
+  height: 100dvh;
+  max-height: none;
   overflow: hidden;
-  background: #14532d;
-  box-shadow: 0 0 50px rgba(0,0,0,0.9);
-  border-radius: 18px;
+  background: linear-gradient(180deg, #87e0ff 0%, #65d448 14%, #4dbb34 100%);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.45);
+  border-radius: 0;
+}
+@media (min-width: 520px) {
+  #gameContainer {
+    height: min(96dvh, 780px);
+    border-radius: 26px;
+    border: 4px solid #ffffff;
+  }
 }
 canvas {
   width: 100%;
@@ -34,12 +43,12 @@ canvas {
   display: block;
 }
 
-/* TOP HUD - Scores & Clocks */
+/* CARTOON TOY HUD - Scores & VS */
 #hudTop {
   position: absolute;
-  top: 10px;
-  left: 10px;
-  right: 10px;
+  top: 8px;
+  left: 8px;
+  right: 8px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -47,21 +56,21 @@ canvas {
   z-index: 10;
 }
 .hud-card {
-  background: rgba(15, 23, 42, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(8px);
-  padding: 5px 12px;
-  border-radius: 18px;
+  background: #fffdf5;
+  border: 2.5px solid #5b3a1a;
+  box-shadow: 0 3px 0 #5b3a1a, 0 6px 12px rgba(0,0,0,0.2);
+  padding: 4px 11px;
+  border-radius: 999px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+  gap: 6px;
+  color: #1e293b;
 }
-.hud-score-p1 { font-size: 1.2rem; font-weight: 900; color: #38bdf8; }
-.hud-score-p2 { font-size: 1.2rem; font-weight: 900; color: #ef4444; }
-.hud-timer { font-size: 1.05rem; font-weight: 800; color: #fde047; }
+.hud-score-p1 { font-size: 1.1rem; font-weight: 800; color: #0284c7; }
+.hud-score-p2 { font-size: 1.1rem; font-weight: 800; color: #dc2626; }
+.hud-timer { font-size: 0.95rem; font-weight: 800; color: #d97706; }
 
-/* BOTTOM CONTROLS & ENERGY */
+/* CARTOON BOTTOM FARM DECK & GRASS POWER */
 #controlsBottom {
   position: absolute;
   bottom: 8px;
@@ -73,67 +82,70 @@ canvas {
   z-index: 10;
 }
 .energy-bar-wrap {
-  background: rgba(15, 23, 42, 0.85);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  border-radius: 12px;
-  padding: 4px 8px;
+  background: #fffdf5;
+  border: 2.5px solid #5b3a1a;
+  box-shadow: 0 3px 0 #5b3a1a;
+  border-radius: 999px;
+  padding: 4px 10px;
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.energy-icon { font-size: 1.1rem; }
+.energy-icon { font-size: 1.05rem; }
 .energy-track {
   flex: 1;
-  height: 10px;
-  background: rgba(0, 0, 0, 0.6);
-  border-radius: 6px;
+  height: 12px;
+  background: #e2e8f0;
+  border: 2px solid #cbd5e1;
+  border-radius: 999px;
   overflow: hidden;
   position: relative;
 }
 .energy-fill {
   height: 100%;
   width: 50%;
-  background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
-  border-radius: 6px;
+  background: linear-gradient(180deg, #86efac 0%, #22c55e 50%, #16a34a 100%);
+  border-radius: 999px;
   transition: width 0.1s linear;
-  box-shadow: 0 0 10px rgba(16, 185, 129, 0.8);
 }
-.energy-val { font-size: 0.75rem; font-weight: 900; color: #34d399; min-width: 38px; text-align: right; }
+.energy-val { font-size: 0.74rem; font-weight: 800; color: #15803d; min-width: 42px; text-align: right; }
 
 .cards-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  gap: 7px;
 }
 .sheep-card {
-  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-  border: 2px solid rgba(255, 255, 255, 0.15);
-  border-radius: 14px;
+  background: linear-gradient(180deg, #ffffff 0%, #fef9c3 100%);
+  border: 2.5px solid #5b3a1a;
+  border-bottom: 5px solid #5b3a1a;
+  border-radius: 18px;
   padding: 6px 4px;
   text-align: center;
   cursor: pointer;
-  transition: all 0.15s ease;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.14s ease;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.22);
 }
 .sheep-card.selected {
-  border-color: #38bdf8;
-  background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
-  box-shadow: 0 0 16px rgba(56, 189, 248, 0.6);
-  transform: translateY(-3px);
+  border-color: #0284c7;
+  border-bottom-color: #0369a1;
+  background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%);
+  box-shadow: 0 0 0 2px #fff, 0 6px 14px rgba(2, 132, 199, 0.4);
+  transform: translateY(-4px) scale(1.03);
 }
 .sheep-card.disabled {
-  opacity: 0.45;
-  filter: grayscale(0.8);
+  opacity: 0.55;
+  filter: saturate(0.4);
 }
-.card-icon { font-size: 1.5rem; line-height: 1.1; margin-bottom: 2px; }
-.card-title { font-size: 0.72rem; font-weight: 800; color: #e2e8f0; }
-.card-cost { font-size: 0.68rem; font-weight: 900; color: #34d399; }
+.card-icon { font-size: 1.45rem; line-height: 1.1; margin-bottom: 2px; }
+.card-title { font-size: 0.74rem; font-weight: 800; color: #1e293b; }
+.card-cost { font-size: 0.68rem; font-weight: 800; color: #15803d; }
 
 /* Modals */
 .game-modal {
   position: absolute;
   inset: 0;
-  background: rgba(7, 11, 22, 0.92);
+  background: rgba(20, 83, 45, 0.65);
   backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
@@ -143,14 +155,16 @@ canvas {
 }
 .game-modal.hidden { display: none !important; }
 .modal-box {
-  background: linear-gradient(180deg, #164e63 0%, #082f49 100%);
-  border: 2px solid rgba(56, 189, 248, 0.45);
-  border-radius: 24px;
-  padding: 26px 20px;
+  background: linear-gradient(180deg, #fffdf5 0%, #fef3c7 100%);
+  border: 3px solid #5b3a1a;
+  border-bottom: 7px solid #5b3a1a;
+  color: #1e293b;
+  border-radius: 26px;
+  padding: 24px 20px;
   text-align: center;
   max-width: 320px;
   width: 100%;
-  box-shadow: 0 20px 45px rgba(0,0,0,0.85), 0 0 35px rgba(56,189,248,0.3);
+  box-shadow: 0 20px 45px rgba(0,0,0,0.45);
   animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 @keyframes popIn {
@@ -158,75 +172,41 @@ canvas {
   100% { transform: scale(1); opacity: 1; }
 }
 .modal-title {
-  font-size: 1.6rem;
+  font-size: 1.55rem;
   font-weight: 900;
   margin-bottom: 6px;
-  color: #38bdf8;
+  color: #15803d;
   letter-spacing: 0.02em;
 }
 .modal-sub {
-  font-size: 0.82rem;
-  color: #cbd5e1;
+  font-size: 0.84rem;
+  color: #57534e;
   margin-bottom: 18px;
   line-height: 1.4;
 }
 .btn-primary {
-  background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
   color: #fff;
-  border: none;
-  border-radius: 16px;
+  border: 2.5px solid #14532d;
+  border-bottom: 5px solid #14532d;
+  border-radius: 18px;
   font-size: 1.05rem;
   font-weight: 800;
-  padding: 12px 24px;
+  padding: 11px 24px;
   width: 100%;
   cursor: pointer;
-  box-shadow: 0 6px 20px rgba(56, 189, 248, 0.4);
+  text-shadow: 0 1px 2px rgba(0,0,0,0.3);
   transition: transform 0.1s ease;
 }
-.btn-primary:active { transform: scale(0.96); }
+.btn-primary:active { transform: translateY(2px); }
 </style>
 
 <style id="arenaThemeSyncCss">
-body:not(.theme-light) { background: #000000 !important; }
-body.theme-light { background: #f7f4ef !important; color: #1c1b18 !important; }
-body.theme-light #gameContainer,
-body.theme-light .game-container {
-  background: linear-gradient(180deg, #faf8f4 0%, #f2ebe0 100%) !important;
-  border-color: rgba(28, 27, 24, 0.14) !important;
-  box-shadow: 0 12px 32px rgba(28, 27, 24, 0.12) !important;
-}
-body.theme-light .hud-pill,
-body.theme-light .hud-box,
-body.theme-light .score-pill,
-body.theme-light .stat-pill,
-body.theme-light .top,
-body.theme-light #oppBar {
-  background: rgba(255, 255, 255, 0.94) !important;
-  border: 1.5px solid rgba(28, 27, 24, 0.12) !important;
-  color: #1c1b18 !important;
-  box-shadow: 0 4px 14px rgba(28, 27, 24, 0.08) !important;
-}
-body.theme-light .hud-score { color: #d95338 !important; text-shadow: none !important; }
-body.theme-light .hud-stage,
-body.theme-light .hud-level,
-body.theme-light .hud-wave { color: #1c1b18 !important; }
-body.theme-light .hud-timer { color: #059669 !important; }
-body.theme-light .game-modal,
-body.theme-light .modal-overlay { background: rgba(247, 244, 239, 0.88) !important; }
-body.theme-light .modal-card,
-body.theme-light .modal-box,
-body.theme-light .color-picker-box {
-  background: #ffffff !important;
-  color: #1c1b18 !important;
-  border-color: rgba(28, 27, 24, 0.14) !important;
-  box-shadow: 0 20px 50px rgba(28, 27, 24, 0.18) !important;
-}
-body.theme-light .modal-sub,
-body.theme-light .opp-info { color: #6e6a61 !important; }
-body.theme-light #btnCloseGameOver {
-  background: #f2efe9 !important;
-  color: #1c1b18 !important;
-  border-color: rgba(28, 27, 24, 0.16) !important;
+body:not(.theme-light) { background: #14532d !important; }
+body.theme-light { background: #dcfce7 !important; color: #1e293b !important; }
+body.theme-light .modal-box {
+  background: linear-gradient(180deg, #ffffff 0%, #fef9c3 100%) !important;
+  color: #1e293b !important;
 }
 </style>
 </head>
@@ -238,15 +218,15 @@ body.theme-light #btnCloseGameOver {
   <!-- TOP HUD -->
   <div id="hudTop">
     <div class="hud-card">
-      <span style="font-size:0.72rem; color:#38bdf8; font-weight:800;">YOU HP</span>
+      <span style="font-size:0.72rem; color:#0284c7; font-weight:800;">YOU</span>
       <span class="hud-score-p1" id="scoreP1">100</span>
     </div>
-    <div class="hud-card" style="font-weight:900; font-size:0.85rem; color:#fde047; letter-spacing:0.04em;">
-      ⚔️ VS ⚔️
+    <div class="hud-card" style="font-weight:900; font-size:0.84rem; color:#d97706; letter-spacing:0.04em;">
+      🌼 VS 🌼
     </div>
     <div class="hud-card">
       <span class="hud-score-p2" id="scoreP2">100</span>
-      <span style="font-size:0.72rem; color:#ef4444; font-weight:800;" id="oppNameLabel">BLACK RAM</span>
+      <span style="font-size:0.72rem; color:#dc2626; font-weight:800;" id="oppNameLabel">RIVAL</span>
     </div>
   </div>
 
@@ -367,11 +347,55 @@ const Sound = {
 const cvs = document.getElementById('cvs');
 const ctx = cvs.getContext('2d');
 let W = 360, H = 640;
+let pastureTick = 0;
+let meadowFlowers = [];
+let meadowTufts = [];
+let meadowPebbles = [];
+let meadowButterflies = [
+  { x: 90, y: 180, vx: 0.55, vy: 0.25, col: '#fde047', wing: 0 },
+  { x: 260, y: 340, vx: -0.45, vy: -0.2, col: '#f472b6', wing: 1.5 }
+];
+
+function buildPastureDecor() {
+  meadowFlowers = [];
+  meadowTufts = [];
+  meadowPebbles = [];
+  const fCols = ['#ffffff', '#fef08a', '#f9a8d4', '#bae6fd'];
+  const lw = Math.max(40, W / 5);
+  for (let i = 0; i < 28; i++) {
+    const lane = i % 5;
+    const edgeSide = i % 2 === 0 ? 5 : lw - 5;
+    meadowFlowers.push({
+      x: lane * lw + edgeSide + ((i * 13) % 7) - 3,
+      y: 78 + ((i * 53) % Math.max(120, H - 195)),
+      r: 3.2 + (i % 3) * 0.8,
+      color: fCols[i % fCols.length],
+      phase: i * 0.7
+    });
+  }
+  for (let i = 0; i < 22; i++) {
+    meadowTufts.push({
+      x: 12 + ((i * 71) % Math.max(60, W - 24)),
+      y: 74 + ((i * 61) % Math.max(120, H - 185)),
+      s: 4 + (i % 3)
+    });
+  }
+  for (let l = 0; l < 5; l++) {
+    for (let p = 0; p < 8; p++) {
+      meadowPebbles.push({
+        x: l * lw + lw * 0.5 + (((p * 29 + l * 17) % 24) - 12),
+        y: 84 + p * Math.max(28, (H - 205) / 8),
+        r: 1.8 + (p % 3) * 0.7
+      });
+    }
+  }
+}
 
 function resize() {
   const container = document.getElementById('gameContainer');
   W = cvs.width = container.clientWidth;
   H = cvs.height = container.clientHeight;
+  buildPastureDecor();
 }
 window.addEventListener('resize', resize);
 resize();
@@ -828,44 +852,206 @@ function finishGame() {
   } catch (_) {}
 }
 
-// ----------------- DRAWING ENGINE (HAGO CARTOON STYLE) -----------------
+// ----------------- DRAWING ENGINE (CUTE KID-FRIENDLY CARTOON MEADOW) -----------------
+function drawCartoonCloud(cx, cy, scale) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.beginPath();
+  ctx.arc(-14, 4, 11, 0, Math.PI * 2);
+  ctx.arc(0, -2, 14, 0, Math.PI * 2);
+  ctx.arc(15, 4, 10, 0, Math.PI * 2);
+  ctx.roundRect(-24, 2, 48, 12, 6);
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawPasture() {
-  ctx.fillStyle = '#15803d';
+  pastureTick++;
+
+  // 1. Vibrant Spring Meadow Base
+  const grassBg = ctx.createLinearGradient(0, 48, 0, H);
+  grassBg.addColorStop(0, '#7de353');
+  grassBg.addColorStop(0.5, '#62d13d');
+  grassBg.addColorStop(1, '#4db92d');
+  ctx.fillStyle = grassBg;
   ctx.fillRect(0, 0, W, H);
+
+  // 2. Cheerful Top Storybook Sky & Fluffy Clouds behind Rival Barn
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, 62);
+  skyGrad.addColorStop(0, '#7dd3fc');
+  skyGrad.addColorStop(1, '#bae6fd');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, 56);
+
+  // Smiling Golden Sun peek in upper center-right
+  ctx.fillStyle = '#fde047';
+  ctx.beginPath();
+  ctx.arc(W * 0.5, 22, 18, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(254, 240, 138, 0.4)';
+  ctx.beginPath();
+  ctx.arc(W * 0.5, 22, 24, 0, Math.PI * 2);
+  ctx.fill();
+
+  const drift = (pastureTick * 0.15) % (W + 80);
+  drawCartoonCloud((drift - 40), 22, 0.78);
+  drawCartoonCloud(((drift + W * 0.55) % (W + 80)) - 40, 34, 0.62);
+
+  // Bottom Sky-Blue Barn Meadow Cushion behind deck
+  ctx.fillStyle = '#3ca124';
+  ctx.fillRect(0, H - 86, W, 86);
 
   const lw = getLaneWidth();
 
-  // Draw 5 Lane Paths
+  // 3. Draw 5 Pastel Alternating Grass Lanes & Sandy Stepping Paths
   for (let l = 0; l < NUM_LANES; l++) {
     const lx = l * lw;
-    // Dirt track in center of lane
-    ctx.fillStyle = (l % 2 === 0) ? '#166534' : '#14532d';
-    ctx.fillRect(lx, 0, lw, H);
+    ctx.fillStyle = (l % 2 === 0) ? 'rgba(134, 239, 172, 0.22)' : 'rgba(22, 101, 52, 0.08)';
+    ctx.fillRect(lx, 54, lw, H - 140);
 
-    ctx.fillStyle = 'rgba(217, 119, 6, 0.16)';
-    ctx.fillRect(lx + 8, 50, lw - 16, H - 120);
-
-    // Wooden Fence Posts
-    ctx.strokeStyle = 'rgba(120, 53, 15, 0.55)';
-    ctx.lineWidth = 3;
+    // Sunny soft sandy footpath down lane center
+    const pathPad = Math.max(7, lw * 0.14);
+    ctx.fillStyle = '#f2cc84';
     ctx.beginPath();
-    ctx.moveTo(lx, 50); ctx.lineTo(lx, H - 70);
+    ctx.roundRect(lx + pathPad, 58, lw - pathPad * 2, H - 146, 14);
+    ctx.fill();
+
+    // Inner bright trail stripe
+    ctx.fillStyle = 'rgba(255, 251, 235, 0.35)';
+    ctx.beginPath();
+    ctx.roundRect(lx + pathPad + 4, 62, lw - pathPad * 2 - 8, H - 154, 10);
+    ctx.fill();
+  }
+
+  // Soft Sandy Path Pebbles
+  ctx.fillStyle = 'rgba(180, 120, 45, 0.25)';
+  for (let i = 0; i < meadowPebbles.length; i++) {
+    const pb = meadowPebbles[i];
+    ctx.beginPath();
+    ctx.arc(pb.x, pb.y, pb.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 4. Grass Blade Tufts
+  ctx.strokeStyle = '#15803d';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < meadowTufts.length; i++) {
+    const tf = meadowTufts[i];
+    ctx.beginPath();
+    ctx.moveTo(tf.x, tf.y);
+    ctx.lineTo(tf.x - 3, tf.y - tf.s);
+    ctx.moveTo(tf.x, tf.y);
+    ctx.lineTo(tf.x + 1, tf.y - tf.s - 2);
+    ctx.moveTo(tf.x, tf.y);
+    ctx.lineTo(tf.x + 4, tf.y - tf.s);
     ctx.stroke();
   }
 
-  // Top Rival Barn Goal Line
-  ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
-  ctx.fillRect(0, 50, W, 20);
-  ctx.strokeStyle = '#ef4444';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(0, 50, W, 20);
+  // 5. Cute Swaying Wildflowers & Daisies
+  for (let i = 0; i < meadowFlowers.length; i++) {
+    const fl = meadowFlowers[i];
+    const sway = Math.sin(pastureTick * 0.05 + fl.phase) * 1.4;
+    const fx = fl.x + sway;
+    const fy = fl.y;
+    ctx.fillStyle = fl.color;
+    for (let p = 0; p < 5; p++) {
+      const a = (p / 5) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(fx + Math.cos(a) * fl.r * 0.85, fy + Math.sin(a) * fl.r * 0.85, fl.r * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(fx, fy, fl.r * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
-  // Bottom Player Barn Goal Line
-  ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
-  ctx.fillRect(0, H - 95, W, 20);
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(0, H - 95, W, 20);
+  // 6. Crisp White Cartoon Picket Fence Lane Dividers
+  for (let l = 1; l < NUM_LANES; l++) {
+    const fx = l * lw;
+    // Wooden horizontal rail shadow + plank
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(fx - 2, 62, 4, H - 154);
+
+    // Repeating white fence posts with rounded caps
+    for (let py = 68; py < H - 96; py += 38) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+      ctx.beginPath();
+      ctx.roundRect(fx - 3.5, py + 2, 7, 16, 3);
+      ctx.fill();
+
+      ctx.fillStyle = '#fffdf7';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(fx - 4, py, 8, 16, 3.5);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  // 7. Top Rival Barn Fence Gate (Red & Cream Barn Header)
+  ctx.fillStyle = '#dc2626';
+  ctx.fillRect(0, 48, W, 20);
+  ctx.fillStyle = '#fef2f2';
+  for (let bx = 12; bx < W; bx += 26) {
+    ctx.beginPath();
+    ctx.moveTo(bx - 10, 48);
+    ctx.lineTo(bx + 4, 48);
+    ctx.lineTo(bx - 4, 68);
+    ctx.lineTo(bx - 18, 68);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.strokeStyle = '#7f1d1d';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(0, 48, W, 20);
+
+  // 8. Bottom Player Barn Fence Gate (Sky-Blue & Cream Gate + Subtle Arrows)
+  ctx.fillStyle = '#0284c7';
+  ctx.fillRect(0, H - 102, W, 20);
+  ctx.fillStyle = '#e0f2fe';
+  for (let bx = 12; bx < W; bx += 26) {
+    ctx.beginPath();
+    ctx.moveTo(bx - 10, H - 102);
+    ctx.lineTo(bx + 4, H - 102);
+    ctx.lineTo(bx - 4, H - 82);
+    ctx.lineTo(bx - 18, H - 82);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.strokeStyle = '#075985';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(0, H - 102, W, 20);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 10px Fredoka, sans-serif';
+  ctx.textAlign = 'center';
+  for (let l = 0; l < NUM_LANES; l++) {
+    ctx.fillText('▲', l * lw + lw / 2, H - 89);
+  }
+
+  // 9. Cute Fluttering Cartoon Butterflies
+  meadowButterflies.forEach((bf) => {
+    bf.x += bf.vx;
+    bf.y += bf.vy + Math.sin(pastureTick * 0.08 + bf.wing) * 0.25;
+    if (bf.x < 16 || bf.x > W - 16) bf.vx *= -1;
+    if (bf.y < 90 || bf.y > H - 130) bf.vy *= -1;
+    const flap = Math.abs(Math.sin(pastureTick * 0.22 + bf.wing)) * 4 + 2;
+    ctx.save();
+    ctx.translate(bf.x, bf.y);
+    ctx.fillStyle = bf.col;
+    ctx.beginPath();
+    ctx.ellipse(-flap * 0.6, -2, flap, 3.2, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(flap * 0.6, -2, flap, 3.2, 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(-0.8, -4, 1.6, 7);
+    ctx.restore();
+  });
 }
 
 // Draw Expressive Chibi Cartoon Sheep

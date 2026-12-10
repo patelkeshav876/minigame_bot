@@ -3,89 +3,190 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>8-Ball Pool</title>
+<link rel="stylesheet" href="../_shared/modern_game_shell.css?v=20261210_6">
 <style>
-*{box-sizing:border-box;margin:0;padding:0;user-select:none;}
-body{background:#090d16;color:#fff;font-family:'Segoe UI',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;}
-#cvs{background:#065f46;border:10px solid #78350f;border-radius:18px;box-shadow:0 0 25px rgba(0,0,0,0.6);width:100%;max-width:360px;aspect-ratio:3/4;touch-action:none;}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:12px;gap:10px;}
+.top{width:100%;max-width:360px;display:flex;justify-content:space-between;align-items:center;}
+.b-title{font-weight:900;font-size:1.05rem;color:#10b981;}
+.b-stats{display:flex;gap:10px;font-size:0.82rem;font-weight:800;}
+.b-pill{background:var(--gp-surface-2);padding:4px 10px;border-radius:999px;border:1px solid var(--gp-border);}
+#cvs{background:radial-gradient(circle at 50% 45%,#0b7a59 0%,#05543d 75%,#033c2b 100%);border:10px solid #6b3410 !important;border-radius:20px;width:100%;max-width:360px;aspect-ratio:3/4;touch-action:none;}
+.hint{color:var(--gp-muted);font-size:0.78rem;font-weight:700;}
 </style>
+<script src="../_shared/modern_game_shell.js?v=20261210_6"></script>
 </head>
 <body>
-<div style="font-weight:900;color:#10b981;margin-bottom:6px;">🎱 8-BALL BILLIARDS</div>
+<div class="top">
+  <span class="b-title">🎱 8-BALL POOL</span>
+  <div class="b-stats">
+    <span class="b-pill">POCKETED <strong id="bScore">0</strong>/6</span>
+    <span class="b-pill">SHOTS <strong id="bShots">0</strong></span>
+  </div>
+</div>
 <canvas id="cvs" width="340" height="460"></canvas>
-<div style="color:#94a3b8;font-size:0.8rem;margin-top:6px;">Drag back cue to aim & shoot!</div>
+<div style="display:flex;align-items:center;justify-content:space-between;width:100%;max-width:360px;">
+  <span class="hint">Drag back cue to aim &amp; release!</span>
+  <button type="button" class="btn" onclick="init()" style="padding:7px 14px;font-size:0.78rem;">↻ Re-Rack</button>
+</div>
 <script>
 const cvs = document.getElementById('cvs'), ctx = cvs.getContext('2d');
-let balls = [
-  {x: 170, y: 350, vx: 0, vy: 0, r: 9, color: '#fff', cue: true},
-  {x: 170, y: 150, vx: 0, vy: 0, r: 9, color: '#ef4444'},
-  {x: 160, y: 135, vx: 0, vy: 0, r: 9, color: '#facc15'},
-  {x: 180, y: 135, vx: 0, vy: 0, r: 9, color: '#38bdf8'},
-  {x: 150, y: 120, vx: 0, vy: 0, r: 9, color: '#10b981'},
-  {x: 170, y: 120, vx: 0, vy: 0, r: 9, color: '#000'},
-  {x: 190, y: 120, vx: 0, vy: 0, r: 9, color: '#a855f7'}
-];
-let aiming = false, startP = {x:0, y:0}, curP = {x:0, y:0};
+const POCKETS = [[14,14],[326,14],[12,230],[328,230],[14,446],[326,446]];
+let balls = [], aiming = false, startP = {x:0,y:0}, curP = {x:0,y:0}, pocketedCount = 0, shots = 0, over = false;
+
+function init() {
+  balls = [
+    {x: 170, y: 356, vx: 0, vy: 0, r: 9.5, color: '#ffffff', cue: true, num: ''},
+    {x: 170, y: 152, vx: 0, vy: 0, r: 9.5, color: '#ef4444', num: '1'},
+    {x: 159, y: 134, vx: 0, vy: 0, r: 9.5, color: '#facc15', num: '2'},
+    {x: 181, y: 134, vx: 0, vy: 0, r: 9.5, color: '#38bdf8', num: '3'},
+    {x: 148, y: 116, vx: 0, vy: 0, r: 9.5, color: '#10b981', num: '4'},
+    {x: 170, y: 116, vx: 0, vy: 0, r: 9.5, color: '#111827', num: '8'},
+    {x: 192, y: 116, vx: 0, vy: 0, r: 9.5, color: '#a855f7', num: '5'}
+  ];
+  aiming = false; pocketedCount = 0; shots = 0; over = false;
+  updateHud();
+}
+function updateHud() {
+  document.getElementById('bScore').textContent = pocketedCount;
+  document.getElementById('bShots').textContent = shots;
+}
+function allStopped() {
+  return balls.every(b => Math.hypot(b.vx, b.vy) < 0.14);
+}
 cvs.addEventListener('pointerdown', e => {
-  let rect = cvs.getBoundingClientRect();
+  if (over || !allStopped()) return;
+  const rect = cvs.getBoundingClientRect();
   startP = {x: (e.clientX - rect.left)*(340/rect.width), y: (e.clientY - rect.top)*(460/rect.height)};
   curP = {...startP}; aiming = true;
 });
 cvs.addEventListener('pointermove', e => {
   if (!aiming) return;
-  let rect = cvs.getBoundingClientRect();
+  const rect = cvs.getBoundingClientRect();
   curP = {x: (e.clientX - rect.left)*(340/rect.width), y: (e.clientY - rect.top)*(460/rect.height)};
 });
-cvs.addEventListener('pointerup', () => {
+window.addEventListener('pointerup', () => {
   if (!aiming) return;
   aiming = false;
-  let dx = startP.x - curP.x, dy = startP.y - curP.y;
-  let cue = balls[0];
-  cue.vx = dx * 0.12; cue.vy = dy * 0.12;
+  const dx = startP.x - curP.x, dy = startP.y - curP.y;
+  const mag = Math.hypot(dx, dy);
+  if (mag < 6) return;
+  const clamp = Math.min(mag, 120) / mag;
+  const cue = balls[0];
+  cue.vx = dx * clamp * 0.14;
+  cue.vy = dy * clamp * 0.14;
+  shots++;
+  updateHud();
 });
+
 function update() {
-  balls.forEach(b => {
+  for (let i = balls.length - 1; i >= 0; i--) {
+    const b = balls[i];
     b.x += b.vx; b.y += b.vy;
     b.vx *= 0.985; b.vy *= 0.985;
-    if (b.x < b.r || b.x > 340 - b.r) b.vx = -b.vx;
-    if (b.y < b.r || b.y > 460 - b.r) b.vy = -b.vy;
-  });
-  // Collision
-  for(let i=0; i<balls.length; i++) {
-    for(let j=i+1; j<balls.length; j++) {
-      let b1 = balls[i], b2 = balls[j];
-      let dx = b2.x - b1.x, dy = b2.y - b1.y, dist = Math.hypot(dx, dy);
-      if (dist < b1.r + b2.r && dist > 0) {
-        let nx = dx/dist, ny = dy/dist;
-        let kx = b1.vx - b2.vx, ky = b1.vy - b2.vy;
-        let p = 2 * (nx * kx + ny * ky) / 2;
+    if (Math.abs(b.vx) < 0.04) b.vx = 0;
+    if (Math.abs(b.vy) < 0.04) b.vy = 0;
+
+    // Check Pockets
+    let sunk = false;
+    for (const [px, py] of POCKETS) {
+      if (Math.hypot(b.x - px, b.y - py) < 16) {
+        sunk = true;
+        break;
+      }
+    }
+    if (sunk) {
+      if (b.cue) {
+        b.x = 170; b.y = 356; b.vx = 0; b.vy = 0;
+      } else {
+        balls.splice(i, 1);
+        pocketedCount++;
+        updateHud();
+        if (balls.length === 1 && !over) {
+          over = true;
+          setTimeout(() => alert('Table Cleared in ' + shots + ' shots! 🏆'), 180);
+        }
+      }
+      continue;
+    }
+
+    if (b.x < b.r + 4) { b.x = b.r + 4; b.vx = Math.abs(b.vx) * 0.92; }
+    if (b.x > 340 - b.r - 4) { b.x = 340 - b.r - 4; b.vx = -Math.abs(b.vx) * 0.92; }
+    if (b.y < b.r + 4) { b.y = b.r + 4; b.vy = Math.abs(b.vy) * 0.92; }
+    if (b.y > 460 - b.r - 4) { b.y = 460 - b.r - 4; b.vy = -Math.abs(b.vy) * 0.92; }
+  }
+
+  for (let i = 0; i < balls.length; i++) {
+    for (let j = i + 1; j < balls.length; j++) {
+      const b1 = balls[i], b2 = balls[j];
+      const dx = b2.x - b1.x, dy = b2.y - b1.y, dist = Math.hypot(dx, dy);
+      const minD = b1.r + b2.r;
+      if (dist < minD && dist > 0) {
+        const nx = dx / dist, ny = dy / dist;
+        const overlap = (minD - dist) * 0.5;
+        b1.x -= nx * overlap; b1.y -= ny * overlap;
+        b2.x += nx * overlap; b2.y += ny * overlap;
+        const kx = b1.vx - b2.vx, ky = b1.vy - b2.vy;
+        const p = nx * kx + ny * ky;
         b1.vx -= p * nx; b1.vy -= p * ny;
         b2.vx += p * nx; b2.vy += p * ny;
       }
     }
   }
 }
+
 function draw() {
-  ctx.clearRect(0,0,340,460);
+  ctx.clearRect(0, 0, 340, 460);
+  // Subtle Felt Marking Lines
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(16, 356); ctx.lineTo(324, 356);
+  ctx.stroke();
+
   // Pockets
-  ctx.fillStyle = '#000';
-  [[12,12],[328,12],[12,230],[328,230],[12,448],[328,448]].forEach(([x,y])=>{
-    ctx.beginPath(); ctx.arc(x,y,14,0,Math.PI*2); ctx.fill();
+  POCKETS.forEach(([x, y]) => {
+    ctx.fillStyle = '#021610';
+    ctx.beginPath(); ctx.arc(x, y, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ca8a04'; ctx.lineWidth = 2; ctx.stroke();
   });
-  // Balls
+
+  // Balls with glossy specular highlight
   balls.forEach(b => {
-    ctx.fillStyle = b.color; ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 4;
-    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2); ctx.fill();
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.arc(b.x + 1.5, b.y + 2, b.r, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = b.color;
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+
+    if (!b.cue) {
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(b.x, b.y, 4.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#111';
+      ctx.font = 'bold 6.5px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(b.num, b.x, b.y + 0.5);
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.38)';
+    ctx.beginPath(); ctx.arc(b.x - b.r * 0.3, b.y - b.r * 0.3, b.r * 0.28, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
   });
-  // Aim Line
-  if (aiming) {
-    let cue = balls[0];
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.setLineDash([4,4]);
+
+  if (aiming && balls[0]) {
+    const cue = balls[0];
+    const dx = startP.x - curP.x, dy = startP.y - curP.y;
+    const pwr = Math.min(Math.hypot(dx, dy), 120) / 120;
+    ctx.strokeStyle = pwr > 0.7 ? '#f97316' : '#facc15';
+    ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
     ctx.beginPath(); ctx.moveTo(cue.x, cue.y);
-    ctx.lineTo(cue.x + (startP.x - curP.x)*2, cue.y + (startP.y - curP.y)*2);
+    ctx.lineTo(cue.x + dx * 1.9, cue.y + dy * 1.9);
     ctx.stroke(); ctx.setLineDash([]);
   }
 }
+
 function loop() { update(); draw(); requestAnimationFrame(loop); }
+init();
 loop();
 </script>
 </body>

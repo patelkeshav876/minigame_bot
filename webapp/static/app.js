@@ -17,21 +17,33 @@
   }
   window.escapeHtml = escapeHtml;
 
-  // Clean SVG chess pieces inspired by classic vector tournament sets
+  // Classic Staunton tournament SVG chess pieces matching Lichess / Figma design
   function pieceSvg(code) {
     const isWhite = code === code.toUpperCase();
-    const fill = isWhite ? "#ffffff" : "#18181b";
-    const stroke = isWhite ? "#1e293b" : "#e2e8f0";
+    const fill = isWhite ? "#ffffff" : "#181a1f";
+    const stroke = isWhite ? "#1e1e1c" : "#111216";
+    const detail = isWhite ? "#1e1e1c" : "#e5e7eb";
     const t = code.toLowerCase();
-    const shapes = {
-      p: `<circle cx="22.5" cy="14" r="5.5"/><path d="M16 32c0-5 3-9 6.5-9s6.5 4 6.5 9H16z"/><rect x="13" y="33" width="19" height="4" rx="2"/>`,
-      r: `<path d="M13 10h4v4h3.5v-4h4v4H28v-4h4v8l-3 3v11H16V21l-3-3v-8z"/><rect x="12" y="33" width="21" height="4" rx="2"/>`,
-      n: `<path d="M14 33l2-11-3-3 6-8 4-2 2 3c4 1 7 5 7 10v11H14z"/><circle cx="20" cy="15" r="1.4" fill="${stroke}"/>`,
-      b: `<ellipse cx="22.5" cy="17" rx="6" ry="9"/><circle cx="22.5" cy="7" r="2.2"/><path d="M14 33l3-7h11l3 7H14z"/>`,
-      q: `<path d="M10 15l5 13h15l5-13-7 6-5.5-9-5.5 9-7-6z"/><circle cx="10" cy="13" r="2"/><circle cx="22.5" cy="10" r="2.2"/><circle cx="35" cy="13" r="2"/><rect x="13" y="31" width="19" height="5" rx="2"/>`,
-      k: `<path d="M21 6h3v5h5v3h-5v4h-3v-4h-5v-3h5V6z"/><path d="M13 21c0-4 4-7 9.5-7s9.5 3 9.5 7l-3 10H16l-3-10z"/><rect x="13" y="32" width="19" height="5" rx="2"/>`,
-    };
-    return `<svg viewBox="0 0 45 45" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round">${shapes[t] || ""}</svg>`;
+
+    if (t === "p") {
+      return `<svg viewBox="0 0 45 45" class="chess-staunton-svg"><path d="M 22.5,9 C 19.6,9 17.5,11.1 17.5,13.9 C 17.5,15.6 18.3,17.1 19.4,18 C 16.4,19.7 15.2,23 15.2,26.1 C 15.2,28.1 16.2,29.7 17.4,30.8 C 14.3,32.3 12.2,35.4 12.2,39.5 L 32.8,39.5 C 32.8,35.4 30.7,32.3 27.6,30.8 C 28.8,29.7 29.8,28.1 29.8,26.1 C 29.8,23 28.6,19.7 25.6,18 C 26.7,17.1 27.5,15.6 27.5,13.9 C 27.5,11.1 25.4,9 22.5,9 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M 16.8,30.6 L 28.2,30.6" fill="none" stroke="${detail}" stroke-width="1.3" stroke-linecap="round" opacity="0.85"/></svg>`;
+    }
+    if (t === "r") {
+      return `<svg viewBox="0 0 45 45" class="chess-staunton-svg"><g fill="${fill}" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M 9,39 L 36,39 L 36,36 L 9,36 L 9,39 Z"/><path d="M 12.5,32 L 14,29.5 L 31,29.5 L 32.5,32 L 12.5,32 Z"/><path d="M 12,36 L 12,32 L 33,32 L 33,36 L 12,36 Z"/><path d="M 14,29.5 L 14,16.5 L 31,16.5 L 31,29.5 L 14,29.5 Z"/><path d="M 14,16.5 L 11,14 L 34,14 L 31,16.5 L 14,16.5 Z"/><path d="M 11,14 L 11,9 L 15,9 L 15,11 L 20,11 L 20,9 L 25,9 L 25,11 L 30,11 L 30,9 L 34,9 L 34,14 L 11,14 Z"/></g><g fill="none" stroke="${detail}" stroke-width="1.2" stroke-linecap="round" opacity="0.9"><path d="M 12,35.5 L 33,35.5"/><path d="M 13,31.5 L 32,31.5"/><path d="M 14,29.2 L 31,29.2"/><path d="M 14,16.8 L 31,16.8"/><path d="M 11.5,14 L 33.5,14"/></g></svg>`;
+    }
+    if (t === "n") {
+      return `<svg viewBox="0 0 45 45" class="chess-staunton-svg"><g fill="${fill}" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18 Z"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.96,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 6,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.51 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.01 21,7 C 22,7 22,10 22,10 Z"/><path d="M 9.5,25.5 A 0.6,0.6 0 1,1 8.4,25.5 Z" fill="${detail}" stroke="none"/><path d="M 14.9,15.3 A 0.7,1.4 -30 1,1 13.7,16.1 Z" fill="${detail}" stroke="none"/></g><path d="M 24.55,10.4 L 24.1,11.85 L 24.6,12 C 27.75,13 30.25,14.49 32.5,18.75 C 34.75,23.01 35.75,29.06 35.25,39 L 35.2,39.5 L 37.45,39.5 L 37.5,39 C 38,28.94 36.62,22.15 34.25,17.66 C 31.88,13.17 28.46,11.02 25.06,10.5 L 24.55,10.4 Z" fill="${detail}" stroke="none" opacity="0.35"/></svg>`;
+    }
+    if (t === "b") {
+      return `<svg viewBox="0 0 45 45" class="chess-staunton-svg"><g fill="${fill}" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M 9,36 C 12.39,35.03 19.11,36.43 22.5,34 C 25.89,36.43 32.61,35.03 36,36 C 36,36 37.65,36.54 39,38 C 38.32,38.97 37.35,38.99 36,38.5 C 32.61,37.53 25.89,38.96 22.5,37.5 C 19.11,38.96 12.39,37.53 9,38.5 C 7.65,38.99 6.68,38.97 6,38 C 7.35,36.06 9,36 9,36 Z"/><path d="M 15,32 C 17.5,34.5 27.5,34.5 30,32 C 30.5,30.5 30,30 30,30 C 30,27.5 27.5,26 27.5,26 C 33,24.5 33.5,14.5 22.5,10.5 C 11.5,14.5 12,24.5 17.5,26 C 17.5,26 15,27.5 15,30 C 15,30 14.5,30.5 15,32 Z"/><circle cx="22.5" cy="8" r="2.4"/></g><g fill="none" stroke="${detail}" stroke-width="1.35" stroke-linecap="round"><path d="M 17.5,26 L 27.5,26"/><path d="M 15,30 L 30,30"/><path d="M 22.5,15.5 L 22.5,20.5"/><path d="M 20,18 L 25,18"/></g></svg>`;
+    }
+    if (t === "q") {
+      return `<svg viewBox="0 0 45 45" class="chess-staunton-svg"><g fill="${fill}" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.5"/><circle cx="14" cy="9" r="2.5"/><circle cx="22.5" cy="8" r="2.5"/><circle cx="31" cy="9" r="2.5"/><circle cx="39" cy="12" r="2.5"/><path d="M 9,26 C 17.5,24.5 30,24.5 36,26 L 38.5,13.5 L 31,25 L 30.7,10.9 L 25.5,24.5 L 22.5,10 L 19.5,24.5 L 14.3,10.9 L 14,25 L 6.5,13.5 L 9,26 Z"/><path d="M 9,26 C 9,28 10.5,28 11.5,30 C 12.5,31.5 12.5,31 12,33.5 C 10.5,34.5 10.5,36 10.5,36 C 9,37.5 11,38.5 11,38.5 C 17.5,39.5 27.5,39.5 34,38.5 C 34,38.5 35.5,37.5 34,36 C 34,36 34.5,34.5 33,33.5 C 32.5,31 32.5,31.5 33.5,30 C 34.5,28 36,28 36,26 C 27.5,24.5 17.5,24.5 9,26 Z"/></g><g fill="none" stroke="${detail}" stroke-width="1.3" stroke-linecap="round"><path d="M 11.5,30 C 15,29 30,29 33.5,30"/><path d="M 12,33.5 C 18,32.5 27,32.5 33,33.5"/><path d="M 10.5,36 C 15.5,35 29.5,35 34,36"/></g></svg>`;
+    }
+    if (t === "k") {
+      return `<svg viewBox="0 0 45 45" class="chess-staunton-svg"><g fill="none" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M 22.5,11.63 L 22.5,6"/><path d="M 20,8 L 25,8"/><path d="M 22.5,25 C 22.5,25 27,17.5 25.5,14.5 C 25.5,14.5 24.5,12 22.5,12 C 20.5,12 19.5,14.5 19.5,14.5 C 18,17.5 22.5,25 22.5,25 Z" fill="${fill}"/><path d="M 11.5,37 C 17,40.5 27,40.5 32.5,37 L 32.5,30 C 32.5,30 41.5,25.5 38.5,19.5 C 34.5,13 25,16 22.5,23.5 L 22.5,27 L 22.5,23.5 C 19,16 9.5,13 6.5,19.5 C 3.5,25.5 11.5,29.5 11.5,29.5 L 11.5,37 Z" fill="${fill}"/></g><g fill="none" stroke="${detail}" stroke-width="1.3" stroke-linecap="round"><path d="M 11.5,30 C 17,27 27,27 32.5,30"/><path d="M 11.5,33.5 C 17,30.5 27,30.5 32.5,33.5"/><path d="M 11.5,37 C 17,33.5 27,33.5 32.5,37"/></g></svg>`;
+    }
+    return "";
   }
 
   let state = {
@@ -90,7 +102,7 @@
     const sep = rawUrl.includes("?") ? "&" : "?";
     const theme = document.body.classList.contains("theme-light") ? "light" : "dark";
     const spd = getConfiguredGameSpeed();
-    return `${rawUrl}${sep}theme=${theme}&speed=${spd}`;
+    return `${rawUrl}${sep}theme=${theme}&speed=${spd}&v=20261210_7`;
   }
 
   // Initial apply
@@ -146,6 +158,9 @@
   });
 
   function teardownArenaIframe() {
+    views.match?.classList.remove("immersive-arena-fs");
+    try { if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); } catch (_) {}
+    try { window.screen?.orientation?.unlock?.(); } catch (_) {}
     const iframe = document.getElementById("arenaGameIframe");
     if (iframe) {
       try {
@@ -2603,7 +2618,9 @@
     }
 
     const isArcade = room.game_type === "knife_hit" || room.game_type === "fruit_slice" || room.game_type === "sheep_fight" || room.game_type === "virus_breaker";
+    const isImmersiveArena = room.game_type === "virus_breaker" || room.game_type === "fruit_slice";
     views.match.classList.toggle("arena-mode-arcade", isArcade);
+    views.match.classList.toggle("immersive-arena-fs", isImmersiveArena);
 
     const container = document.getElementById("boardContainer");
     if (!container) return;
@@ -4104,8 +4121,11 @@
   function exitGameToHome() {
     destroyGameIframe();
     state.currentGameUrl = "";
+    views.player?.classList.remove("immersive-fullscreen", "immersive-landscape");
     document.getElementById("playerPauseOverlay")?.classList.add("hidden");
     document.getElementById("gamePlayerLoader")?.classList.add("hidden");
+    try { if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); } catch (_) {}
+    try { window.screen?.orientation?.unlock?.(); } catch (_) {}
     try { tg?.exitFullscreen?.(); } catch (_) {}
     try { tg?.BackButton?.hide?.(); } catch (_) {}
     showView("home");
@@ -4155,6 +4175,11 @@
 
   function launchWebGame(title, url, icon = "🎮") {
     state.currentGameUrl = url;
+    const isImmersiveGame = /virus_breaker|fruit_slice/i.test(`${url} ${title}`);
+    const isFruitLandscape = /fruit_slice/i.test(`${url} ${title}`);
+    views.player?.classList.toggle("immersive-fullscreen", isImmersiveGame);
+    views.player?.classList.toggle("immersive-landscape", isFruitLandscape);
+
     const titleEl = document.getElementById("gamePlayerTitle");
     if (titleEl) titleEl.textContent = `${title}`;
     const pauseTitle = document.getElementById("pauseGameName");
@@ -4177,7 +4202,9 @@
       if (psoTitle) psoTitle.textContent = title;
       if (psoSub) {
         if (title.toLowerCase().includes("fruit")) {
-          psoSub.textContent = "🍉 Endless Survival • Slice Fruits & Combos • 3 Lives • AVOID BOMBS!";
+          psoSub.textContent = "🍉 Landscape Fullscreen • Slice Fruits & Combos • AVOID BOMBS!";
+        } else if (title.toLowerCase().includes("virus")) {
+          psoSub.textContent = "👾 Fullscreen Blaster • Pop Swarms & Upgrade Cannons!";
         } else if (title.toLowerCase().includes("knife")) {
           psoSub.textContent = "🗡️ 3 Lives • Hit rotating target • Don't clash blades • 15+ Levels!";
         } else {
@@ -4207,6 +4234,17 @@
     playStartChime();
     const pso = document.getElementById("playerStartOverlay");
     if (pso) pso.classList.add("hidden");
+
+    if (views.player?.classList.contains("immersive-fullscreen")) {
+      try {
+        if (views.player.requestFullscreen && !document.fullscreenElement) {
+          views.player.requestFullscreen().catch(() => {});
+        }
+        if (views.player.classList.contains("immersive-landscape")) {
+          window.screen?.orientation?.lock?.("landscape")?.catch(() => {});
+        }
+      } catch (_) {}
+    }
 
     let iframe = document.getElementById("customGameIframe");
     if (!iframe) {
@@ -4821,14 +4859,14 @@
     oksbi: {
       upiId: "keshavpatel3690-1@oksbi",
       upiName: "Keshav Patel",
-      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261210_6",
+      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261210_7",
       filename: "keshav_official_robot_qr_gpay.png",
       label: "👑 GPay (OKSBI) Robot QR",
     },
     upi: {
       upiId: "9131201107@upi",
       upiName: "KESHAV PATEL",
-      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261210_6",
+      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261210_7",
       filename: "keshav_official_robot_qr_upi.png",
       label: "⚡ Official UPI Robot QR",
     },
