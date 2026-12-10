@@ -186,6 +186,14 @@ def test_postgres_cursor_wrapper_returning_id_and_rowcount():
     assert "RETURNING" not in fake_del.last_sql
     assert del_cur.rowcount == 1
 
+    # Literal '%' in SQL combined with '?' params must escape to '%%' for psycopg2
+    fake_like = _FakeCursor()
+    like_cur = PostgresCursorWrapper(fake_like)
+    like_cur.execute("SELECT user_id FROM players WHERE user_id NOT LIKE 'ai_%' LIMIT ?", (10,))
+    assert "NOT LIKE 'ai_%%'" in fake_like.last_sql
+    assert fake_like.last_sql.endswith("LIMIT %s")
+    assert fake_like.last_params == (10,)
+
 
 def test_uploaded_media_persistence_and_range_streaming():
     import os

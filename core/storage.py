@@ -159,7 +159,7 @@ class PostgresCursorWrapper:
         return int(getattr(self.cursor, "rowcount", 0) or 0)
 
     def execute(self, sql: str, params: tuple = ()) -> PostgresCursorWrapper:
-        adapted_sql = sql.replace("?", "%s")
+        adapted_sql = (sql.replace("%", "%%") if params else sql).replace("?", "%s")
         adapted_sql = re.sub(r'INSERT\s+OR\s+IGNORE\s+INTO\s+game_ratings', 'INSERT INTO game_ratings', adapted_sql, flags=re.I)
         if "ON CONFLICT" not in adapted_sql and "INSERT INTO game_ratings" in adapted_sql:
             adapted_sql += " ON CONFLICT (user_id, game_type) DO NOTHING"
@@ -170,7 +170,10 @@ class PostgresCursorWrapper:
             adapted_sql += " RETURNING id"
             needs_returning = True
 
-        self.cursor.execute(adapted_sql, params)
+        if params:
+            self.cursor.execute(adapted_sql, params)
+        else:
+            self.cursor.execute(adapted_sql)
         if needs_returning:
             row = self.cursor.fetchone()
             if row is not None:
@@ -891,9 +894,9 @@ class GameStorage:
         for b in removed:
             conn.execute("DELETE FROM custom_games WHERE url LIKE ?", (f"%{b}%",))
         try:
-            conn.execute("UPDATE custom_games SET title = 'T-Rex Cyber Run' WHERE url LIKE '%/dino/%'")
-            conn.execute("UPDATE custom_games SET title = 'Galaxy Defender 3D', icon = '🚀' WHERE url LIKE '%/space_invaders/%'")
-            conn.execute("UPDATE custom_games SET title = 'Neon Snake 3D' WHERE url LIKE '%/snake/%'")
+            conn.execute("UPDATE custom_games SET title = 'T-Rex Cyber Run' WHERE url LIKE ?", ("%/dino/%",))
+            conn.execute("UPDATE custom_games SET title = 'Galaxy Defender 3D', icon = '🚀' WHERE url LIKE ?", ("%/space_invaders/%",))
+            conn.execute("UPDATE custom_games SET title = 'Neon Snake 3D' WHERE url LIKE ?", ("%/snake/%",))
             conn.execute("DELETE FROM custom_games WHERE id NOT IN (SELECT MIN(id) FROM custom_games GROUP BY url)")
         except Exception:
             pass
@@ -1442,22 +1445,22 @@ class GameStorage:
                     """
                     SELECT user_id, username, display_name, elo, xp, wins, losses, draws
                     FROM players
-                    WHERE (wins + losses + draws) > 0 AND user_id NOT LIKE 'ai_%'
+                    WHERE (wins + losses + draws) > 0 AND user_id NOT LIKE ?
                     ORDER BY elo DESC, wins DESC
                     LIMIT ?
                     """,
-                    (limit,),
+                    ("ai_%", limit),
                 ).fetchall()
                 if not rows:
                     rows = conn.execute(
                         """
                         SELECT user_id, username, display_name, elo, xp, wins, losses, draws
                         FROM players
-                        WHERE user_id NOT LIKE 'ai_%'
+                        WHERE user_id NOT LIKE ?
                         ORDER BY elo DESC, xp DESC, updated_at DESC
                         LIMIT ?
                         """,
-                        (limit,),
+                        ("ai_%", limit),
                     ).fetchall()
 
             result = []
@@ -1475,7 +1478,7 @@ class GameStorage:
                 """
                 SELECT user_id, username, display_name, elo, xp, coins, is_premier, wins, losses, draws
                 FROM players
-                WHERE user_id NOT LIKE 'ai_%'
+                WHERE user_id NOT LIKE ?
                 ORDER BY (CASE WHEN (wins + losses + draws) > 0 THEN 1 ELSE 0 END) DESC,
                          COALESCE(is_premier, 0) DESC,
                          elo DESC,
@@ -1483,7 +1486,7 @@ class GameStorage:
                          updated_at DESC
                 LIMIT ?
                 """,
-                (max(1, min(int(limit), 100)),),
+                ("ai_%", max(1, min(int(limit), 100))),
             ).fetchall()
             result = []
             for r in rows:
