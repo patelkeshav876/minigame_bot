@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import logging
 import re
@@ -33,6 +34,27 @@ def get_rank_tier(elo: float) -> dict[str, str]:
         if elo >= threshold:
             return {"name": name, "icon": icon}
     return {"name": "Bronze", "icon": "🥉"}
+
+
+_ID_CHECK_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+
+
+def format_public_player_id(user_id: int | str, player_num: int) -> str:
+    """Build a structured Ghost Plays ID: GP-{TG|WB|AI}-{000001}-{CHK}."""
+    uid = str(user_id or "").strip()
+    if uid.startswith("ai_"):
+        origin = "AI"
+    elif uid.isdigit():
+        origin = "TG"
+    else:
+        origin = "WB"
+    seq = max(1, int(player_num or 1))
+    digest = hashlib.sha256(f"{uid}:{seq}:ghostplays".encode("utf-8")).digest()
+    chk = (
+        _ID_CHECK_ALPHABET[digest[0] % len(_ID_CHECK_ALPHABET)]
+        + _ID_CHECK_ALPHABET[digest[1] % len(_ID_CHECK_ALPHABET)]
+    )
+    return f"GP-{origin}-{seq:06d}-{chk}"
 
 
 def xp_for_level(level: int) -> int:
@@ -440,6 +462,8 @@ class GameStorage:
                                 user_id TEXT PRIMARY KEY,
                                 username TEXT NOT NULL DEFAULT '',
                                 display_name TEXT NOT NULL DEFAULT 'Player',
+                                player_num INTEGER,
+                                public_id TEXT NOT NULL DEFAULT '',
                                 elo REAL NOT NULL DEFAULT 1200.0,
                                 xp INTEGER NOT NULL DEFAULT 0,
                                 coins INTEGER NOT NULL DEFAULT 1000,
@@ -619,7 +643,14 @@ class GameStorage:
                         conn.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS coins INTEGER NOT NULL DEFAULT 1000")
                         conn.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS stars_spent INTEGER NOT NULL DEFAULT 0")
                         conn.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS is_premier INTEGER NOT NULL DEFAULT 0")
+                        conn.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS player_num INTEGER")
+                        conn.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS public_id TEXT NOT NULL DEFAULT ''")
                         conn.execute("ALTER TABLE custom_games ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT ''")
+                        conn.execute("CREATE SEQUENCE IF NOT EXISTS players_num_seq START 1")
+                        self._backfill_player_public_ids(conn)
+                        conn.execute("SELECT setval('players_num_seq', COALESCE((SELECT MAX(player_num) FROM players), 0) + 1, false)")
+                        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_players_public_id_uniq ON players(public_id) WHERE public_id != ''")
+                        conn.execute("CREATE INDEX IF NOT EXISTS idx_players_player_num ON players(player_num)")
 
                         count = conn.execute("SELECT COUNT(*) AS c FROM custom_games").fetchone()["c"]
                         if count == 0:
@@ -842,6 +873,13 @@ class GameStorage:
                     conn.execute("ALTER TABLE players ADD COLUMN stars_spent INTEGER NOT NULL DEFAULT 0")
                 if "is_premier" not in cols:
                     conn.execute("ALTER TABLE players ADD COLUMN is_premier INTEGER NOT NULL DEFAULT 0")
+                if "player_num" not in cols:
+                    conn.execute("ALTER TABLE players ADD COLUMN player_num INTEGER")
+                if "public_id" not in cols:
+                    conn.execute("ALTER TABLE players ADD COLUMN public_id TEXT NOT NULL DEFAULT ''")
+                self._backfill_player_public_ids(conn)
+                conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_players_public_id_uniq ON players(public_id) WHERE public_id != ''")
+                conn.execute("CREATE INDEX IF NOT EXISTS idx_players_player_num ON players(player_num)")
 
                 cg_cols = {
                     r["name"] for r in conn.execute("PRAGMA table_info(custom_games)").fetchall()
@@ -925,8 +963,66 @@ class GameStorage:
                 (b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], now),
             )
 
-    def _enrich_player(self, conn: sqlite3.Connection, row: sqlite3.Row) -> dict[str, Any]:
+    def _next_player_num(self, conn: Any) -> int:
+        if isinstance(conn, PostgresConnectionWrapper):
+            row = conn.execute("SELECT nextval('players_num_seq') AS n").fetchone()
+            return int(row["n"])
+        row = conn.execute("SELECT COALESCE(MAX(player_num), 0) AS m FROM players").fetchone()
+        return int(row["m"] or 0) + 1
+
+    def _backfill_player_public_ids(self, conn: Any) -> None:
+        missing = conn.execute(
+            """
+            SELECT user_id, player_num FROM players
+            WHERE public_id IS NULL OR public_id = '' OR player_num IS NULL
+            ORDER BY (CASE WHEN user_id NOT LIKE ? THEN 0 ELSE 1 END), updated_at ASC, user_id ASC
+            """,
+            ("ai_%",),
+        ).fetchall()
+        if not missing:
+            return
+        max_row = conn.execute("SELECT COALESCE(MAX(player_num), 0) AS m FROM players").fetchone()
+        next_num = int(max_row["m"] or 0)
+        for r in missing:
+            uid = str(r["user_id"])
+            if r["player_num"] is not None:
+                seq = int(r["player_num"])
+            else:
+                next_num += 1
+                seq = next_num
+            pub = format_public_player_id(uid, seq)
+            conn.execute(
+                "UPDATE players SET player_num = ?, public_id = ? WHERE user_id = ?",
+                (seq, pub, uid),
+            )
+
+    def _ensure_player_public_id(self, conn: Any, uid: str) -> tuple[int, str]:
+        row = conn.execute(
+            "SELECT player_num, public_id FROM players WHERE user_id = ?",
+            (uid,),
+        ).fetchone()
+        if row and row["public_id"] and row["player_num"] is not None:
+            return int(row["player_num"]), str(row["public_id"])
+        seq = int(row["player_num"]) if (row and row["player_num"] is not None) else self._next_player_num(conn)
+        pub = format_public_player_id(uid, seq)
+        conn.execute(
+            """
+            UPDATE players
+            SET player_num = ?, public_id = ?
+            WHERE user_id = ? AND (public_id IS NULL OR public_id = '' OR player_num IS NULL)
+            """,
+            (seq, pub, uid),
+        )
+        return seq, pub
+
+    def _enrich_player(self, conn: Any, row: Any) -> dict[str, Any]:
         data = dict(row)
+        uid = str(data["user_id"])
+        if not data.get("public_id") or data.get("player_num") is None:
+            seq, pub = self._ensure_player_public_id(conn, uid)
+            data["player_num"] = seq
+            data["public_id"] = pub
+            conn.commit()
         lvl, xp_in, xp_need = compute_level(int(data.get("xp", 0)))
         data["level"] = lvl
         data["xp_progress"] = xp_in
@@ -935,6 +1031,8 @@ class GameStorage:
         data["coins"] = int(data.get("coins", 1000) if data.get("coins") is not None else 1000)
         data["stars_spent"] = int(data.get("stars_spent", 0) if data.get("stars_spent") is not None else 0)
         data["is_premier"] = bool(data.get("is_premier", 0))
+        data["public_id"] = str(data.get("public_id") or "")
+        data["player_num"] = int(data["player_num"]) if data.get("player_num") is not None else None
         ratings = conn.execute(
             "SELECT game_type, elo, wins, losses, draws FROM game_ratings WHERE user_id = ?",
             (data["user_id"],),
@@ -959,17 +1057,39 @@ class GameStorage:
         clean_name = (display_name or "Player").strip()[:48] or "Player"
         clean_user = (username or "").strip().lstrip("@")[:48]
         with self._lock, self._connect() as conn:
-            conn.execute(
-                """
-                INSERT INTO players (user_id, username, display_name, updated_at)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT(user_id) DO UPDATE SET
-                    username = CASE WHEN excluded.username != '' THEN excluded.username ELSE players.username END,
-                    display_name = excluded.display_name,
-                    updated_at = excluded.updated_at
-                """,
-                (uid, clean_user, clean_name, now),
-            )
+            existing = conn.execute(
+                "SELECT player_num, public_id FROM players WHERE user_id = ?",
+                (uid,),
+            ).fetchone()
+            if existing:
+                conn.execute(
+                    """
+                    UPDATE players
+                    SET username = CASE WHEN ? != '' THEN ? ELSE username END,
+                        display_name = ?,
+                        updated_at = ?
+                    WHERE user_id = ?
+                    """,
+                    (clean_user, clean_user, clean_name, now, uid),
+                )
+                if not existing["public_id"] or existing["player_num"] is None:
+                    self._ensure_player_public_id(conn, uid)
+            else:
+                seq = self._next_player_num(conn)
+                pub = format_public_player_id(uid, seq)
+                conn.execute(
+                    """
+                    INSERT INTO players (user_id, username, display_name, player_num, public_id, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(user_id) DO UPDATE SET
+                        username = CASE WHEN excluded.username != '' THEN excluded.username ELSE players.username END,
+                        display_name = excluded.display_name,
+                        player_num = COALESCE(players.player_num, excluded.player_num),
+                        public_id = CASE WHEN COALESCE(players.public_id, '') != '' THEN players.public_id ELSE excluded.public_id END,
+                        updated_at = excluded.updated_at
+                    """,
+                    (uid, clean_user, clean_name, seq, pub, now),
+                )
             conn.commit()
             row = conn.execute(
                 "SELECT * FROM players WHERE user_id = ?", (uid,)
@@ -982,6 +1102,105 @@ class GameStorage:
                 "SELECT * FROM players WHERE user_id = ?", (str(user_id),)
             ).fetchone()
             return self._enrich_player(conn, row) if row else None
+
+    def find_player(self, identifier: int | str) -> dict[str, Any] | None:
+        raw = str(identifier or "").strip()
+        if not raw:
+            return None
+        clean = raw.lstrip("#@").strip()
+        upper_compact = re.sub(r"[^A-Z0-9]", "", clean.upper())
+        with self._lock, self._connect() as conn:
+            row = conn.execute("SELECT * FROM players WHERE user_id = ?", (raw,)).fetchone()
+            if not row and clean != raw:
+                row = conn.execute("SELECT * FROM players WHERE user_id = ?", (clean,)).fetchone()
+            if not row:
+                row = conn.execute(
+                    "SELECT * FROM players WHERE UPPER(public_id) = ? OR REPLACE(UPPER(public_id), '-', '') = ?",
+                    (clean.upper(), upper_compact),
+                ).fetchone()
+            if not row and clean.isdigit():
+                row = conn.execute(
+                    "SELECT * FROM players WHERE player_num = ?",
+                    (int(clean),),
+                ).fetchone()
+            if not row:
+                row = conn.execute(
+                    "SELECT * FROM players WHERE LOWER(username) = ? AND username != ''",
+                    (clean.lower(),),
+                ).fetchone()
+            return self._enrich_player(conn, row) if row else None
+
+    def search_players(self, query: str = "", limit: int = 30) -> list[dict[str, Any]]:
+        raw = (query or "").strip()
+        clean = raw.lstrip("#@").strip()
+        max_rows = max(1, min(int(limit), 100))
+        with self._lock, self._connect() as conn:
+            if not clean:
+                rows = conn.execute(
+                    """
+                    SELECT user_id, username, display_name, player_num, public_id,
+                           elo, xp, coins, is_premier, wins, losses, draws, updated_at
+                    FROM players
+                    WHERE user_id NOT LIKE ?
+                    ORDER BY updated_at DESC, elo DESC
+                    LIMIT ?
+                    """,
+                    ("ai_%", max_rows),
+                ).fetchall()
+            else:
+                like_lower = f"%{clean.lower()}%"
+                like_upper = f"%{clean.upper()}%"
+                compact = re.sub(r"[^A-Z0-9]", "", clean.upper())
+                like_compact = f"%{compact}%" if compact else like_upper
+                seq_num = int(clean) if clean.isdigit() else -1
+                rows = conn.execute(
+                    """
+                    SELECT user_id, username, display_name, player_num, public_id,
+                           elo, xp, coins, is_premier, wins, losses, draws, updated_at
+                    FROM players
+                    WHERE user_id NOT LIKE ?
+                      AND (
+                          UPPER(COALESCE(public_id, '')) LIKE ?
+                          OR REPLACE(UPPER(COALESCE(public_id, '')), '-', '') LIKE ?
+                          OR LOWER(user_id) LIKE ?
+                          OR LOWER(COALESCE(username, '')) LIKE ?
+                          OR LOWER(COALESCE(display_name, '')) LIKE ?
+                          OR COALESCE(player_num, -2) = ?
+                      )
+                    ORDER BY (CASE WHEN UPPER(COALESCE(public_id, '')) = ? OR user_id = ? THEN 0 ELSE 1 END),
+                             elo DESC,
+                             updated_at DESC
+                    LIMIT ?
+                    """,
+                    (
+                        "ai_%",
+                        like_upper,
+                        like_compact,
+                        like_lower,
+                        like_lower,
+                        like_lower,
+                        seq_num,
+                        clean.upper(),
+                        clean,
+                        max_rows,
+                    ),
+                ).fetchall()
+
+            results = []
+            for r in rows:
+                item = dict(r)
+                if not item.get("public_id") or item.get("player_num") is None:
+                    seq, pub = self._ensure_player_public_id(conn, str(item["user_id"]))
+                    item["player_num"] = seq
+                    item["public_id"] = pub
+                    conn.commit()
+                lvl, _, _ = compute_level(int(item.get("xp", 0)))
+                item["level"] = lvl
+                item["tier"] = get_rank_tier(float(item.get("elo", 1200.0)))
+                item["coins"] = int(item.get("coins") if item.get("coins") is not None else 1000)
+                item["is_premier"] = bool(item.get("is_premier", 0))
+                results.append(item)
+            return results
 
     def ensure_player(
         self,
@@ -1005,6 +1224,7 @@ class GameStorage:
                 """,
                 (uid, now, max(0, 1000 + amount), amount, amount, now),
             )
+            self._ensure_player_public_id(conn, uid)
             conn.commit()
             row = conn.execute("SELECT coins FROM players WHERE user_id = ?", (uid,)).fetchone()
             return int(row["coins"]) if row and row["coins"] is not None else 1000
@@ -1076,6 +1296,7 @@ class GameStorage:
                 """,
                 (uid, val, now),
             )
+            self._ensure_player_public_id(conn, uid)
             conn.commit()
             row = conn.execute("SELECT * FROM players WHERE user_id = ?", (uid,)).fetchone()
             return self._enrich_player(conn, row)
@@ -1430,7 +1651,7 @@ class GameStorage:
             if game_type and game_type != "overall":
                 rows = conn.execute(
                     """
-                    SELECT p.user_id, p.username, p.display_name, p.xp,
+                    SELECT p.user_id, p.username, p.display_name, p.player_num, p.public_id, p.xp,
                            gr.elo, gr.wins, gr.losses, gr.draws
                     FROM game_ratings gr
                     JOIN players p ON p.user_id = gr.user_id
@@ -1443,7 +1664,7 @@ class GameStorage:
             else:
                 rows = conn.execute(
                     """
-                    SELECT user_id, username, display_name, elo, xp, wins, losses, draws
+                    SELECT user_id, username, display_name, player_num, public_id, elo, xp, wins, losses, draws
                     FROM players
                     WHERE (wins + losses + draws) > 0 AND user_id NOT LIKE ?
                     ORDER BY elo DESC, wins DESC
@@ -1454,7 +1675,7 @@ class GameStorage:
                 if not rows:
                     rows = conn.execute(
                         """
-                        SELECT user_id, username, display_name, elo, xp, wins, losses, draws
+                        SELECT user_id, username, display_name, player_num, public_id, elo, xp, wins, losses, draws
                         FROM players
                         WHERE user_id NOT LIKE ?
                         ORDER BY elo DESC, xp DESC, updated_at DESC
@@ -1464,19 +1685,27 @@ class GameStorage:
                     ).fetchall()
 
             result = []
+            did_write = False
             for r in rows:
                 item = dict(r)
+                if not item.get("public_id") or item.get("player_num") is None:
+                    seq, pub = self._ensure_player_public_id(conn, str(item["user_id"]))
+                    item["player_num"] = seq
+                    item["public_id"] = pub
+                    did_write = True
                 lvl, _, _ = compute_level(int(item.get("xp", 0)))
                 item["level"] = lvl
                 item["tier"] = get_rank_tier(float(item["elo"]))
                 result.append(item)
+            if did_write:
+                conn.commit()
             return result
 
     def list_members(self, limit: int = 36) -> list[dict[str, Any]]:
         with self._lock, self._connect() as conn:
             rows = conn.execute(
                 """
-                SELECT user_id, username, display_name, elo, xp, coins, is_premier, wins, losses, draws
+                SELECT user_id, username, display_name, player_num, public_id, elo, xp, coins, is_premier, wins, losses, draws
                 FROM players
                 WHERE user_id NOT LIKE ?
                 ORDER BY (CASE WHEN (wins + losses + draws) > 0 THEN 1 ELSE 0 END) DESC,
@@ -1489,14 +1718,22 @@ class GameStorage:
                 ("ai_%", max(1, min(int(limit), 100))),
             ).fetchall()
             result = []
+            did_write = False
             for r in rows:
                 item = dict(r)
+                if not item.get("public_id") or item.get("player_num") is None:
+                    seq, pub = self._ensure_player_public_id(conn, str(item["user_id"]))
+                    item["player_num"] = seq
+                    item["public_id"] = pub
+                    did_write = True
                 lvl, _, _ = compute_level(int(item.get("xp", 0)))
                 item["level"] = lvl
                 item["tier"] = get_rank_tier(float(item.get("elo", 1200.0)))
                 item["coins"] = int(item.get("coins") if item.get("coins") is not None else 1000)
                 item["is_premier"] = bool(item.get("is_premier", 0))
                 result.append(item)
+            if did_write:
+                conn.commit()
             return result
 
     def get_match_history(self, user_id: int | str, limit: int = 15) -> list[dict[str, Any]]:

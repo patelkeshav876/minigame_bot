@@ -23,7 +23,7 @@
     }
   }
   </script>
-  <link rel="stylesheet" href="/static/style.css?v=20261211_1" />
+  <link rel="stylesheet" href="/static/style.css?v=20261211_2" />
   <script>
     if (localStorage.getItem("app_theme") === "light") {
       document.documentElement.classList.add("theme-light");
@@ -101,7 +101,7 @@
           <div class="bms-3d-wrap" id="homeMascotLogoWrap" title="Tap to interact with our 3D mascot!">
             <model-viewer
               id="homeMascotViewer"
-              src="/static/chibi_rigged.glb?v=20261211_1"
+              src="/static/chibi_rigged.glb?v=20261211_2"
               poster="/static/chibi_poster.png"
               alt="Starry Gamebot 3D Logo"
               autoplay
@@ -1230,6 +1230,13 @@
           <button type="button" id="btnEditProfile" class="holo-ctrl-btn icon-title-row"><iconify-icon icon="line-md:edit-twotone" width="15" height="15"></iconify-icon> Edit</button>
           <button type="button" id="btnShareMemberCard" class="holo-ctrl-btn primary icon-title-row"><i data-lucide="share-2" class="lucide-xs anim-pulse"></i> Share</button>
         </div>
+        <div class="gp-player-id-bar" id="profPlayerIdBar" title="Your unique Ghost Plays support &amp; lookup ID">
+          <span class="gpid-lbl"><i data-lucide="fingerprint" class="lucide-xs"></i> PLAYER ID</span>
+          <code class="gpid-code" id="profPublicIdValue">GP-TG-000000</code>
+          <button type="button" class="gpid-copy-btn" id="btnCopyPublicId" aria-label="Copy Player ID">
+            <i data-lucide="copy" class="lucide-xs"></i> <span>Copy</span>
+          </button>
+        </div>
       </div>
 
         <!-- 3D Rigged Starry Gamebot Playground (Skeletal Actions, Props, Emotions) -->
@@ -1416,6 +1423,10 @@
             </div>
             <button type="button" id="btnRefreshMembers" class="btn small" aria-label="Refresh"><i data-lucide="refresh-cw" class="lucide-xs"></i></button>
           </div>
+          <div class="members-search-wrap">
+            <i data-lucide="search" class="lucide-xs"></i>
+            <input id="membersSearchInput" type="search" placeholder="Find member by GP-ID, @username, or name..." autocomplete="off" />
+          </div>
           <div id="membersHoloGrid" class="members-holo-grid">Loading member cards...</div>
         </div>
       </div>
@@ -1554,6 +1565,9 @@
         </button>
         <button class="studio-tab-btn" id="tabBtnTournaments" data-tab="tabTournaments">
           <i data-lucide="trophy" class="lucide-xs"></i> Tournaments
+        </button>
+        <button class="studio-tab-btn" id="tabBtnPlayers" data-tab="tabPlayers">
+          <i data-lucide="fingerprint" class="lucide-xs"></i> Players &amp; IDs
         </button>
       </div>
 
@@ -1986,8 +2000,8 @@
           </div>
           <div class="form-row-2">
             <div>
-              <label>Player User ID (blank = yourself)</label>
-              <input id="adminPremierUserIdInput" type="text" placeholder="e.g. 123456789" />
+              <label>Player GP-ID, User ID, or @username (blank = yourself)</label>
+              <input id="adminPremierUserIdInput" type="text" placeholder="e.g. GP-TG-000042-K7 or 123456789" />
             </div>
             <div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;">
               <button type="button" id="btnAdminGrantPremier" class="btn small primary">👑 Grant Premier</button>
@@ -2129,6 +2143,44 @@
           <div style="margin-top:16px;">
             <div class="studio-section-title icon-title-row" style="font-size:0.88rem;margin-bottom:8px;"><i data-lucide="list" class="lucide-xs"></i> Active Tournaments</div>
             <div id="adminTournamentsList" class="admin-banners-list">Loading tournaments...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 6: PLAYERS & STRUCTURED ID LOOKUP -->
+      <div class="studio-tab-content hidden" id="tabContentPlayers">
+        <div class="card studio-form-card">
+          <div class="studio-section-header">
+            <div>
+              <h3 class="studio-section-title icon-title-row"><i data-lucide="fingerprint" class="lucide-sm"></i> Player ID Directory &amp; Lookup</h3>
+              <p class="studio-section-sub">Search any user by Structured ID (<code>GP-TG-...</code> / <code>GP-WB-...</code>), Telegram ID, <code>@username</code>, or display name</p>
+            </div>
+          </div>
+
+          <div class="gp-id-format-guide">
+            <span class="gpid-fmt-badge"><strong>GP-TG-000001-K7</strong> Telegram Verified</span>
+            <span class="gpid-fmt-badge"><strong>GP-WB-000086-M4</strong> Web / Guest</span>
+          </div>
+
+          <form id="formAdminSearchPlayers" class="modal-form" style="margin-top:10px;">
+            <div class="form-row-2">
+              <div>
+                <label>Search Player (GP-ID, User ID, @username, Name)</label>
+                <input id="adminPlayerSearchInput" type="search" placeholder="e.g. GP-TG-000001 or @username or Keshav" autocomplete="off" />
+              </div>
+              <div>
+                <label>Admin Secret</label>
+                <input id="playersAdminSecret" type="password" placeholder="Enter admin secret" />
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+              <button type="submit" class="btn small primary icon-title-row"><i data-lucide="search" class="lucide-xs"></i> Find Player</button>
+              <button type="button" id="btnAdminPlayersRecent" class="btn small outline">Show Recent Players</button>
+            </div>
+          </form>
+
+          <div id="adminPlayersResults" class="admin-players-results" style="margin-top:14px;">
+            <div style="font-size:0.8rem;color:var(--muted);">Open this tab or search to inspect registered players by ID.</div>
           </div>
         </div>
       </div>
@@ -2612,10 +2664,10 @@
             </div>
 
             <div class="upi-qr-wrap">
-              <img id="upiQrImage" src="/static/qr/keshav_official_qr_2_robot.png?v=20261211_1" alt="Official Robot UPI QR Code" class="upi-qr-img" title="Tap to zoom QR" />
+              <img id="upiQrImage" src="/static/qr/keshav_official_qr_2_robot.png?v=20261211_2" alt="Official Robot UPI QR Code" class="upi-qr-img" title="Tap to zoom QR" />
               <div class="upi-qr-amount-badge" id="upiAmountBadge">PAY ₹99</div>
               <div class="upi-qr-actions-row">
-                <a id="btnSaveUpiQr" href="/static/qr/keshav_official_qr_2_robot.png?v=20261211_1" download="keshav_official_robot_qr_gpay.png" class="btn-qr-secondary">
+                <a id="btnSaveUpiQr" href="/static/qr/keshav_official_qr_2_robot.png?v=20261211_2" download="keshav_official_robot_qr_gpay.png" class="btn-qr-secondary">
                   ⬇ Save QR
                 </a>
                 <button type="button" id="btnZoomUpiQr" class="btn-qr-secondary">
@@ -2716,7 +2768,7 @@
     <span class="smb-lbl">Buddy</span>
   </button>
 
-  <script type="module" src="/static/gamebot3d.js?v=20261211_1"></script>
-  <script src="/static/app.js?v=20261211_1"></script>
+  <script type="module" src="/static/gamebot3d.js?v=20261211_2"></script>
+  <script src="/static/app.js?v=20261211_2"></script>
 </body>
 </html>

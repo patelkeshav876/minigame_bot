@@ -579,10 +579,10 @@ async def delete_promo_banner(
 
 @app.get("/api/profile/{user_id}")
 async def get_profile(user_id: str) -> dict[str, Any]:
-    profile = storage.get_player(user_id)
+    profile = storage.find_player(user_id)
     if not profile:
         raise HTTPException(status_code=404, detail="Player not found")
-    history = storage.get_match_history(user_id, limit=15)
+    history = storage.get_match_history(profile["user_id"], limit=15)
     return {"profile": profile, "history": history}
 
 
@@ -928,15 +928,54 @@ async def activate_premier_tier(req: PremierActivateRequest) -> dict[str, Any]:
     raise HTTPException(status_code=400, detail="Complete Stars payment to activate Premier")
 
 
+class AdminPlayerCoinsRequest(BaseModel):
+    target_user_id: str
+    delta: int
+    user_id: str = ""
+    admin_secret: str = ""
+
+
 @app.post("/api/admin/premier")
 async def admin_set_premier(req: AdminPremierRequest) -> dict[str, Any]:
     if not _is_admin(req.user_id, req.admin_secret):
         raise HTTPException(status_code=403, detail="Admin permissions required")
-    target = (req.target_user_id or req.user_id or "").strip()
-    if not target:
+    raw_target = (req.target_user_id or req.user_id or "").strip()
+    if not raw_target:
         raise HTTPException(status_code=400, detail="target_user_id required")
+    found = storage.find_player(raw_target)
+    if not found and raw_target.upper().startswith("GP-"):
+        raise HTTPException(status_code=404, detail=f"Player ID {raw_target} not found")
+    target = str(found["user_id"]) if found else raw_target
     updated = storage.set_player_premier(target, bool(req.is_premier))
     return {"status": "ok", "is_premier": bool(updated.get("is_premier", False)), "profile": updated}
+
+
+@app.get("/api/admin/players/search")
+async def admin_search_players(
+    q: str = Query(default=""),
+    limit: int = Query(default=30, ge=1, le=100),
+    user_id: str = Query(default=""),
+    admin_secret: str = Query(default=""),
+) -> dict[str, Any]:
+    if not _is_admin(user_id, admin_secret):
+        raise HTTPException(status_code=403, detail="Admin permissions required")
+    return {"query": q, "players": storage.search_players(q, limit=limit)}
+
+
+@app.post("/api/admin/players/coins")
+async def admin_adjust_player_coins(req: AdminPlayerCoinsRequest) -> dict[str, Any]:
+    if not _is_admin(req.user_id, req.admin_secret):
+        raise HTTPException(status_code=403, detail="Admin permissions required")
+    raw_target = (req.target_user_id or "").strip()
+    if not raw_target:
+        raise HTTPException(status_code=400, detail="target_user_id required")
+    found = storage.find_player(raw_target)
+    if not found and raw_target.upper().startswith("GP-"):
+        raise HTTPException(status_code=404, detail=f"Player ID {raw_target} not found")
+    target = str(found["user_id"]) if found else raw_target
+    new_coins = storage.add_player_coins(target, int(req.delta))
+    updated = storage.get_player(target)
+    return {"status": "ok", "coins": new_coins, "profile": updated}
 
 
 # --- Advertisements & Promotion Products API ---

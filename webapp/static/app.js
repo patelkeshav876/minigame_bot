@@ -104,7 +104,7 @@
     const sep = rawUrl.includes("?") ? "&" : "?";
     const theme = document.body.classList.contains("theme-light") ? "light" : "dark";
     const spd = getConfiguredGameSpeed();
-    return `${rawUrl}${sep}theme=${theme}&speed=${spd}&v=20261211_1`;
+    return `${rawUrl}${sep}theme=${theme}&speed=${spd}&v=20261211_2`;
   }
 
   // Initial apply
@@ -246,8 +246,28 @@
 
     const hpName = document.getElementById("homePlayerName");
     if (hpName) hpName.textContent = profile.display_name || "Player";
+    const pubIdStr = profile.public_id || `#${String(profile.user_id || "0000").slice(-6)}`;
     const hpUser = document.getElementById("homeUsername");
-    if (hpUser) hpUser.textContent = profile.username ? `@${profile.username}` : `@user${profile.user_id}`;
+    if (hpUser) hpUser.textContent = profile.username ? `@${profile.username}` : pubIdStr;
+
+    const pubValEl = document.getElementById("profPublicIdValue");
+    if (pubValEl) pubValEl.textContent = pubIdStr;
+    const copyBtn = document.getElementById("btnCopyPublicId");
+    if (copyBtn && !copyBtn.dataset.wired) {
+      copyBtn.dataset.wired = "true";
+      copyBtn.addEventListener("click", async () => {
+        haptic("light");
+        const activeId = state.profile?.public_id || String(state.userId || "");
+        try {
+          await navigator.clipboard?.writeText(activeId);
+        } catch (_) {}
+        const lbl = copyBtn.querySelector("span");
+        if (lbl) {
+          lbl.textContent = "Copied ✓";
+          setTimeout(() => { lbl.textContent = "Copy"; }, 1600);
+        }
+      });
+    }
 
     // Read stored coins or initialize
     const storedCoins = localStorage.getItem("flipster_coins") || "1250";
@@ -305,7 +325,7 @@
 
     // Back of Card
     const bId = document.getElementById("holoBackId");
-    if (bId) bId.textContent = `#${String(profile.user_id || "0000").slice(-6)}`;
+    if (bId) bId.textContent = profile.public_id || `#${String(profile.user_id || "0000").slice(-6)}`;
     const bName = document.getElementById("holoBackName");
     if (bName) bName.textContent = profile.display_name || "Player";
     const bTier = document.getElementById("holoBackTier");
@@ -452,12 +472,82 @@
     cardEl.addEventListener("touchend", resetTilt);
   }
 
+  function renderMembersHoloCards(filterQuery = "") {
+    const grid = document.getElementById("membersHoloGrid");
+    if (!grid) return;
+    const all = window.__cachedMembersList || [];
+    const q = (filterQuery || "").trim().toLowerCase().replace(/^[@#]/, "");
+    const filtered = !q
+      ? all
+      : all.filter((p) => {
+          const hay = `${p.public_id || ""} ${p.user_id || ""} ${p.username || ""} ${p.display_name || ""}`.toLowerCase();
+          return hay.includes(q);
+        });
+    if (!all.length) {
+      grid.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;padding:12px;">No members registered yet.</div>';
+      return;
+    }
+    if (!filtered.length) {
+      grid.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;padding:12px;">No member matches that ID or name.</div>';
+      return;
+    }
+    const skins = ["skin-crown", "skin-gold", "skin-cyber", "skin-matrix"];
+    grid.innerHTML = "";
+    filtered.forEach((p, idx) => {
+      const elo = Math.round(p.elo || 1200);
+      const tierLabel = p.is_premier
+        ? "PREMIER"
+        : (elo >= 1500 ? "LEGEND" : elo >= 1350 ? "MASTER" : elo >= 1220 ? "PRO" : "MEMBER");
+      const handle = p.username
+        ? `@${p.username}`
+        : `@${(p.display_name || "player").toLowerCase().replace(/[^a-z0-9_]/g, "") || "player"}`;
+      const pubId = p.public_id || `#${String(p.user_id || "").slice(-6)}`;
+      const skinClass = skins[idx % skins.length];
+      const statsMeta = (p.wins || p.losses)
+        ? `${elo} ELO • ${p.wins || 0}W`
+        : `${elo} ELO • Lv${p.level || 1}`;
+
+      const scene = document.createElement("div");
+      scene.className = "member-mini-scene";
+      scene.innerHTML = `
+        <div class="member-mini-card holo-card ${skinClass}" style="width:100%;height:218px;">
+          <div class="holo-foil-layer"></div>
+          <div class="holo-glare-layer"></div>
+          <div class="mmc-rank-tag">#${idx + 1}</div>
+          <img src="/static/bot_avatar.jpg" class="mmc-avatar" alt="${escapeHtml(p.display_name || "Player")}" />
+          <div class="mmc-handle">${escapeHtml(handle)}</div>
+          <div class="mmc-id-tag" title="Player ID: ${escapeHtml(pubId)}">${escapeHtml(pubId)}</div>
+          <div class="mmc-elo">${statsMeta}</div>
+          <div class="mmc-pill">${tierLabel}</div>
+        </div>
+      `;
+      const card = scene.querySelector(".member-mini-card");
+      attachHoloTilt(card);
+      card.addEventListener("click", () => {
+        haptic("light");
+        try { navigator.clipboard?.writeText(pubId); } catch (_) {}
+        triggerMagicalScreenReaction({
+          type: "reaction",
+          emoji: idx === 0 ? "👑" : "⚡",
+          fx: idx === 0 ? "rain" : "float",
+          senderName: `${p.display_name || handle} • ${pubId}`,
+          isSelf: false,
+        });
+      });
+      grid.appendChild(scene);
+    });
+  }
+
+  document.getElementById("membersSearchInput")?.addEventListener("input", (e) => {
+    renderMembersHoloCards(e.target.value);
+  });
+
   async function loadMembersHoloCards() {
     const grid = document.getElementById("membersHoloGrid");
     if (!grid) return;
     grid.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;padding:12px;">Loading member cards...</div>';
     try {
-      let res = await fetch("/api/members?limit=36");
+      let res = await fetch("/api/members?limit=60");
       if (res.status === 404) {
         res = await fetch("/api/leaderboard?game_type=overall");
       }
@@ -465,53 +555,9 @@
         throw new Error(`HTTP ${res.status}`);
       }
       const data = await res.json();
-      const players = data.members || data.players || [];
-      if (!players.length) {
-        grid.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;padding:12px;">No members registered yet.</div>';
-        return;
-      }
-      const skins = ["skin-crown", "skin-gold", "skin-cyber", "skin-matrix"];
-      grid.innerHTML = "";
-      players.forEach((p, idx) => {
-        const elo = Math.round(p.elo || 1200);
-        const tierLabel = p.is_premier
-          ? "PREMIER"
-          : (elo >= 1500 ? "LEGEND" : elo >= 1350 ? "MASTER" : elo >= 1220 ? "PRO" : "MEMBER");
-        const handle = p.username
-          ? `@${p.username}`
-          : `@${(p.display_name || "player").toLowerCase().replace(/[^a-z0-9_]/g, "") || "player"}`;
-        const skinClass = skins[idx % skins.length];
-        const statsMeta = (p.wins || p.losses)
-          ? `${elo} ELO • ${p.wins || 0}W`
-          : `${elo} ELO • Lv${p.level || 1}`;
-
-        const scene = document.createElement("div");
-        scene.className = "member-mini-scene";
-        scene.innerHTML = `
-          <div class="member-mini-card holo-card ${skinClass}" style="width:100%;height:205px;">
-            <div class="holo-foil-layer"></div>
-            <div class="holo-glare-layer"></div>
-            <div class="mmc-rank-tag">#${idx + 1}</div>
-            <img src="/static/bot_avatar.jpg" class="mmc-avatar" alt="${escapeHtml(p.display_name || "Player")}" />
-            <div class="mmc-handle">${escapeHtml(handle)}</div>
-            <div class="mmc-elo">${statsMeta}</div>
-            <div class="mmc-pill">${tierLabel}</div>
-          </div>
-        `;
-        const card = scene.querySelector(".member-mini-card");
-        attachHoloTilt(card);
-        card.addEventListener("click", () => {
-          haptic("light");
-          triggerMagicalScreenReaction({
-            type: "reaction",
-            emoji: idx === 0 ? "👑" : "⚡",
-            fx: idx === 0 ? "rain" : "float",
-            senderName: p.display_name || handle,
-            isSelf: false,
-          });
-        });
-        grid.appendChild(scene);
-      });
+      window.__cachedMembersList = data.members || data.players || [];
+      const searchVal = document.getElementById("membersSearchInput")?.value || "";
+      renderMembersHoloCards(searchVal);
     } catch (e) {
       grid.innerHTML = `<div style="color:#ef4444;font-size:0.85rem;padding:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><span>Could not load members (${escapeHtml(e.message || "storage error")}).</span><button type="button" class="btn small outline" id="btnRetryMembers">Retry</button></div>`;
       document.getElementById("btnRetryMembers")?.addEventListener("click", () => loadMembersHoloCards());
@@ -4895,14 +4941,14 @@
     oksbi: {
       upiId: "keshavpatel3690-1@oksbi",
       upiName: "Keshav Patel",
-      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261211_1",
+      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261211_2",
       filename: "keshav_official_robot_qr_gpay.png",
       label: "👑 GPay (OKSBI) Robot QR",
     },
     upi: {
       upiId: "9131201107@upi",
       upiName: "KESHAV PATEL",
-      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261211_1",
+      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261211_2",
       filename: "keshav_official_robot_qr_upi.png",
       label: "⚡ Official UPI Robot QR",
     },
@@ -5312,18 +5358,19 @@
       if (preferred) return preferred;
     }
     const fromTourn = document.getElementById("tournAdminSecret")?.value.trim();
+    const fromPlayers = document.getElementById("playersAdminSecret")?.value.trim();
     const fromAds = document.getElementById("adsAdminSecret")?.value.trim();
     const fromPricing = document.getElementById("pricingAdminSecret")?.value.trim();
     const fromBanner = document.getElementById("bannerAdminSecret")?.value.trim();
     const fromGame = document.getElementById("inputAdminSecret")?.value.trim();
     const fromStorage = localStorage.getItem("minigame_admin_secret")?.trim();
-    return fromTourn || fromAds || fromPricing || fromBanner || fromGame || fromStorage || "";
+    return fromTourn || fromPlayers || fromAds || fromPricing || fromBanner || fromGame || fromStorage || "";
   }
 
   function syncAdminSecret(val) {
     if (!val) return;
     localStorage.setItem("minigame_admin_secret", val);
-    ["tournAdminSecret", "adsAdminSecret", "pricingAdminSecret", "bannerAdminSecret", "inputAdminSecret"].forEach((id) => {
+    ["tournAdminSecret", "playersAdminSecret", "adsAdminSecret", "pricingAdminSecret", "bannerAdminSecret", "inputAdminSecret"].forEach((id) => {
       const el = document.getElementById(id);
       if (el && el.value !== val) el.value = val;
     });
@@ -5331,7 +5378,7 @@
 
   function initAdminSecretInputs() {
     const saved = localStorage.getItem("minigame_admin_secret") || "";
-    ["tournAdminSecret", "adsAdminSecret", "pricingAdminSecret", "bannerAdminSecret", "inputAdminSecret"].forEach((id) => {
+    ["tournAdminSecret", "playersAdminSecret", "adsAdminSecret", "pricingAdminSecret", "bannerAdminSecret", "inputAdminSecret"].forEach((id) => {
       const el = document.getElementById(id);
       if (el) {
         if (saved && !el.value) el.value = saved;
@@ -5513,21 +5560,23 @@
     showView(state.prevView || "home");
   });
 
-  // Studio tabs switching (Add/Manage Games vs Sliding Window Banners vs Pricing vs Ads & Tasks)
+  // Studio tabs switching (Add/Manage Games vs Sliding Window Banners vs Pricing vs Ads & Tasks vs Tournaments vs Players & IDs)
   const tabBtnAddGame = document.getElementById("tabBtnAddGame");
   const tabBtnPromoBanners = document.getElementById("tabBtnPromoBanners");
   const tabBtnPricing = document.getElementById("tabBtnPricing");
   const tabBtnAdsTasks = document.getElementById("tabBtnAdsTasks");
   const tabBtnTournaments = document.getElementById("tabBtnTournaments");
+  const tabBtnPlayers = document.getElementById("tabBtnPlayers");
   const tabContentAddGame = document.getElementById("tabContentAddGame");
   const tabContentPromoBanners = document.getElementById("tabContentPromoBanners");
   const tabContentPricing = document.getElementById("tabContentPricing");
   const tabContentAdsTasks = document.getElementById("tabContentAdsTasks");
   const tabContentTournaments = document.getElementById("tabContentTournaments");
+  const tabContentPlayers = document.getElementById("tabContentPlayers");
 
   function switchStudioTab(activeTab) {
-    [tabBtnAddGame, tabBtnPromoBanners, tabBtnPricing, tabBtnAdsTasks, tabBtnTournaments].forEach((b) => b?.classList.remove("active"));
-    [tabContentAddGame, tabContentPromoBanners, tabContentPricing, tabContentAdsTasks, tabContentTournaments].forEach((c) => c?.classList.add("hidden"));
+    [tabBtnAddGame, tabBtnPromoBanners, tabBtnPricing, tabBtnAdsTasks, tabBtnTournaments, tabBtnPlayers].forEach((b) => b?.classList.remove("active"));
+    [tabContentAddGame, tabContentPromoBanners, tabContentPricing, tabContentAdsTasks, tabContentTournaments, tabContentPlayers].forEach((c) => c?.classList.add("hidden"));
     if (activeTab === "games") {
       tabBtnAddGame?.classList.add("active");
       tabContentAddGame?.classList.remove("hidden");
@@ -5548,6 +5597,10 @@
       tabBtnTournaments?.classList.add("active");
       tabContentTournaments?.classList.remove("hidden");
       loadAdminTournaments();
+    } else if (activeTab === "players") {
+      tabBtnPlayers?.classList.add("active");
+      tabContentPlayers?.classList.remove("hidden");
+      loadAdminPlayersDirectory(document.getElementById("adminPlayerSearchInput")?.value || "");
     }
   }
 
@@ -5556,6 +5609,118 @@
   tabBtnPricing?.addEventListener("click", () => switchStudioTab("pricing"));
   tabBtnAdsTasks?.addEventListener("click", () => switchStudioTab("adsTasks"));
   tabBtnTournaments?.addEventListener("click", () => switchStudioTab("tournaments"));
+  tabBtnPlayers?.addEventListener("click", () => switchStudioTab("players"));
+
+  async function loadAdminPlayersDirectory(query = "") {
+    initAdminSecretInputs();
+    const listEl = document.getElementById("adminPlayersResults");
+    if (!listEl) return;
+    const secret = getAdminSecret("playersAdminSecret");
+    if (secret) syncAdminSecret(secret);
+    listEl.innerHTML = `<div style="font-size:0.8rem;color:var(--muted);">Searching players...</div>`;
+    try {
+      const url = `/api/admin/players/search?q=${encodeURIComponent(query)}&limit=50&user_id=${encodeURIComponent(state.userId || "")}&admin_secret=${encodeURIComponent(secret)}`;
+      const res = await fetch(url);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        listEl.innerHTML = `<div style="font-size:0.8rem;color:#ef4444;">${escapeHtml(err.detail || "Enter admin secret to search players.")}</div>`;
+        return;
+      }
+      const data = await res.json();
+      const players = data.players || [];
+      if (!players.length) {
+        listEl.innerHTML = `<div style="font-size:0.8rem;color:var(--muted);">No matching player found for that ID or query.</div>`;
+        return;
+      }
+      listEl.innerHTML = players
+        .map((p) => {
+          const pubId = p.public_id || `GP-??-${String(p.player_num || 0).padStart(6, "0")}`;
+          const uname = p.username ? `@${escapeHtml(p.username)}` : "No username";
+          const wins = p.wins || 0;
+          const losses = p.losses || 0;
+          const isPrem = Boolean(p.is_premier);
+          return `
+            <div class="admin-player-row" data-uid="${escapeHtml(p.user_id)}" data-pubid="${escapeHtml(pubId)}">
+              <div class="apr-main">
+                <div class="apr-head">
+                  <span class="apr-name">${escapeHtml(p.display_name || "Player")}</span>
+                  <code class="gpid-code">${escapeHtml(pubId)}</code>
+                  <span class="apr-tier-pill ${isPrem ? "is-prem" : ""}">${isPrem ? "👑 PREMIER" : "🆓 FREE"}</span>
+                </div>
+                <div class="apr-meta">
+                  Storage ID: <code>${escapeHtml(p.user_id)}</code> • ${uname} • ${Math.round(p.elo || 1200)} ELO • Lv${p.level || 1} • 🪙 ${Number(p.coins || 0).toLocaleString()} • ${wins}W/${losses}L
+                </div>
+              </div>
+              <div class="apr-actions">
+                <button type="button" class="btn small outline btn-apr-copy" data-copy-id="${escapeHtml(pubId)}">Copy ID</button>
+                <button type="button" class="btn small secondary btn-apr-premier" data-target-id="${escapeHtml(pubId)}" data-next-prem="${isPrem ? "0" : "1"}">${isPrem ? "Set Free" : "👑 Premier"}</button>
+                <button type="button" class="btn small primary btn-apr-coins" data-target-id="${escapeHtml(pubId)}">+500 🪙</button>
+              </div>
+            </div>`;
+        })
+        .join("");
+
+      listEl.querySelectorAll(".btn-apr-copy").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const val = btn.dataset.copyId || "";
+          try { await navigator.clipboard?.writeText(val); } catch (_) {}
+          btn.textContent = "Copied ✓";
+          setTimeout(() => { btn.textContent = "Copy ID"; }, 1400);
+        });
+      });
+
+      listEl.querySelectorAll(".btn-apr-premier").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const targetId = btn.dataset.targetId || "";
+          const nextPrem = btn.dataset.nextPrem === "1";
+          const resPrem = await fetch("/api/admin/premier", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              target_user_id: targetId,
+              is_premier: nextPrem,
+              user_id: state.userId || "",
+              admin_secret: getAdminSecret("playersAdminSecret"),
+            }),
+          });
+          if (resPrem.ok) {
+            loadAdminPlayersDirectory(document.getElementById("adminPlayerSearchInput")?.value || "");
+          }
+        });
+      });
+
+      listEl.querySelectorAll(".btn-apr-coins").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const targetId = btn.dataset.targetId || "";
+          const resCoins = await fetch("/api/admin/players/coins", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              target_user_id: targetId,
+              delta: 500,
+              user_id: state.userId || "",
+              admin_secret: getAdminSecret("playersAdminSecret"),
+            }),
+          });
+          if (resCoins.ok) {
+            loadAdminPlayersDirectory(document.getElementById("adminPlayerSearchInput")?.value || "");
+          }
+        });
+      });
+    } catch (err) {
+      listEl.innerHTML = `<div style="font-size:0.8rem;color:#ef4444;">Error loading players (${escapeHtml(err.message || "network")}).</div>`;
+    }
+  }
+
+  document.getElementById("formAdminSearchPlayers")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    loadAdminPlayersDirectory(document.getElementById("adminPlayerSearchInput")?.value || "");
+  });
+  document.getElementById("btnAdminPlayersRecent")?.addEventListener("click", () => {
+    const inp = document.getElementById("adminPlayerSearchInput");
+    if (inp) inp.value = "";
+    loadAdminPlayersDirectory("");
+  });
 
   // =========================================================
   // ADMIN ADS & SUBSCRIBE TASKS ENGINE + PUBLIC VIDEO ADS

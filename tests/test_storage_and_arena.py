@@ -406,3 +406,114 @@ def test_storage_startup_fallback_and_runtime_pg_retry(tmp_path, monkeypatch):
         assert wrapper is not None
     assert db.is_postgres is True
     assert attempts["n"] == 2
+
+
+def test_structured_player_public_ids_and_admin_lookup(tmp_path, monkeypatch):
+    import sqlite3
+    from core import storage as storage_mod
+
+    monkeypatch.setattr(storage_mod, "DATABASE_URL", "")
+    db_file = tmp_path / "legacy_players.db"
+
+    # Simulate pre-existing legacy DB rows without public_id / player_num
+    raw = sqlite3.connect(db_file)
+    raw.execute(
+        """
+        CREATE TABLE players (
+            user_id TEXT PRIMARY KEY,
+            username TEXT NOT NULL DEFAULT '',
+            display_name TEXT NOT NULL DEFAULT 'Player',
+            elo REAL NOT NULL DEFAULT 1200.0,
+            xp INTEGER NOT NULL DEFAULT 0,
+            coins INTEGER NOT NULL DEFAULT 1000,
+            stars_spent INTEGER NOT NULL DEFAULT 0,
+            is_premier INTEGER NOT NULL DEFAULT 0,
+            wins INTEGER NOT NULL DEFAULT 0,
+            losses INTEGER NOT NULL DEFAULT 0,
+            draws INTEGER NOT NULL DEFAULT 0,
+            updated_at REAL NOT NULL
+        )
+        """
+    )
+    raw.execute(
+        "INSERT INTO players (user_id, username, display_name, updated_at) VALUES (?, ?, ?, ?)",
+        ("1446312281", "keshav", "Keshav", 1000.0),
+    )
+    raw.execute(
+        "INSERT INTO players (user_id, username, display_name, updated_at) VALUES (?, ?, ?, ?)",
+        ("g_web88", "", "WebGuest", 1005.0),
+    )
+    raw.commit()
+    raw.close()
+
+    test_db = GameStorage(db_file)
+    monkeypatch.setattr(webapp_server, "storage", test_db)
+
+    p_tg = test_db.get_player("1446312281")
+    p_wb = test_db.get_player("g_web88")
+    assert p_tg is not None and p_wb is not None
+    assert p_tg["public_id"].startswith("GP-TG-000001-")
+    assert p_wb["public_id"].startswith("GP-WB-000002-")
+    assert len(p_tg["public_id"]) == 15
+
+    # Subsequent upsert keeps exact same immutable public_id
+    p_tg_again = test_db.upsert_player("1446312281", "Keshav Updated", "keshav")
+    assert p_tg_again["public_id"] == p_tg["public_id"]
+
+    # New registration increments sequence cleanly
+    p_new = test_db.upsert_player("99887766", "Nova", "nova_gg")
+    assert p_new["public_id"].startswith("GP-TG-000003-")
+
+    # Multi-format find_player resolution
+    assert test_db.find_player(p_tg["public_id"])["user_id"] == "1446312281"
+    compact_lower = p_tg["public_id"].replace("-", "").lower()
+    assert test_db.find_player(compact_lower)["user_id"] == "1446312281"
+    assert test_db.find_player("#1")["user_id"] == "1446312281"
+    assert test_db.find_player("@nova_gg")["user_id"] == "99887766"
+
+    async def run_http():
+        client_kwargs = {"base_url": "http://test"}
+        if hasattr(httpx, "ASGITransport"):
+            client_kwargs["transport"] = httpx.ASGITransport(app=webapp_server.app)
+        else:
+            client_kwargs["app"] = webapp_server.app
+        async with httpx.AsyncClient(**client_kwargs) as client:
+            # Profile lookup accepts structured GP-... ID
+            prof_res = await client.get(f"/api/profile/{p_tg['public_id']}")
+            assert prof_res.status_code == 200
+            assert prof_res.json()["profile"]["user_id"] == "1446312281"
+
+            # Admin search forbidden without secret
+            unauth = await client.get("/api/admin/players/search?q=GP-WB")
+            assert unauth.status_code == 403
+
+            # Admin search finds web guest by structured ID fragment
+            srch = await client.get(f"/api/admin/players/search?q=GP-WB-000002&admin_secret={ADMIN_SECRET}")
+            assert srch.status_code == 200
+            found = srch.json()["players"]
+            assert len(found) == 1
+            assert found[0]["user_id"] == "g_web88"
+
+            # Unknown GP-... ID returns 404 rather than inserting bogus player row
+            missing_prem = await client.post(
+                "/api/admin/premier",
+                json={"target_user_id": "GP-TG-999999-ZZ", "is_premier": True, "admin_secret": ADMIN_SECRET},
+            )
+            assert missing_prem.status_code == 404
+
+            # Grant Premier & +500 Coins directly via structured GP-... ID
+            ok_prem = await client.post(
+                "/api/admin/premier",
+                json={"target_user_id": p_wb["public_id"], "is_premier": True, "admin_secret": ADMIN_SECRET},
+            )
+            assert ok_prem.status_code == 200
+            assert ok_prem.json()["is_premier"] is True
+
+            ok_coins = await client.post(
+                "/api/admin/players/coins",
+                json={"target_user_id": p_wb["public_id"], "delta": 500, "admin_secret": ADMIN_SECRET},
+            )
+            assert ok_coins.status_code == 200
+            assert ok_coins.json()["coins"] == 1500
+
+    asyncio.run(run_http())
