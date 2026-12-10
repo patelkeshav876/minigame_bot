@@ -185,18 +185,39 @@ class PostgresCursorWrapper:
 
 
 class PostgresConnectionWrapper:
-    def __init__(self, raw_conn: Any) -> None:
+    def __init__(self, raw_conn: Any, pool: Any = None) -> None:
         self.conn = raw_conn
+        self._pool = pool
 
     def __enter__(self) -> PostgresConnectionWrapper:
         return self
 
     def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
-        if exc_type is None:
-            self.conn.commit()
-        else:
-            self.conn.rollback()
-        self.conn.close()
+        should_close = bool(getattr(self.conn, "closed", 0))
+        try:
+            if exc_type is None:
+                self.conn.commit()
+            else:
+                self.conn.rollback()
+                mod = getattr(exc_type, "__module__", "")
+                if "psycopg2" in mod and exc_type.__name__ in ("OperationalError", "InterfaceError", "DatabaseError"):
+                    should_close = True
+        except Exception:
+            should_close = True
+        finally:
+            if self._pool is not None:
+                try:
+                    self._pool.putconn(self.conn, close=should_close)
+                except Exception:
+                    try:
+                        self.conn.close()
+                    except Exception:
+                        pass
+            else:
+                try:
+                    self.conn.close()
+                except Exception:
+                    pass
 
     def execute(self, sql: str, params: tuple = ()) -> PostgresCursorWrapper:
         cur = self.conn.cursor()
@@ -211,7 +232,16 @@ class PostgresConnectionWrapper:
         self.conn.commit()
 
     def close(self) -> None:
-        self.conn.close()
+        if self._pool is not None:
+            try:
+                self._pool.putconn(self.conn, close=bool(getattr(self.conn, "closed", 0)))
+                return
+            except Exception:
+                pass
+        try:
+            self.conn.close()
+        except Exception:
+            pass
 
 
 def _parse_postgres_kwargs(url: str) -> dict[str, Any]:
@@ -219,7 +249,7 @@ def _parse_postgres_kwargs(url: str) -> dict[str, Any]:
     if not clean_url.startswith(("postgres://", "postgresql://")):
         return {"dsn": clean_url}
 
-    protocol, rest = clean_url.split("://", 1)
+    _, rest = clean_url.split("://", 1)
     sslmode = "require"
     if "?" in rest:
         rest, query_str = rest.split("?", 1)
@@ -247,6 +277,11 @@ def _parse_postgres_kwargs(url: str) -> dict[str, Any]:
         host, port = host_part, "5432"
 
     try:
+        raw_user = urllib.parse.unquote(user)
+    except Exception:
+        raw_user = user
+
+    try:
         raw_password = urllib.parse.unquote(password)
     except Exception:
         raw_password = password
@@ -254,12 +289,30 @@ def _parse_postgres_kwargs(url: str) -> dict[str, Any]:
     return {
         "host": host,
         "port": int(port) if port.isdigit() else 5432,
-        "user": user,
+        "user": raw_user,
         "password": raw_password,
-        "dbname": dbname,
+        "dbname": (dbname or "postgres").strip() or "postgres",
         "sslmode": sslmode,
-        "connect_timeout": 3,
+        "connect_timeout": 8,
+        "keepalives": 1,
+        "keepalives_idle": 30,
+        "keepalives_interval": 10,
+        "keepalives_count": 5,
     }
+
+
+def _resolve_ipv4_addr(host: str, port: int) -> str | None:
+    if not host:
+        return None
+    try:
+        import socket
+
+        infos = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM)
+        if infos:
+            return str(infos[0][4][0])
+    except Exception:
+        return None
+    return None
 
 
 class GameStorage:
@@ -269,6 +322,9 @@ class GameStorage:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
+        self._pg_pool: Any = None
+        self._pg_ready: bool = False
+        self._sqlite_ready: bool = False
         self._use_postgres = bool(DATABASE_URL)
         self._init_schema()
 
@@ -276,22 +332,94 @@ class GameStorage:
     def is_postgres(self) -> bool:
         return bool(self._use_postgres and DATABASE_URL)
 
+    def _build_pg_pool(self) -> Any:
+        from psycopg2.extras import RealDictCursor
+        from psycopg2.pool import ThreadedConnectionPool
+
+        kwargs = _parse_postgres_kwargs(DATABASE_URL)
+        try:
+            pool = ThreadedConnectionPool(1, 5, **kwargs, cursor_factory=RealDictCursor)
+            # Probe 1 connection immediately so IPv6/network issues fail fast here
+            c = pool.getconn()
+            try:
+                cur = c.cursor()
+                cur.execute("SELECT 1")
+                cur.close()
+                c.commit()
+            finally:
+                pool.putconn(c)
+            return pool
+        except Exception as first_err:
+            host = str(kwargs.get("host") or "")
+            port = int(kwargs.get("port") or 5432)
+            ipv4 = _resolve_ipv4_addr(host, port)
+            if ipv4 and "hostaddr" not in kwargs:
+                try:
+                    v4_kwargs = {**kwargs, "hostaddr": ipv4}
+                    pool = ThreadedConnectionPool(1, 5, **v4_kwargs, cursor_factory=RealDictCursor)
+                    c = pool.getconn()
+                    try:
+                        cur = c.cursor()
+                        cur.execute("SELECT 1")
+                        cur.close()
+                        c.commit()
+                    finally:
+                        pool.putconn(c)
+                    return pool
+                except Exception:
+                    pass
+            raise first_err
+
+    def _reset_pg_pool(self) -> None:
+        if self._pg_pool is not None:
+            try:
+                self._pg_pool.closeall()
+            except Exception:
+                pass
+            self._pg_pool = None
+
+    def _acquire_pg_connection(self) -> PostgresConnectionWrapper:
+        last_err: Exception | None = None
+        for attempt in range(3):
+            try:
+                if self._pg_pool is None:
+                    self._pg_pool = self._build_pg_pool()
+                raw = self._pg_pool.getconn()
+                if getattr(raw, "closed", 0):
+                    try:
+                        self._pg_pool.putconn(raw, close=True)
+                    except Exception:
+                        pass
+                    raw = self._pg_pool.getconn()
+                cur = raw.cursor()
+                cur.execute("SELECT 1")
+                cur.close()
+                raw.rollback()
+                return PostgresConnectionWrapper(raw, pool=self._pg_pool)
+            except Exception as exc:
+                last_err = exc
+                self._reset_pg_pool()
+                if attempt < 2:
+                    time.sleep(0.18 * (attempt + 1))
+        assert last_err is not None
+        raise last_err
+
     def _connect(self) -> Any:
         if self.is_postgres:
             try:
-                import psycopg2
-                from psycopg2.extras import RealDictCursor
-
-                kwargs = _parse_postgres_kwargs(DATABASE_URL)
-                raw = psycopg2.connect(**kwargs, cursor_factory=RealDictCursor)
-                return PostgresConnectionWrapper(raw)
+                return self._acquire_pg_connection()
             except Exception as e:
+                if self._pg_ready:
+                    logger.error("PostgreSQL runtime reconnect failed (%s).", e)
+                    raise
                 logger.warning(
-                    "PostgreSQL connection to Supabase failed (%s). Falling back to SQLite local storage.",
+                    "PostgreSQL connection to Supabase failed at startup (%s). Falling back to SQLite local storage.",
                     e,
                 )
                 self._use_postgres = False
 
+        if not self._sqlite_ready:
+            self._init_sqlite_schema()
         conn = sqlite3.connect(self.db_path, check_same_thread=False, timeout=10.0)
         conn.row_factory = sqlite3.Row
         return conn
@@ -484,6 +612,12 @@ class GameStorage:
                             );
                             """
                         )
+                        conn.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS xp INTEGER NOT NULL DEFAULT 0")
+                        conn.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS coins INTEGER NOT NULL DEFAULT 1000")
+                        conn.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS stars_spent INTEGER NOT NULL DEFAULT 0")
+                        conn.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS is_premier INTEGER NOT NULL DEFAULT 0")
+                        conn.execute("ALTER TABLE custom_games ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT ''")
+
                         count = conn.execute("SELECT COUNT(*) AS c FROM custom_games").fetchone()["c"]
                         if count == 0:
                             self._seed_default_custom_games(conn)
@@ -497,14 +631,23 @@ class GameStorage:
                         t_count = conn.execute("SELECT COUNT(*) AS c FROM tournaments").fetchone()["c"]
                         if t_count == 0:
                             self._seed_default_tournaments(conn)
-                        conn.execute("ALTER TABLE players ADD COLUMN IF NOT EXISTS is_premier INTEGER NOT NULL DEFAULT 0")
                         conn.commit()
+                        self._pg_ready = True
                         return
                 except Exception as e:
                     logger.warning("Failed to initialize PostgreSQL schema (%s). Falling back to SQLite.", e)
+                    self._reset_pg_pool()
                     self._use_postgres = False
 
-            with self._connect() as conn:
+            self._init_sqlite_schema()
+
+    def _init_sqlite_schema(self) -> None:
+        with self._lock:
+            if self._sqlite_ready:
+                return
+            conn = sqlite3.connect(self.db_path, check_same_thread=False, timeout=10.0)
+            conn.row_factory = sqlite3.Row
+            try:
                 conn.executescript(
                     """
                     PRAGMA journal_mode=WAL;
@@ -683,41 +826,44 @@ class GameStorage:
                     size_bytes INTEGER NOT NULL DEFAULT 0,
                     created_at REAL NOT NULL
                 );
-                """
-            )
-            cols = {
-                r["name"] for r in conn.execute("PRAGMA table_info(players)").fetchall()
-            }
-            if "xp" not in cols:
-                conn.execute("ALTER TABLE players ADD COLUMN xp INTEGER NOT NULL DEFAULT 0")
-            if "coins" not in cols:
-                conn.execute("ALTER TABLE players ADD COLUMN coins INTEGER NOT NULL DEFAULT 1000")
-            if "stars_spent" not in cols:
-                conn.execute("ALTER TABLE players ADD COLUMN stars_spent INTEGER NOT NULL DEFAULT 0")
-            if "is_premier" not in cols:
-                conn.execute("ALTER TABLE players ADD COLUMN is_premier INTEGER NOT NULL DEFAULT 0")
+                    """
+                )
+                cols = {
+                    r["name"] for r in conn.execute("PRAGMA table_info(players)").fetchall()
+                }
+                if "xp" not in cols:
+                    conn.execute("ALTER TABLE players ADD COLUMN xp INTEGER NOT NULL DEFAULT 0")
+                if "coins" not in cols:
+                    conn.execute("ALTER TABLE players ADD COLUMN coins INTEGER NOT NULL DEFAULT 1000")
+                if "stars_spent" not in cols:
+                    conn.execute("ALTER TABLE players ADD COLUMN stars_spent INTEGER NOT NULL DEFAULT 0")
+                if "is_premier" not in cols:
+                    conn.execute("ALTER TABLE players ADD COLUMN is_premier INTEGER NOT NULL DEFAULT 0")
 
-            cg_cols = {
-                r["name"] for r in conn.execute("PRAGMA table_info(custom_games)").fetchall()
-            }
-            if "image_url" not in cg_cols:
-                conn.execute("ALTER TABLE custom_games ADD COLUMN image_url TEXT NOT NULL DEFAULT ''")
+                cg_cols = {
+                    r["name"] for r in conn.execute("PRAGMA table_info(custom_games)").fetchall()
+                }
+                if "image_url" not in cg_cols:
+                    conn.execute("ALTER TABLE custom_games ADD COLUMN image_url TEXT NOT NULL DEFAULT ''")
 
-            count = conn.execute("SELECT COUNT(*) AS c FROM custom_games").fetchone()["c"]
-            if count == 0:
-                self._seed_default_custom_games(conn)
-            else:
-                self._sync_games(conn)
+                count = conn.execute("SELECT COUNT(*) AS c FROM custom_games").fetchone()["c"]
+                if count == 0:
+                    self._seed_default_custom_games(conn)
+                else:
+                    self._sync_games(conn)
 
-            pb_count = conn.execute("SELECT COUNT(*) AS c FROM promo_banners").fetchone()["c"]
-            if pb_count == 0:
-                self._seed_default_promo_banners(conn)
+                pb_count = conn.execute("SELECT COUNT(*) AS c FROM promo_banners").fetchone()["c"]
+                if pb_count == 0:
+                    self._seed_default_promo_banners(conn)
 
-            t_count = conn.execute("SELECT COUNT(*) AS c FROM tournaments").fetchone()["c"]
-            if t_count == 0:
-                self._seed_default_tournaments(conn)
+                t_count = conn.execute("SELECT COUNT(*) AS c FROM tournaments").fetchone()["c"]
+                if t_count == 0:
+                    self._seed_default_tournaments(conn)
 
-            conn.commit()
+                conn.commit()
+                self._sqlite_ready = True
+            finally:
+                conn.close()
 
     def _sync_games(self, conn: sqlite3.Connection) -> None:
         now = time.time()
@@ -834,6 +980,14 @@ class GameStorage:
             ).fetchone()
             return self._enrich_player(conn, row) if row else None
 
+    def ensure_player(
+        self,
+        user_id: int | str,
+        display_name: str = "Player",
+        username: str = "",
+    ) -> dict[str, Any]:
+        return self.upsert_player(user_id, display_name or "Player", username)
+
     def add_player_coins(self, user_id: int | str, amount: int) -> int:
         uid = str(user_id)
         now = time.time()
@@ -843,10 +997,10 @@ class GameStorage:
                 INSERT INTO players (user_id, updated_at, coins)
                 VALUES (?, ?, ?)
                 ON CONFLICT(user_id) DO UPDATE SET
-                    coins = MAX(0, players.coins + ?),
+                    coins = CASE WHEN COALESCE(players.coins, 0) + ? < 0 THEN 0 ELSE COALESCE(players.coins, 0) + ? END,
                     updated_at = ?
                 """,
-                (uid, now, max(0, 1000 + amount), amount, now),
+                (uid, now, max(0, 1000 + amount), amount, amount, now),
             )
             conn.commit()
             row = conn.execute("SELECT coins FROM players WHERE user_id = ?", (uid,)).fetchone()
@@ -1288,12 +1442,23 @@ class GameStorage:
                     """
                     SELECT user_id, username, display_name, elo, xp, wins, losses, draws
                     FROM players
-                    WHERE (wins + losses + draws) > 0
+                    WHERE (wins + losses + draws) > 0 AND user_id NOT LIKE 'ai_%'
                     ORDER BY elo DESC, wins DESC
                     LIMIT ?
                     """,
                     (limit,),
                 ).fetchall()
+                if not rows:
+                    rows = conn.execute(
+                        """
+                        SELECT user_id, username, display_name, elo, xp, wins, losses, draws
+                        FROM players
+                        WHERE user_id NOT LIKE 'ai_%'
+                        ORDER BY elo DESC, xp DESC, updated_at DESC
+                        LIMIT ?
+                        """,
+                        (limit,),
+                    ).fetchall()
 
             result = []
             for r in rows:
@@ -1301,6 +1466,33 @@ class GameStorage:
                 lvl, _, _ = compute_level(int(item.get("xp", 0)))
                 item["level"] = lvl
                 item["tier"] = get_rank_tier(float(item["elo"]))
+                result.append(item)
+            return result
+
+    def list_members(self, limit: int = 36) -> list[dict[str, Any]]:
+        with self._lock, self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT user_id, username, display_name, elo, xp, coins, is_premier, wins, losses, draws
+                FROM players
+                WHERE user_id NOT LIKE 'ai_%'
+                ORDER BY (CASE WHEN (wins + losses + draws) > 0 THEN 1 ELSE 0 END) DESC,
+                         COALESCE(is_premier, 0) DESC,
+                         elo DESC,
+                         xp DESC,
+                         updated_at DESC
+                LIMIT ?
+                """,
+                (max(1, min(int(limit), 100)),),
+            ).fetchall()
+            result = []
+            for r in rows:
+                item = dict(r)
+                lvl, _, _ = compute_level(int(item.get("xp", 0)))
+                item["level"] = lvl
+                item["tier"] = get_rank_tier(float(item.get("elo", 1200.0)))
+                item["coins"] = int(item.get("coins") if item.get("coins") is not None else 1000)
+                item["is_premier"] = bool(item.get("is_premier", 0))
                 result.append(item)
             return result
 

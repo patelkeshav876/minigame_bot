@@ -265,3 +265,144 @@ def test_custom_games_admin_api(tmp_path, monkeypatch):
             assert del_res.status_code == 200
 
     asyncio.run(run_test())
+
+
+def test_storage_tournaments_members_overall_ranking_and_coin_clamping(tmp_path, monkeypatch):
+    from core import storage as storage_mod
+
+    monkeypatch.setattr(storage_mod, "DATABASE_URL", "")
+    test_db = GameStorage(tmp_path / "tournaments_members.db")
+    monkeypatch.setattr(webapp_server, "storage", test_db)
+
+    # Ensure portable ANSI CASE clamping in add_player_coins works for negative & positive deltas
+    bal_neg = test_db.add_player_coins("u_clamp", -5000)
+    assert bal_neg == 0
+    bal_pos = test_db.add_player_coins("u_clamp", 250)
+    assert bal_pos == 250
+
+    async def run_http():
+        client_kwargs = {"base_url": "http://test"}
+        if hasattr(httpx, "ASGITransport"):
+            client_kwargs["transport"] = httpx.ASGITransport(app=webapp_server.app)
+        else:
+            client_kwargs["app"] = webapp_server.app
+        async with httpx.AsyncClient(**client_kwargs) as client:
+            # Register real member + AI sentinel row (AI must stay hidden from Members & Overall)
+            test_db.upsert_player("ai_easy", "Arena AI", "")
+            auth_res = await client.post(
+                "/api/auth",
+                json={"init_data": "", "guest_id": "mem_101", "guest_name": "KeshavTest"},
+            )
+            assert auth_res.status_code == 200
+
+            # Members endpoint returns registered human players even with 0 PvP matches
+            m_res = await client.get("/api/members")
+            assert m_res.status_code == 200
+            members = m_res.json()["members"]
+            member_ids = {m["user_id"] for m in members}
+            assert "mem_101" in member_ids
+            assert "ai_easy" not in member_ids
+
+            # Overall ranking falls back cleanly to active human players when 0 PvP matches exist
+            lb_res = await client.get("/api/leaderboard?game_type=overall")
+            assert lb_res.status_code == 200
+            lb_ids = {p["user_id"] for p in lb_res.json()["players"]}
+            assert "mem_101" in lb_ids
+            assert "ai_easy" not in lb_ids
+
+            # Per-game leaderboard stays empty until matches complete in that game
+            chess_lb = await client.get("/api/leaderboard?game_type=chess")
+            assert chess_lb.status_code == 200
+            assert chess_lb.json()["players"] == []
+
+            # Public tournaments load & joining invokes storage.ensure_player without AttributeError
+            t_res = await client.get("/api/tournaments")
+            assert t_res.status_code == 200
+            tournaments = t_res.json()["tournaments"]
+            assert len(tournaments) >= 4
+            free_t = next((t for t in tournaments if int(t.get("entry_fee", 0)) == 0), tournaments[0])
+
+            join_res = await client.post(
+                f"/api/tournaments/{free_t['id']}/join",
+                json={"user_id": "new_tourney_u", "display_name": "TourneyRunner"},
+            )
+            assert join_res.status_code == 200
+            assert join_res.json()["ok"] is True
+
+            st_res = await client.get("/api/storage/status")
+            assert st_res.status_code == 200
+            st_data = st_res.json()
+            assert st_data["ok"] is True
+            assert st_data["tournaments"] >= 4
+            assert st_data["members"] >= 2
+
+    asyncio.run(run_http())
+
+
+def test_storage_startup_fallback_and_runtime_pg_retry(tmp_path, monkeypatch):
+    from core import storage as storage_mod
+
+    # 1. If PostgreSQL fails at startup, SQLite schema must still be initialized with tables & seeds
+    monkeypatch.setattr(storage_mod, "DATABASE_URL", "postgresql://user:pass@invalid.localhost:5432/db")
+
+    def always_fail(self):
+        raise RuntimeError("Simulated cold boot timeout")
+
+    monkeypatch.setattr(GameStorage, "_build_pg_pool", always_fail)
+    db = GameStorage(tmp_path / "fallback_boot.db")
+    assert db.is_postgres is False
+    assert db._sqlite_ready is True
+    assert len(db.list_tournaments()) >= 4
+
+    # 2. If Postgres initialized cleanly (_pg_ready=True), transient runtime glitch retries & preserves Postgres
+    attempts = {"n": 0}
+
+    class _FakeCur:
+        def execute(self, sql):
+            pass
+
+        def close(self):
+            pass
+
+    class _FakeRawConn:
+        closed = 0
+
+        def cursor(self):
+            return _FakeCur()
+
+        def rollback(self):
+            pass
+
+        def commit(self):
+            pass
+
+        def close(self):
+            pass
+
+    class _FakePool:
+        def __init__(self):
+            self.conn = _FakeRawConn()
+
+        def getconn(self):
+            return self.conn
+
+        def putconn(self, c, close=False):
+            pass
+
+        def closeall(self):
+            pass
+
+    def flaky_pool(self):
+        attempts["n"] += 1
+        if attempts["n"] == 1:
+            raise RuntimeError("Transient pooler drop")
+        return _FakePool()
+
+    monkeypatch.setattr(GameStorage, "_build_pg_pool", flaky_pool)
+    db._use_postgres = True
+    db._pg_ready = True
+    db._pg_pool = None
+    with db._connect() as wrapper:
+        assert wrapper is not None
+    assert db.is_postgres is True
+    assert attempts["n"] == 2

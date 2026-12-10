@@ -104,7 +104,7 @@
     const sep = rawUrl.includes("?") ? "&" : "?";
     const theme = document.body.classList.contains("theme-light") ? "light" : "dark";
     const spd = getConfiguredGameSpeed();
-    return `${rawUrl}${sep}theme=${theme}&speed=${spd}&v=20261210_9`;
+    return `${rawUrl}${sep}theme=${theme}&speed=${spd}&v=20261211_1`;
   }
 
   // Initial apply
@@ -206,6 +206,18 @@
 
     if (!isFullscreen && typeof maybeTriggerAutoFullscreenAd === "function") {
       setTimeout(() => maybeTriggerAutoFullscreenAd("view_switch"), 650);
+    }
+
+    if (name === "home" && typeof refreshLiveRooms === "function") {
+      refreshLiveRooms();
+    } else if (name === "battle" && typeof loadPublicTournaments === "function") {
+      loadPublicTournaments();
+    } else if (name === "ranks") {
+      if (typeof loadLeaderboard === "function") loadLeaderboard();
+      if (typeof refreshProfileAndHistory === "function") refreshProfileAndHistory();
+    } else if (name === "profile") {
+      if (typeof refreshProfileAndHistory === "function") refreshProfileAndHistory();
+      if (typeof loadMembersHoloCards === "function") loadMembersHoloCards();
     }
 
     if (window.lucide) {
@@ -445,13 +457,15 @@
     if (!grid) return;
     grid.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;padding:12px;">Loading member cards...</div>';
     try {
-      const res = await fetch("/api/leaderboard?game_type=overall");
+      let res = await fetch("/api/members?limit=36");
+      if (res.status === 404) {
+        res = await fetch("/api/leaderboard?game_type=overall");
+      }
       if (!res.ok) {
-        grid.innerHTML = '<div style="color:#ef4444;font-size:0.85rem;padding:12px;">Could not load members.</div>';
-        return;
+        throw new Error(`HTTP ${res.status}`);
       }
       const data = await res.json();
-      const players = data.players || [];
+      const players = data.members || data.players || [];
       if (!players.length) {
         grid.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;padding:12px;">No members registered yet.</div>';
         return;
@@ -460,11 +474,16 @@
       grid.innerHTML = "";
       players.forEach((p, idx) => {
         const elo = Math.round(p.elo || 1200);
-        const tierLabel = elo >= 1500 ? "LEGEND" : elo >= 1350 ? "MASTER" : elo >= 1220 ? "PRO" : "VIP";
+        const tierLabel = p.is_premier
+          ? "PREMIER"
+          : (elo >= 1500 ? "LEGEND" : elo >= 1350 ? "MASTER" : elo >= 1220 ? "PRO" : "MEMBER");
         const handle = p.username
           ? `@${p.username}`
           : `@${(p.display_name || "player").toLowerCase().replace(/[^a-z0-9_]/g, "") || "player"}`;
         const skinClass = skins[idx % skins.length];
+        const statsMeta = (p.wins || p.losses)
+          ? `${elo} ELO • ${p.wins || 0}W`
+          : `${elo} ELO • Lv${p.level || 1}`;
 
         const scene = document.createElement("div");
         scene.className = "member-mini-scene";
@@ -473,9 +492,9 @@
             <div class="holo-foil-layer"></div>
             <div class="holo-glare-layer"></div>
             <div class="mmc-rank-tag">#${idx + 1}</div>
-            <img src="/static/bot_avatar.jpg" class="mmc-avatar" alt="${escapeHtml(p.display_name)}" />
+            <img src="/static/bot_avatar.jpg" class="mmc-avatar" alt="${escapeHtml(p.display_name || "Player")}" />
             <div class="mmc-handle">${escapeHtml(handle)}</div>
-            <div class="mmc-elo">${elo} ELO • ${p.wins || 0}W</div>
+            <div class="mmc-elo">${statsMeta}</div>
             <div class="mmc-pill">${tierLabel}</div>
           </div>
         `;
@@ -494,90 +513,100 @@
         grid.appendChild(scene);
       });
     } catch (e) {
-      grid.innerHTML = `<div style="color:#ef4444;font-size:0.85rem;padding:12px;">Error: ${escapeHtml(e.message)}</div>`;
+      grid.innerHTML = `<div style="color:#ef4444;font-size:0.85rem;padding:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><span>Could not load members (${escapeHtml(e.message || "storage error")}).</span><button type="button" class="btn small outline" id="btnRetryMembers">Retry</button></div>`;
+      document.getElementById("btnRetryMembers")?.addEventListener("click", () => loadMembersHoloCards());
     }
   }
 
   async function refreshProfileAndHistory() {
     if (!state.userId) return;
-    const res = await fetch(`/api/profile/${encodeURIComponent(state.userId)}`);
-    if (!res.ok) return;
-    const data = await res.json();
-    renderProfileSummary(data.profile);
+    try {
+      const res = await fetch(`/api/profile/${encodeURIComponent(state.userId)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      renderProfileSummary(data.profile);
 
-    const ratingsEl = document.getElementById("profileRatingsGrid");
-    const games = ["chess", "othello", "connect4", "tictactoe", "dots_and_boxes", "rps"];
-    const gameIcons = {
-      chess: "crown",
-      othello: "circle-dot",
-      connect4: "disc",
-      tictactoe: "x",
-      dots_and_boxes: "box",
-      rps: "scissors"
-    };
-    const gr = data.profile.game_ratings || {};
-    ratingsEl.innerHTML = games
-      .map((g) => {
-        const item = gr[g] || { elo: 1200, wins: 0, losses: 0, draws: 0, tier: { icon: "", name: "Bronze" } };
-        const iconName = gameIcons[g] || "gamepad-2";
-        const gName = g.replaceAll("_", " ").toUpperCase();
-        const played = (item.wins || 0) + (item.losses || 0) + (item.draws || 0);
-        if (g === "chess") {
+      const ratingsEl = document.getElementById("profileRatingsGrid");
+      const games = ["chess", "othello", "connect4", "tictactoe", "dots_and_boxes", "rps"];
+      const gameIcons = {
+        chess: "crown",
+        othello: "circle-dot",
+        connect4: "disc",
+        tictactoe: "x",
+        dots_and_boxes: "box",
+        rps: "scissors"
+      };
+      const gr = data.profile.game_ratings || {};
+      if (ratingsEl) {
+        ratingsEl.innerHTML = games
+          .map((g) => {
+            const item = gr[g] || { elo: 1200, wins: 0, losses: 0, draws: 0, tier: { icon: "", name: "Bronze" } };
+            const iconName = gameIcons[g] || "gamepad-2";
+            const gName = g.replaceAll("_", " ").toUpperCase();
+            const played = (item.wins || 0) + (item.losses || 0) + (item.draws || 0);
+            if (g === "chess") {
+              return `
+                <div class="rating-box">
+                  <div class="rb-icon"><i data-lucide="${iconName}" class="lucide-md anim-float"></i></div>
+                  <div class="rb-title">${gName}</div>
+                  <div class="rb-elo">${Math.round(item.elo)} ELO</div>
+                  <div class="rb-record">${played} Played • ${item.wins}W / ${item.losses}L</div>
+                </div>`;
+            }
+            return `
+              <div class="rating-box">
+                <div class="rb-icon"><i data-lucide="${iconName}" class="lucide-md anim-float"></i></div>
+                <div class="rb-title">${gName}</div>
+                <div class="rb-elo" style="color:#0284c7;">${played} Played</div>
+                <div class="rb-record">${item.wins}W • ${item.losses}L${item.draws ? ` • ${item.draws}D` : ""}</div>
+              </div>`;
+          })
+          .join("");
+      }
+      if (window.lucide) window.lucide.createIcons();
+
+      const histEl = document.getElementById("matchHistoryList");
+      const ranksHistEl = document.getElementById("ranksHistoryList");
+      const ranksCard = ranksHistEl?.closest(".ranks-history-card");
+      if (ranksCard) ranksCard.classList.toggle("has-history", Boolean(data.history?.length));
+      if (!data.history || !data.history.length) {
+        const emptyMsg = `<div style="text-align:center;color:var(--muted);padding:14px;font-size:0.85rem;">No ranked PvP matches played yet.<br>Jump into the <strong>Battle</strong> tab to play!</div>`;
+        if (histEl) histEl.innerHTML = emptyMsg;
+        if (ranksHistEl) ranksHistEl.innerHTML = emptyMsg;
+        return;
+      }
+      const historyHtml = data.history
+        .map((m) => {
+          const isP1 = m.player1_id === state.userId;
+          const opp = isP1 ? m.player2_name : m.player1_name;
+          const delta = isP1 ? m.p1_elo_delta : m.p2_elo_delta;
+          const isWin = m.winner_id === state.userId;
+          const isDraw = !m.winner_id;
+          const resTag = isDraw ? "DRAW" : isWin ? "WIN" : "LOSS";
+          const resClass = isDraw ? "draw" : isWin ? "win" : "loss";
+          const deltaStr = delta >= 0 ? `+${delta}` : `${delta}`;
           return `
-            <div class="rating-box">
-              <div class="rb-icon"><i data-lucide="${iconName}" class="lucide-md anim-float"></i></div>
-              <div class="rb-title">${gName}</div>
-              <div class="rb-elo">${Math.round(item.elo)} ELO</div>
-              <div class="rb-record">${played} Played • ${item.wins}W / ${item.losses}L</div>
-            </div>`;
-        }
-        return `
-          <div class="rating-box">
-            <div class="rb-icon"><i data-lucide="${iconName}" class="lucide-md anim-float"></i></div>
-            <div class="rb-title">${gName}</div>
-            <div class="rb-elo" style="color:#0284c7;">${played} Played</div>
-            <div class="rb-record">${item.wins}W • ${item.losses}L${item.draws ? ` • ${item.draws}D` : ""}</div>
-          </div>`;
-      })
-      .join("");
-    if (window.lucide) window.lucide.createIcons();
-
-    const histEl = document.getElementById("matchHistoryList");
-    const ranksHistEl = document.getElementById("ranksHistoryList");
-    const ranksCard = ranksHistEl?.closest(".ranks-history-card");
-    if (ranksCard) ranksCard.classList.toggle("has-history", Boolean(data.history.length));
-    if (!data.history.length) {
-      const emptyMsg = `<div style="text-align:center;color:var(--muted);padding:14px;font-size:0.85rem;">No ranked PvP matches played yet.<br>Jump into the <strong>Battle</strong> tab to play!</div>`;
-      if (histEl) histEl.innerHTML = emptyMsg;
-      if (ranksHistEl) ranksHistEl.innerHTML = emptyMsg;
-      return;
-    }
-    const historyHtml = data.history
-      .map((m) => {
-        const isP1 = m.player1_id === state.userId;
-        const opp = isP1 ? m.player2_name : m.player1_name;
-        const delta = isP1 ? m.p1_elo_delta : m.p2_elo_delta;
-        const isWin = m.winner_id === state.userId;
-        const isDraw = !m.winner_id;
-        const resTag = isDraw ? "DRAW" : isWin ? "WIN" : "LOSS";
-        const resClass = isDraw ? "draw" : isWin ? "win" : "loss";
-        const deltaStr = delta >= 0 ? `+${delta}` : `${delta}`;
-        return `
-          <div class="history-item ${resClass}">
-            <div class="hi-left">
-              <span class="hi-badge ${resClass}">${resTag}</span>
-              <div class="hi-info">
-                <div class="hi-opp">vs ${escapeHtml(opp)}</div>
-                <div class="hi-game">${(m.game_type || "pvp").toUpperCase()}</div>
+            <div class="history-item ${resClass}">
+              <div class="hi-left">
+                <span class="hi-badge ${resClass}">${resTag}</span>
+                <div class="hi-info">
+                  <div class="hi-opp">vs ${escapeHtml(opp)}</div>
+                  <div class="hi-game">${(m.game_type || "pvp").toUpperCase()}</div>
+                </div>
               </div>
-            </div>
-            <div class="hi-delta ${delta >= 0 ? 'pos' : 'neg'}">${deltaStr} ELO</div>
-          </div>`;
-      })
-      .join("");
-    if (window.lucide) window.lucide.createIcons();
-    if (histEl) histEl.innerHTML = historyHtml;
-    if (ranksHistEl) ranksHistEl.innerHTML = historyHtml;
+              <div class="hi-delta ${delta >= 0 ? 'pos' : 'neg'}">${deltaStr} ELO</div>
+            </div>`;
+        })
+        .join("");
+      if (window.lucide) window.lucide.createIcons();
+      if (histEl) histEl.innerHTML = historyHtml;
+      if (ranksHistEl) ranksHistEl.innerHTML = historyHtml;
+    } catch (_) {
+      const ranksHistEl = document.getElementById("ranksHistoryList");
+      if (ranksHistEl && ranksHistEl.textContent.includes("Loading")) {
+        ranksHistEl.innerHTML = `<div style="text-align:center;color:var(--muted);padding:14px;font-size:0.85rem;">No recent match history available yet.</div>`;
+      }
+    }
   }
 
   async function refreshLiveRooms() {
@@ -2916,27 +2945,41 @@
 
   async function loadLeaderboard() {
     const el = document.getElementById("leaderboardList");
-    const res = await fetch(`/api/leaderboard?game_type=${encodeURIComponent(state.lbGame)}`);
-    const data = await res.json();
-    if (!data.players.length) {
-      el.textContent = "No ranked matches completed yet for this category.";
-      return;
-    }
-    el.innerHTML = data.players
-      .map(
-        (p, idx) => {
-          const rankNum = idx + 1;
-          const badgeEl = rankNum <= 6
-            ? `<img src="/static/badges/badge_${rankNum}.png" class="lb-badge-icon" alt="#${rankNum}">`
-            : `<span style="font-weight:700;color:var(--muted);margin-right:6px;">#${rankNum}</span>`;
-          return `
+    if (!el) return;
+    el.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;padding:12px;">Loading rankings...</div>';
+    try {
+      const res = await fetch(`/api/leaderboard?game_type=${encodeURIComponent(state.lbGame)}`);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const players = data.players || [];
+      if (!players.length) {
+        el.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;padding:12px;">No ranked matches completed yet for this category.</div>';
+        return;
+      }
+      el.innerHTML = players
+        .map(
+          (p, idx) => {
+            const rankNum = idx + 1;
+            const badgeEl = rankNum <= 6
+              ? `<img src="/static/badges/badge_${rankNum}.png" class="lb-badge-icon" alt="#${rankNum}">`
+              : `<span style="font-weight:700;color:var(--muted);margin-right:6px;">#${rankNum}</span>`;
+            const recordText = (p.wins || p.losses || p.draws)
+              ? `${p.wins}W/${p.losses}L`
+              : `Lv${p.level || 1} • ${p.xp || 0} XP`;
+            return `
       <div class="lb-row">
-        <span>${badgeEl} ${p.tier?.icon || "🥉"} <strong>${p.display_name}</strong> (Lv${p.level || 1})</span>
-        <span>${Math.round(p.elo)} ELO • ${p.wins}W/${p.losses}L</span>
+        <span>${badgeEl} ${p.tier?.icon || "🥉"} <strong>${escapeHtml(p.display_name || "Player")}</strong> (Lv${p.level || 1})</span>
+        <span>${Math.round(p.elo || 1200)} ELO • ${recordText}</span>
       </div>`;
-        }
-      )
-      .join("");
+          }
+        )
+        .join("");
+    } catch (err) {
+      el.innerHTML = `<div style="color:#ef4444;font-size:0.85rem;padding:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><span>Could not load rankings (${escapeHtml(err.message || "storage error")}).</span><button type="button" class="btn small outline" id="btnRetryLeaderboard">Retry</button></div>`;
+      document.getElementById("btnRetryLeaderboard")?.addEventListener("click", () => loadLeaderboard());
+    }
   }
 
   function selectGame(game) {
@@ -3078,19 +3121,13 @@
     }
   });
 
-  // Navigation
+  // Navigation (showView handles view-specific data loading for both desktop & mobile entry points)
   navItems.forEach((item) => {
     item.addEventListener("click", () => {
       const v = item.dataset.view;
       if (v === "shop") return;
       state.prevView = v;
       showView(v);
-      if (v === "home") refreshLiveRooms();
-      if (v === "ranks") {
-        loadLeaderboard();
-        refreshProfileAndHistory();
-      }
-      if (v === "profile") refreshProfileAndHistory();
     });
   });
 
@@ -4858,14 +4895,14 @@
     oksbi: {
       upiId: "keshavpatel3690-1@oksbi",
       upiName: "Keshav Patel",
-      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261210_9",
+      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261211_1",
       filename: "keshav_official_robot_qr_gpay.png",
       label: "👑 GPay (OKSBI) Robot QR",
     },
     upi: {
       upiId: "9131201107@upi",
       upiName: "KESHAV PATEL",
-      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261210_9",
+      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261211_1",
       filename: "keshav_official_robot_qr_upi.png",
       label: "⚡ Official UPI Robot QR",
     },
@@ -7909,6 +7946,9 @@
     const listEl = document.getElementById("arenaTournamentsList");
     try {
       const res = await fetch("/api/tournaments");
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
       const data = await res.json();
       const tournaments = data.tournaments || [];
       window.__publicTournaments = tournaments;
@@ -7944,8 +7984,11 @@
         });
       });
       if (window.lucide) window.lucide.createIcons();
-    } catch {
-      if (listEl) listEl.innerHTML = `<div style="text-align:center;padding:12px;color:#f87171;font-size:0.8rem;">Could not load tournaments.</div>`;
+    } catch (err) {
+      if (listEl) {
+        listEl.innerHTML = `<div style="text-align:center;padding:12px;color:#f87171;font-size:0.8rem;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;"><span>Could not load tournaments (${escapeHtml(err?.message || "storage error")}).</span><button type="button" class="btn small outline" id="btnRetryTournaments">Retry</button></div>`;
+        document.getElementById("btnRetryTournaments")?.addEventListener("click", () => loadPublicTournaments());
+      }
     }
   }
 

@@ -591,6 +591,26 @@ async def leaderboard(game_type: str = Query(default="overall")) -> dict[str, An
     return {"game_type": game_type, "players": storage.get_leaderboard(limit=15, game_type=game_type)}
 
 
+@app.get("/api/members")
+async def list_members(limit: int = Query(default=36, ge=1, le=100)) -> dict[str, Any]:
+    return {"members": storage.list_members(limit=limit)}
+
+
+@app.get("/api/storage/status")
+async def storage_status() -> dict[str, Any]:
+    from config import DATABASE_URL
+
+    t_count = len(storage.list_tournaments(only_active=False))
+    m_count = len(storage.list_members(limit=100))
+    return {
+        "ok": True,
+        "backend": "postgres" if storage.is_postgres else "sqlite",
+        "postgres_configured": bool(DATABASE_URL),
+        "tournaments": t_count,
+        "members": m_count,
+    }
+
+
 @app.get("/api/rooms")
 async def list_live_rooms() -> dict[str, Any]:
     return {"rooms": arena.list_live_rooms()}
