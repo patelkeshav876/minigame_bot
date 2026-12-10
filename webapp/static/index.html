@@ -23,7 +23,7 @@
     }
   }
   </script>
-  <link rel="stylesheet" href="/static/style.css?v=20261210_4" />
+  <link rel="stylesheet" href="/static/style.css?v=20261210_5" />
   <script>
     if (localStorage.getItem("app_theme") === "light") {
       document.documentElement.classList.add("theme-light");
@@ -32,6 +32,7 @@
   </script>
 </head>
 <body class="">
+  <canvas id="bgCubesGrid" class="bg-cubes-canvas" aria-hidden="true"></canvas>
   <script>
     if (localStorage.getItem("app_theme") === "light") {
       document.body.classList.add("theme-light");
@@ -96,7 +97,7 @@
           <div class="bms-3d-wrap" id="homeMascotLogoWrap" title="Tap to interact with our 3D mascot!">
             <model-viewer
               id="homeMascotViewer"
-              src="/static/chibi_rigged.glb?v=20261210_4"
+              src="/static/chibi_rigged.glb?v=20261210_5"
               poster="/static/chibi_poster.png"
               alt="Starry Gamebot 3D Logo"
               autoplay
@@ -592,11 +593,22 @@
     <!-- ==================== COMMUNITY & CHANNELS VIEW ==================== -->
     <section id="view-community" class="view">
       <div class="card community-hero-card">
+        <div class="comm-cubes-accent" aria-hidden="true"></div>
         <div class="community-hero-content">
-          <div class="comm-badge"><span class="mobile-only-inline">📢 TELEGRAM HUB</span><span class="desktop-only-inline">THE GHOST NETWORK</span></div>
-          <h2 class="comm-title"><span class="mobile-only-inline">Official Ghost Plays Community</span><span class="desktop-only-inline">Community</span></h2>
-          <div class="desktop-only-block comm-desktop-lead">Official Ghost Plays Community</div>
-          <p class="comm-desc">Join our official channels, discuss high scores, join Aviator multiplier tournaments, and discover our partner bots!</p>
+          <div class="comm-badge"><span class="mobile-only-inline">TELEGRAM HUB</span><span class="desktop-only-inline">THE GHOST NETWORK</span></div>
+          <h2 class="comm-title comm-pills-heading">
+            Play live on
+            <span class="gp-inline-pill" style="--pill-d:0.08s;"><span class="gip-dot" style="background:#ffffff;color:#26A5E4;"><svg viewBox="0 0 24 24" fill="currentColor" width="12" height="12" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></span>Telegram</span>,
+            <span class="gp-inline-pill" style="--pill-d:0.16s;"><span class="gip-dot" style="background:#d95338;color:#ffffff;"><i data-lucide="crown" class="lucide-xs"></i></span>Chess</span>,
+            <span class="gp-inline-pill" style="--pill-d:0.24s;"><span class="gip-dot" style="background:#f59e0b;color:#241a00;"><i data-lucide="sword" class="lucide-xs"></i></span>Knife Hit</span>,
+            <span class="gp-inline-pill" style="--pill-d:0.32s;"><span class="gip-dot" style="background:#10b981;color:#ffffff;"><i data-lucide="zap" class="lucide-xs"></i></span>Fruit Slice</span>
+            and <span class="gp-inline-pill" style="--pill-d:0.40s;"><span class="gip-dot" style="background:#5865F2;color:#ffffff;"><i data-lucide="gamepad-2" class="lucide-xs"></i></span>Arcade</span> at once.
+          </h2>
+          <p class="comm-desc">Official Ghost Plays channels, live 1v1 duels, tournament high scores, and community events.</p>
+          <div class="comm-hero-actions">
+            <button type="button" class="btn small primary icon-title-row" onclick="document.getElementById('navBattleBtn')?.click()"><i data-lucide="swords" class="lucide-xs"></i> Open 1v1 Arena</button>
+            <button type="button" class="btn small outline icon-title-row" onclick="document.getElementById('navHomeBtn')?.click()"><i data-lucide="gamepad-2" class="lucide-xs"></i> Explore Games</button>
+          </div>
         </div>
       </div>
 
@@ -2355,10 +2367,10 @@
             </div>
 
             <div class="upi-qr-wrap">
-              <img id="upiQrImage" src="/static/qr/keshav_official_qr_2_robot.png?v=20261210_4" alt="Official Robot UPI QR Code" class="upi-qr-img" title="Tap to zoom QR" />
+              <img id="upiQrImage" src="/static/qr/keshav_official_qr_2_robot.png?v=20261210_5" alt="Official Robot UPI QR Code" class="upi-qr-img" title="Tap to zoom QR" />
               <div class="upi-qr-amount-badge" id="upiAmountBadge">PAY ₹99</div>
               <div class="upi-qr-actions-row">
-                <a id="btnSaveUpiQr" href="/static/qr/keshav_official_qr_2_robot.png?v=20261210_4" download="keshav_official_robot_qr_gpay.png" class="btn-qr-secondary">
+                <a id="btnSaveUpiQr" href="/static/qr/keshav_official_qr_2_robot.png?v=20261210_5" download="keshav_official_robot_qr_gpay.png" class="btn-qr-secondary">
                   ⬇ Save QR
                 </a>
                 <button type="button" id="btnZoomUpiQr" class="btn-qr-secondary">
@@ -2459,7 +2471,7 @@
     <span class="smb-lbl">Buddy</span>
   </button>
 
-  <script type="module" src="/static/gamebot3d.js?v=20261210_4"></script>
-  <script src="/static/app.js?v=20261210_4"></script>
+  <script type="module" src="/static/gamebot3d.js?v=20261210_5"></script>
+  <script src="/static/app.js?v=20261210_5"></script>
 </body>
 </html>

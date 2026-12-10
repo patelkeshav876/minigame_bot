@@ -4820,14 +4820,14 @@
     oksbi: {
       upiId: "keshavpatel3690-1@oksbi",
       upiName: "Keshav Patel",
-      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261210_4",
+      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261210_5",
       filename: "keshav_official_robot_qr_gpay.png",
       label: "👑 GPay (OKSBI) Robot QR",
     },
     upi: {
       upiId: "9131201107@upi",
       upiName: "KESHAV PATEL",
-      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261210_4",
+      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261210_5",
       filename: "keshav_official_robot_qr_upi.png",
       label: "⚡ Official UPI Robot QR",
     },
@@ -8389,6 +8389,147 @@
     });
   }
 
+  function initBackgroundCubesGrid() {
+    const canvas = document.getElementById("bgCubesGrid");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    let W = 0, H = 0;
+    let pointerX = -9999, pointerY = -9999, pointerBoost = 0;
+    const ripples = [];
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      W = window.innerWidth || 390;
+      H = window.innerHeight || 844;
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener("resize", resize);
+
+    window.addEventListener("pointermove", (e) => {
+      pointerX = e.clientX;
+      pointerY = e.clientY;
+      pointerBoost = 1.0;
+    }, { passive: true });
+
+    window.addEventListener("pointerdown", (e) => {
+      ripples.push({ x: e.clientX, y: e.clientY, r: 10, alpha: 1.0 });
+      if (ripples.length > 5) ripples.shift();
+    }, { passive: true });
+
+    function drawCube(cx, cy, r, lift, highlight, isLight) {
+      const topY = cy - lift;
+      const dx = r * 0.866;
+      const dy = r * 0.5;
+
+      // Top face
+      ctx.beginPath();
+      ctx.moveTo(cx, topY - r);
+      ctx.lineTo(cx + dx, topY - dy);
+      ctx.lineTo(cx, topY);
+      ctx.lineTo(cx - dx, topY - dy);
+      ctx.closePath();
+
+      if (isLight) {
+        ctx.fillStyle = highlight > 0.08
+          ? `rgba(254, 243, 199, ${0.42 + highlight * 0.48})`
+          : `rgba(255, 252, 245, 0.55)`;
+      } else {
+        ctx.fillStyle = highlight > 0.08
+          ? `rgba(56, 189, 248, ${0.08 + highlight * 0.22})`
+          : `rgba(22, 22, 26, 0.65)`;
+      }
+      ctx.fill();
+
+      // Left face
+      ctx.beginPath();
+      ctx.moveTo(cx - dx, topY - dy);
+      ctx.lineTo(cx, topY);
+      ctx.lineTo(cx, topY + r);
+      ctx.lineTo(cx - dx, topY + dy);
+      ctx.closePath();
+      ctx.fillStyle = isLight
+        ? (highlight > 0.08 ? `rgba(253, 230, 138, ${0.28 + highlight * 0.35})` : `rgba(241, 235, 223, 0.45)`)
+        : (highlight > 0.08 ? `rgba(28, 28, 36, ${0.65 + highlight * 0.28})` : `rgba(14, 14, 18, 0.72)`);
+      ctx.fill();
+
+      // Right face
+      ctx.beginPath();
+      ctx.moveTo(cx + dx, topY - dy);
+      ctx.lineTo(cx, topY);
+      ctx.lineTo(cx, topY + r);
+      ctx.lineTo(cx + dx, topY + dy);
+      ctx.closePath();
+      ctx.fillStyle = isLight
+        ? (highlight > 0.08 ? `rgba(217, 83, 56, ${0.14 + highlight * 0.24})` : `rgba(232, 224, 209, 0.42)`)
+        : (highlight > 0.08 ? `rgba(18, 18, 24, ${0.72 + highlight * 0.22})` : `rgba(8, 8, 11, 0.78)`);
+      ctx.fill();
+
+      // Subtle wireframe edge
+      ctx.strokeStyle = isLight
+        ? `rgba(28, 27, 24, ${0.045 + highlight * 0.12})`
+        : `rgba(255, 255, 255, ${0.035 + highlight * 0.16})`;
+      ctx.lineWidth = 0.85;
+      ctx.stroke();
+    }
+
+    let t = 0;
+    function frame() {
+      requestAnimationFrame(frame);
+      // Pause animation cleanly while fullscreen game is active to keep 60fps in games
+      const playerView = document.getElementById("view-player");
+      if (playerView && playerView.classList.contains("active")) return;
+
+      t += reduceMotion ? 0 : 0.018;
+      pointerBoost = Math.max(0, pointerBoost - 0.015);
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        ripples[i].r += 6.5;
+        ripples[i].alpha -= 0.025;
+        if (ripples[i].alpha <= 0) ripples.splice(i, 1);
+      }
+
+      ctx.clearRect(0, 0, W, H);
+      const isLight = document.body.classList.contains("theme-light");
+      const size = W < 640 ? 34 : 42;
+      const colStep = size * 1.732;
+      const rowStep = size * 1.5;
+      const cols = Math.ceil(W / colStep) + 2;
+      const rows = Math.ceil(H / rowStep) + 2;
+
+      for (let row = -1; row < rows; row++) {
+        for (let col = -1; col < cols; col++) {
+          const cx = col * colStep + (row % 2 ? colStep * 0.5 : 0);
+          const cy = row * rowStep;
+          const wave = reduceMotion ? 0 : (Math.sin(t + col * 0.55 + row * 0.45) * 0.5 + 0.5);
+          let hl = wave * 0.12;
+
+          if (pointerBoost > 0.01) {
+            const d = Math.hypot(cx - pointerX, cy - pointerY);
+            if (d < 170) hl += (1 - d / 170) * 0.68 * pointerBoost;
+          }
+          for (let k = 0; k < ripples.length; k++) {
+            const rp = ripples[k];
+            const distR = Math.abs(Math.hypot(cx - rp.x, cy - rp.y) - rp.r);
+            if (distR < 68) hl += (1 - distR / 68) * rp.alpha * 0.75;
+          }
+
+          hl = Math.min(1, hl);
+          const lift = hl * (W < 640 ? 6 : 9);
+          drawCube(cx, cy, size * 0.88, lift, hl, isLight);
+        }
+      }
+    }
+
+    frame();
+  }
+
+  initBackgroundCubesGrid();
   initAceternity3DCards();
   initBubbleText();
   initProfileMascotStage();
