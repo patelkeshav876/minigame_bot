@@ -1082,7 +1082,9 @@ function gameOver(reason) {
   document.getElementById('finalKnives').textContent = totalKnivesThrown;
   document.getElementById('finalApples').textContent = applesSliced;
 
-  document.getElementById('modalGameOver').classList.remove('hidden');
+  if (!isArenaMode) {
+    document.getElementById('modalGameOver').classList.remove('hidden');
+  }
 
   try {
     window.parent?.postMessage({

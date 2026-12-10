@@ -2446,6 +2446,7 @@
     // Match Result Celebration Pop-up
     if (room.status === "active") {
       state.resultModalShown = false;
+      state.lastArenaGameStats = null;
       document.getElementById("modalMatchResult")?.classList.add("hidden");
     } else if (room.status === "finished") {
       if (!state.resultModalShown) {
@@ -2490,7 +2491,16 @@
 
         if (statsEl) {
           const gameTitle = room.game_type === "chess" ? "Chess" : (room.game_type === "tictactoe" ? "XO Blitz" : room.game_type.toUpperCase());
-          statsEl.textContent = `Game: ${gameTitle} • Result: ${room.reason || "Completed"}`;
+          const gs = state.lastArenaGameStats || {};
+          const parts = [`Game: ${gameTitle}`, `Result: ${room.reason || "Completed"}`];
+          if (gs.score !== undefined) parts.push(`Score: ${gs.score}`);
+          if (gs.stage !== undefined) parts.push(`Stage: ${gs.stage}`);
+          else if (gs.level !== undefined) parts.push(`Level: ${gs.level}`);
+          if (gs.knives !== undefined) parts.push(`Knives: ${gs.knives}`);
+          if (gs.apples !== undefined) parts.push(`Apples: ${gs.apples}`);
+          if (gs.sliced !== undefined) parts.push(`Sliced: ${gs.sliced}`);
+          if (gs.max_combo !== undefined) parts.push(`Combo: x${gs.max_combo}`);
+          statsEl.innerHTML = parts.map((p) => `<span style="display:inline-block;padding:4px 9px;margin:3px;border-radius:8px;background:rgba(128,128,128,0.14);font-weight:800;font-size:0.78rem;">${escapeHtml(p)}</span>`).join("");
         }
         modal.classList.remove("hidden");
       }
@@ -4708,14 +4718,14 @@
     oksbi: {
       upiId: "keshavpatel3690-1@oksbi",
       upiName: "Keshav Patel",
-      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261210_1",
+      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261210_2",
       filename: "keshav_official_robot_qr_gpay.png",
       label: "👑 GPay (OKSBI) Robot QR",
     },
     upi: {
       upiId: "9131201107@upi",
       upiName: "KESHAV PATEL",
-      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261210_1",
+      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261210_2",
       filename: "keshav_official_robot_qr_upi.png",
       label: "⚡ Official UPI Robot QR",
     },
@@ -4991,25 +5001,47 @@
       openStarsShop();
     }
 
-    // Game over sound and heavy haptic feedback
+    // Capture final game stats so #modalMatchResult merges game + arena stats into ONE popup
     if (
       data.type === "fruit_slice_game_over" ||
       data.type === "knife_hit_game_over" ||
+      data.type === "sheep_fight_game_over" ||
+      data.type === "virus_breaker_game_over" ||
       data.type === "game_over"
     ) {
+      state.lastArenaGameStats = {
+        score: data.score,
+        level: data.level,
+        stage: data.stage,
+        knives: data.knives,
+        apples: data.apples,
+        sliced: data.sliced,
+        max_combo: data.max_combo,
+        reason: data.reason,
+      };
       haptic("heavy");
       playGameOverDefeatSound();
     }
 
     // Multiplayer Arena live score bridging
-    if (data.type === "arena_live_score" && state.ws && state.ws.readyState === WebSocket.OPEN) {
-      state.ws.send(JSON.stringify({
-        type: "score_update",
-        score: data.score,
-        level: data.level || data.stage || 1,
-        lives: data.lives,
-        status: data.status,
-      }));
+    if (data.type === "arena_live_score") {
+      if (data.score !== undefined || data.level !== undefined || data.stage !== undefined) {
+        state.lastArenaGameStats = {
+          ...(state.lastArenaGameStats || {}),
+          score: data.score,
+          level: data.level,
+          stage: data.stage,
+        };
+      }
+      if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+        state.ws.send(JSON.stringify({
+          type: "score_update",
+          score: data.score,
+          level: data.level || data.stage || 1,
+          lives: data.lives,
+          status: data.status,
+        }));
+      }
     }
   });
 

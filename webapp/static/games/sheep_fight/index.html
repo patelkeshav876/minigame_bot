@@ -820,7 +820,12 @@ function finishGame() {
     subEl.textContent = 'Rival rams out-pushed your flock!';
   }
 
-  document.getElementById('modalGameOver').classList.remove('hidden');
+  if (!isArenaMode) {
+    document.getElementById('modalGameOver').classList.remove('hidden');
+  }
+  try {
+    window.parent?.postMessage({ type: 'sheep_fight_game_over', score: typeof score !== 'undefined' ? score : 0 }, '*');
+  } catch (_) {}
 }
 
 // ----------------- DRAWING ENGINE (HAGO CARTOON STYLE) -----------------

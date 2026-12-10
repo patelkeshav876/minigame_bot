@@ -780,7 +780,17 @@ body.theme-light #btnCloseGameOver {
     document.getElementById('finalScore').textContent = score;
     document.getElementById('bestScore').textContent = bestScore;
     document.getElementById('finalLevel').textContent = `Level ${level} (${shootersCount} Cannons)`;
-    document.getElementById('gameOverOverlay').classList.add('active');
+    if (!new URLSearchParams(location.search).get('mode')?.includes('arena')) {
+      document.getElementById('gameOverOverlay').classList.add('active');
+    }
+    try {
+      window.parent?.postMessage({
+        type: 'virus_breaker_game_over',
+        score: score,
+        level: level,
+        best_score: bestScore
+      }, '*');
+    } catch (_) {}
   }
 
   function resetGame() {

@@ -1063,7 +1063,9 @@ function gameOver(reason) {
   document.getElementById('finalSliced').textContent = slicedCount;
   document.getElementById('finalCombo').textContent = `x${maxCombo}`;
 
-  document.getElementById('modalGameOver').classList.remove('hidden');
+  if (!isArenaMode) {
+    document.getElementById('modalGameOver').classList.remove('hidden');
+  }
 
   // Notify parent Mini App
   try {
