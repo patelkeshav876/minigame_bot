@@ -1334,23 +1334,107 @@ body {
   position: absolute;
   top: 14px;
   right: 14px;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.08);
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.12);
   color: #f5f5f7;
-  font-size: 0.92rem;
-  font-weight: 800;
+  font-size: 1rem;
+  font-weight: 900;
   cursor: pointer;
+  z-index: 25;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   transition: background 0.15s ease, transform 0.15s ease;
 }
 .result-close-x:hover {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.22);
   transform: scale(1.06);
+}
+.result-game-pill {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  margin-bottom: 10px;
+}
+.result-vs-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+}
+.rvb-side {
+  flex: 1;
+  text-align: center;
+}
+.rvb-name {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #98989f;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rvb-score {
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: #ffffff;
+}
+.rvb-vs {
+  font-size: 0.7rem;
+  font-weight: 900;
+  color: #f59e0b;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.14);
+}
+.result-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.result-stat-tile {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  padding: 8px 10px;
+  text-align: center;
+}
+.rst-label {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: #98989f;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 2px;
+}
+.rst-val {
+  font-size: 1rem;
+  font-weight: 900;
+  color: #ffffff;
+}
+.result-secondary-row {
+  display: flex;
+  gap: 8px;
+}
+.result-secondary-row .btn {
+  flex: 1;
+  font-size: 0.82rem;
 }
 @keyframes resultPop {
   0% { transform: scale(0.6); opacity: 0; }
@@ -10488,4 +10572,170 @@ body.theme-light .aah-player.opp-score .aah-val {
 body.theme-light .arcade-arena-iframe {
   border-color: rgba(28, 27, 24, 0.12);
   box-shadow: 0 12px 32px rgba(28, 27, 24, 0.12);
+}
+
+/* ==================== GAME POPUP STATS & TIC-TAC-TOE LIGHT THEME ==================== */
+body.theme-light .result-game-pill {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+body.theme-light .result-vs-bar,
+body.theme-light .result-stat-tile {
+  background: #ffffff !important;
+  border-color: rgba(28, 27, 24, 0.1) !important;
+}
+body.theme-light .rvb-name,
+body.theme-light .rst-label {
+  color: #6e6a61 !important;
+}
+body.theme-light .rvb-score,
+body.theme-light .rst-val {
+  color: #1c1b18 !important;
+}
+body.theme-light .ttt-board {
+  background: #ffffff !important;
+  border: 1.5px solid rgba(28, 27, 24, 0.12) !important;
+  box-shadow: 0 12px 28px rgba(28, 27, 24, 0.08) !important;
+}
+body.theme-light .ttt-cell {
+  background: #faf8f4 !important;
+  border: 2px solid rgba(28, 27, 24, 0.12) !important;
+  box-shadow: 0 4px 12px rgba(28, 27, 24, 0.06) !important;
+}
+body.theme-light .ttt-cell:hover {
+  border-color: #d95338 !important;
+  box-shadow: 0 8px 18px rgba(217, 83, 56, 0.18) !important;
+}
+
+/* ==================== CHAT & STICKERS MOVABLE / LAPTOP SCALING & LIGHT THEME ==================== */
+.chat-drawer-header {
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.chat-drawer-header:active {
+  cursor: grabbing;
+}
+.chat-drag-grip {
+  font-weight: 900;
+  opacity: 0.45;
+  letter-spacing: -1px;
+  font-size: 0.9rem;
+}
+
+/* Dark Matte Black Chat Sticker Elements */
+body:not(.theme-light) .chat-reactions-strip {
+  background: #141418 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+body:not(.theme-light) .sticker-picker-tray {
+  background: #0e0e11 !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+body:not(.theme-light) .sp-tab-btn,
+body:not(.theme-light) .sticker-card {
+  background: #1a1a1f !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+/* Warm Cream / White Website Light Theme for Chat Sticker Elements */
+body.theme-light .chat-reactions-strip {
+  background: #faf8f4 !important;
+  border-color: rgba(28, 27, 24, 0.08) !important;
+}
+body.theme-light .reactions-strip-lbl {
+  color: #d95338 !important;
+}
+body.theme-light .btn-screen-react {
+  background: #ffffff !important;
+  border: 1px solid rgba(28, 27, 24, 0.12) !important;
+  box-shadow: 0 2px 6px rgba(28, 27, 24, 0.05) !important;
+}
+body.theme-light .sticker-picker-tray {
+  background: #f7f4ef !important;
+  border-color: rgba(28, 27, 24, 0.1) !important;
+}
+body.theme-light .spt-title {
+  color: #1c1b18 !important;
+}
+body.theme-light .spt-trial-badge {
+  background: #fef3c7 !important;
+  border-color: rgba(245, 158, 11, 0.4) !important;
+  color: #92400e !important;
+}
+body.theme-light .sp-tab-btn {
+  background: #ffffff !important;
+  border-color: rgba(28, 27, 24, 0.12) !important;
+  color: #6e6a61 !important;
+}
+body.theme-light .sp-tab-btn.active {
+  background: #d95338 !important;
+  border-color: #d95338 !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 10px rgba(217, 83, 56, 0.24) !important;
+}
+body.theme-light .btn-chat-sticker-toggle {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  border: 1px solid rgba(245, 158, 11, 0.4) !important;
+}
+body.theme-light .sticker-card {
+  background: #ffffff !important;
+  border: 1px solid rgba(28, 27, 24, 0.12) !important;
+}
+body.theme-light .sticker-card:hover {
+  background: #faf8f4 !important;
+  border-color: #d95338 !important;
+  box-shadow: 0 6px 14px rgba(217, 83, 56, 0.14) !important;
+}
+body.theme-light .btn-input-addon {
+  color: #6e6a61 !important;
+}
+
+/* Laptop / Desktop Scaled Movable Chat & Stickers Floating Window */
+@media (min-width: 768px) {
+  .match-chat-drawer {
+    pointer-events: none;
+    justify-content: flex-end;
+    align-items: flex-end;
+    padding: 20px;
+  }
+  .match-chat-drawer .chat-drawer-backdrop {
+    display: none !important;
+  }
+  .match-chat-drawer .chat-drawer-card {
+    pointer-events: auto;
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    width: 420px;
+    max-width: calc(100vw - 32px);
+    height: min(580px, 78vh);
+    max-height: 78vh;
+    border-radius: 22px;
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.45);
+  }
+  body.theme-light .match-chat-drawer .chat-drawer-card {
+    border-color: rgba(28, 27, 24, 0.14) !important;
+    box-shadow: 0 22px 60px rgba(28, 27, 24, 0.2) !important;
+  }
+  .match-chat-drawer.hidden .chat-drawer-card {
+    transform: translateY(24px) scale(0.96);
+    opacity: 0;
+  }
+  .sticker-picker-tray {
+    max-height: 176px;
+    padding: 8px 12px;
+  }
+  .sticker-cards-grid {
+    grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+    gap: 8px;
+  }
+  .chat-messages-scroll {
+    flex: 1 1 auto;
+    min-height: 165px;
+    max-height: none;
+  }
 }

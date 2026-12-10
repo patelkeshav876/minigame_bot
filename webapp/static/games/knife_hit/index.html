@@ -956,21 +956,6 @@ function drawGame() {
     ctx.restore();
   }
 
-  // Slow-motion accident ring & callout at the clash spot
-  if (crashSpot && (gameState === 'slowmo_crash' || gameState === 'gameover')) {
-    if (gameState === 'slowmo_crash') crashSpot.pulse += 0.08;
-    const ringR = 22 + Math.sin(crashSpot.pulse * 2.2) * 6;
-    ctx.save();
-    ctx.fillStyle = 'rgba(239, 68, 68, 0.10)';
-    ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = 'rgba(239, 68, 68, 0.92)';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(crashSpot.x, crashSpot.y, ringR, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-  }
-
   // Particles
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];

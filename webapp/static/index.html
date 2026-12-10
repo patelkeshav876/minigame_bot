@@ -21,7 +21,7 @@
     }
   }
   </script>
-  <link rel="stylesheet" href="/static/style.css?v=20261210_2" />
+  <link rel="stylesheet" href="/static/style.css?v=20261210_3" />
   <script>
     if (localStorage.getItem("app_theme") === "light") {
       document.documentElement.classList.add("theme-light");
@@ -94,7 +94,7 @@
           <div class="bms-3d-wrap" id="homeMascotLogoWrap" title="Tap to interact with our 3D mascot!">
             <model-viewer
               id="homeMascotViewer"
-              src="/static/chibi_rigged.glb?v=20261210_2"
+              src="/static/chibi_rigged.glb?v=20261210_3"
               poster="/static/chibi_poster.png"
               alt="Starry Gamebot 3D Logo"
               autoplay
@@ -918,8 +918,9 @@
       <div id="matchChatModal" class="match-chat-drawer hidden">
         <div class="chat-drawer-backdrop" id="chatBackdrop"></div>
         <div class="chat-drawer-card">
-          <div class="chat-drawer-header">
+          <div class="chat-drawer-header" id="chatDrawerDragHandle" title="Drag to move window">
             <div class="cdh-left">
+              <span class="chat-drag-grip" aria-hidden="true">⋮⋮</span>
               <span class="chat-icon">💬</span>
               <span class="chat-title">Live Match Chat &amp; Reactions</span>
             </div>
@@ -988,14 +989,19 @@
       <!-- MATCH RESULT CELEBRATION MODAL -->
       <div id="modalMatchResult" class="modal hidden">
         <div class="modal-card result-modal-card">
-          <button type="button" id="btnCloseMatchResult" class="result-close-x" title="Close &amp; View Board" aria-label="Close">✖</button>
+          <button type="button" id="btnCloseMatchResult" class="result-close-x" title="Close &amp; Inspect Board" aria-label="Close">✕</button>
+          <div id="resultGamePill" class="result-game-pill">ARENA MATCH</div>
           <div class="result-badge-icon" id="resultModalIcon">🏆</div>
           <h2 id="resultModalTitle" class="result-title win">VICTORY!</h2>
           <p id="resultModalSubtitle" class="result-sub">You won the match!</p>
+          <div id="resultVsBar" class="result-vs-bar hidden"></div>
           <div class="result-stats-box" id="resultModalStats">Match Finished</div>
           <div class="result-btn-row">
-            <button id="btnResultRematch" class="btn primary full">🔄 Rematch</button>
-            <button id="btnResultBack" class="btn outline full">⬅️ Back to Arena</button>
+            <button type="button" id="btnResultRematch" class="btn primary full">🔄 Rematch</button>
+            <div class="result-secondary-row">
+              <button type="button" id="btnInspectMatchScreen" class="btn outline">👁 Inspect Board</button>
+              <button type="button" id="btnResultBack" class="btn outline">⬅️ Back to Arena</button>
+            </div>
           </div>
         </div>
       </div>
@@ -2347,10 +2353,10 @@
             </div>
 
             <div class="upi-qr-wrap">
-              <img id="upiQrImage" src="/static/qr/keshav_official_qr_2_robot.png?v=20261210_2" alt="Official Robot UPI QR Code" class="upi-qr-img" title="Tap to zoom QR" />
+              <img id="upiQrImage" src="/static/qr/keshav_official_qr_2_robot.png?v=20261210_3" alt="Official Robot UPI QR Code" class="upi-qr-img" title="Tap to zoom QR" />
               <div class="upi-qr-amount-badge" id="upiAmountBadge">PAY ₹99</div>
               <div class="upi-qr-actions-row">
-                <a id="btnSaveUpiQr" href="/static/qr/keshav_official_qr_2_robot.png?v=20261210_2" download="keshav_official_robot_qr_gpay.png" class="btn-qr-secondary">
+                <a id="btnSaveUpiQr" href="/static/qr/keshav_official_qr_2_robot.png?v=20261210_3" download="keshav_official_robot_qr_gpay.png" class="btn-qr-secondary">
                   ⬇ Save QR
                 </a>
                 <button type="button" id="btnZoomUpiQr" class="btn-qr-secondary">
@@ -2451,7 +2457,7 @@
     <span class="smb-lbl">Buddy</span>
   </button>
 
-  <script type="module" src="/static/gamebot3d.js?v=20261210_2"></script>
-  <script src="/static/app.js?v=20261210_2"></script>
+  <script type="module" src="/static/gamebot3d.js?v=20261210_3"></script>
+  <script src="/static/app.js?v=20261210_3"></script>
 </body>
 </html>

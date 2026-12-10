@@ -875,6 +875,7 @@ function resetGame(stage = 1) {
   ballPhysics.scaleZ = 1;
   ballPhysics.passedRingsCombo = 0;
   ballPhysics.isFireball = false;
+  ballPhysics.boosterTimer = 0;
 
   document.getElementById('fireBanner').classList.remove('show');
 
@@ -1009,13 +1010,13 @@ function updatePhysics() {
         AudioEngine.play('pass');
         haptic('light');
 
-        // Check if combo triggers 2-SECOND BOOSTER POWER / SUPER SMASH
+        // Check if combo triggers 1-SECOND BOOSTER POWER / SUPER SMASH
         if (ballPhysics.passedRingsCombo >= 3) {
-          ballPhysics.boosterTimer = 2.0; // 2 seconds booster overdrive!
+          ballPhysics.boosterTimer = 1.0; // Strictly 1 second booster overdrive!
           ballPhysics.isFireball = true;
           const banner = document.getElementById('fireBanner');
           if (banner) {
-            banner.textContent = '🔥 2s BOOSTER SMASH OVERDRIVE! 🔥';
+            banner.textContent = '🔥 1s BOOSTER SMASH! 🔥';
             banner.classList.add('show');
           }
           haptic('heavy');
@@ -1230,6 +1231,10 @@ function onGameOver() {
 function onStageClear() {
   if (gameState === 'stageclear' || gameState === 'gameover') return;
   gameState = 'stageclear';
+  ballPhysics.boosterTimer = 0;
+  ballPhysics.isFireball = false;
+  ballPhysics.passedRingsCombo = 0;
+  document.getElementById('fireBanner')?.classList.remove('show');
   score += 200;
   if (score > highScore) {
     highScore = score;

@@ -2447,6 +2447,7 @@
     if (room.status === "active") {
       state.resultModalShown = false;
       state.lastArenaGameStats = null;
+      document.getElementById("btnReopenMatchResult")?.remove();
       document.getElementById("modalMatchResult")?.classList.add("hidden");
     } else if (room.status === "finished") {
       if (!state.resultModalShown) {
@@ -2459,6 +2460,13 @@
         const titleEl = document.getElementById("resultModalTitle");
         const subEl = document.getElementById("resultModalSubtitle");
         const statsEl = document.getElementById("resultModalStats");
+        const pillEl = document.getElementById("resultGamePill");
+        const vsBarEl = document.getElementById("resultVsBar");
+        const gameTitle = room.game_type === "chess" ? "Chess" : (room.game_type === "tictactoe" ? "XO Blitz" : String(room.game_type || "Arena").replace("_", " ").toUpperCase());
+
+        if (pillEl) {
+          pillEl.textContent = `${gameTitle} • ${room.reason || "Match Over"}`;
+        }
 
         if (isDraw) {
           if (iconEl) iconEl.textContent = "🤝";
@@ -2475,7 +2483,7 @@
             titleEl.textContent = "VICTORY!";
             titleEl.className = "result-title win";
           }
-          if (subEl) subEl.textContent = `You defeated ${oppP ? oppP.name : "opponent"}! (${room.reason || "Game Won"})`;
+          if (subEl) subEl.textContent = `You defeated ${oppP ? oppP.name : "opponent"}!`;
           playMatchResultAudio("win");
           try { tg?.HapticFeedback?.notificationOccurred("success"); } catch (_) {}
         } else {
@@ -2484,23 +2492,46 @@
             titleEl.textContent = "DEFEAT";
             titleEl.className = "result-title loss";
           }
-          if (subEl) subEl.textContent = `${oppP ? oppP.name : "Opponent"} won (${room.reason || "Game Lost"})`;
+          if (subEl) subEl.textContent = `${oppP ? oppP.name : "Opponent"} won the round`;
           playMatchResultAudio("loss");
           try { tg?.HapticFeedback?.notificationOccurred("error"); } catch (_) {}
         }
 
+        const gs = state.lastArenaGameStats || {};
+        if (vsBarEl) {
+          const isP1 = Boolean(selfP && room.players?.[0] && selfP.user_id === room.players[0].user_id);
+          const myLiveScore = gs.score !== undefined ? gs.score : (isP1 ? room.state?.p1_score : room.state?.p2_score);
+          const oppLiveScore = isP1 ? room.state?.p2_score : room.state?.p1_score;
+          if (myLiveScore !== undefined || oppLiveScore !== undefined) {
+            vsBarEl.innerHTML = `
+              <div class="rvb-side">
+                <div class="rvb-name">YOU (${escapeHtml(selfP?.name || "Player")})</div>
+                <div class="rvb-score">${escapeHtml(String(myLiveScore ?? 0))}</div>
+              </div>
+              <div class="rvb-vs">VS</div>
+              <div class="rvb-side">
+                <div class="rvb-name">${escapeHtml(oppP?.name || "Opponent")}</div>
+                <div class="rvb-score">${escapeHtml(String(oppLiveScore ?? 0))}</div>
+              </div>
+            `;
+            vsBarEl.classList.remove("hidden");
+          } else {
+            vsBarEl.classList.add("hidden");
+          }
+        }
+
         if (statsEl) {
-          const gameTitle = room.game_type === "chess" ? "Chess" : (room.game_type === "tictactoe" ? "XO Blitz" : room.game_type.toUpperCase());
-          const gs = state.lastArenaGameStats || {};
-          const parts = [`Game: ${gameTitle}`, `Result: ${room.reason || "Completed"}`];
-          if (gs.score !== undefined) parts.push(`Score: ${gs.score}`);
-          if (gs.stage !== undefined) parts.push(`Stage: ${gs.stage}`);
-          else if (gs.level !== undefined) parts.push(`Level: ${gs.level}`);
-          if (gs.knives !== undefined) parts.push(`Knives: ${gs.knives}`);
-          if (gs.apples !== undefined) parts.push(`Apples: ${gs.apples}`);
-          if (gs.sliced !== undefined) parts.push(`Sliced: ${gs.sliced}`);
-          if (gs.max_combo !== undefined) parts.push(`Combo: x${gs.max_combo}`);
-          statsEl.innerHTML = parts.map((p) => `<span style="display:inline-block;padding:4px 9px;margin:3px;border-radius:8px;background:rgba(128,128,128,0.14);font-weight:800;font-size:0.78rem;">${escapeHtml(p)}</span>`).join("");
+          const tiles = [];
+          if (gs.score !== undefined) tiles.push(["Final Score", String(gs.score)]);
+          if (gs.stage !== undefined) tiles.push(["Stage Reached", `Stage ${gs.stage}`]);
+          else if (gs.level !== undefined) tiles.push(["Level Reached", `Lvl ${gs.level}`]);
+          if (gs.knives !== undefined) tiles.push(["Knives Thrown", String(gs.knives)]);
+          if (gs.apples !== undefined) tiles.push(["Apples Sliced", String(gs.apples)]);
+          if (gs.sliced !== undefined) tiles.push(["Fruits Sliced", String(gs.sliced)]);
+          if (gs.max_combo !== undefined) tiles.push(["Max Combo", `x${gs.max_combo}`]);
+          tiles.push(["Outcome", room.reason || "Completed"]);
+          tiles.push(["Mode", room.rated !== false ? "Ranked Match" : "Casual Match"]);
+          statsEl.innerHTML = `<div class="result-stat-grid">${tiles.map(([lbl, val]) => `<div class="result-stat-tile"><div class="rst-label">${escapeHtml(lbl)}</div><div class="rst-val">${escapeHtml(val)}</div></div>`).join("")}</div>`;
         }
         modal.classList.remove("hidden");
       }
@@ -3066,15 +3097,26 @@
     if (inp) joinRoom(inp.value);
   });
 
-  document.getElementById("btnLeaveRoom")?.addEventListener("click", () => {
+  function confirmLeaveMatchRoom(targetView, skipConfirm = false) {
+    if (!skipConfirm && state.room && state.room.status === "active") {
+      if (!confirm("Leave this active game? Going back may count as a forfeit.")) {
+        return false;
+      }
+    }
     teardownArenaIframe();
     if (state.ws) state.ws.close();
     if (state.clockTimer) clearInterval(state.clockTimer);
-    showView(state.prevView || "home");
-    refreshLiveRooms();
+    document.getElementById("btnReopenMatchResult")?.remove();
+    showView(targetView || state.prevView || "home");
+    if (targetView !== "ranks") refreshLiveRooms();
+    return true;
+  }
+
+  document.getElementById("btnLeaveRoom")?.addEventListener("click", () => {
+    confirmLeaveMatchRoom(state.prevView || "home", false);
   });
   document.getElementById("btnLeaveRoomAlt")?.addEventListener("click", () => {
-    document.getElementById("btnLeaveRoom")?.click();
+    confirmLeaveMatchRoom(state.prevView || "home", false);
   });
 
   document.getElementById("btnCopyInvite")?.addEventListener("click", async () => {
@@ -3121,16 +3163,13 @@
     document.querySelector("#boardContainer .chess-board")?.classList.toggle("flipped", Boolean(state.boardFlipped));
   });
   document.getElementById("btnLeaveRoomDesktop")?.addEventListener("click", () => {
-    document.getElementById("btnLeaveRoom")?.click();
+    confirmLeaveMatchRoom(state.prevView || "home", false);
   });
   document.getElementById("btnCopyInviteDesktop")?.addEventListener("click", () => {
     document.getElementById("btnCopyInvite")?.click();
   });
   document.getElementById("btnDesktopLb")?.addEventListener("click", () => {
-    teardownArenaIframe();
-    if (state.ws) state.ws.close();
-    if (state.clockTimer) clearInterval(state.clockTimer);
-    showView("ranks");
+    confirmLeaveMatchRoom("ranks", false);
   });
   document.getElementById("btnDesktopHowTo")?.addEventListener("click", () => {
     alert("Play turn-by-turn on the board, keep an eye on your 3+2 clock, and climb the Ghost Plays Arena leaderboard!");
@@ -3162,24 +3201,36 @@
       document.getElementById("btnDesktopChatSend")?.click();
     }
   });
-  document.getElementById("btnRematch")?.addEventListener("click", () => sendWs({ type: "rematch" }));
-  document.getElementById("btnCloseMatchResult")?.addEventListener("click", () => {
+  function closeMatchResultModal() {
     haptic("light");
     document.getElementById("modalMatchResult")?.classList.add("hidden");
-  });
-  document.getElementById("modalMatchResult")?.addEventListener("click", (e) => {
-    if (e.target && e.target.id === "modalMatchResult") {
-      document.getElementById("modalMatchResult")?.classList.add("hidden");
+    if (!document.getElementById("btnReopenMatchResult")) {
+      const btn = document.createElement("button");
+      btn.id = "btnReopenMatchResult";
+      btn.type = "button";
+      btn.textContent = "🏆 Show Result";
+      btn.style.cssText = "position:fixed;bottom:18px;right:18px;z-index:9990;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,0.22);background:linear-gradient(135deg,#d95338,#f59e0b);color:#ffffff;font-weight:900;font-size:0.84rem;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,0.38);";
+      btn.onclick = () => {
+        btn.remove();
+        document.getElementById("modalMatchResult")?.classList.remove("hidden");
+      };
+      document.getElementById("view-match")?.appendChild(btn);
     }
+  }
+  document.getElementById("btnRematch")?.addEventListener("click", () => sendWs({ type: "rematch" }));
+  document.getElementById("btnCloseMatchResult")?.addEventListener("click", closeMatchResultModal);
+  document.getElementById("btnInspectMatchScreen")?.addEventListener("click", closeMatchResultModal);
+  document.getElementById("modalMatchResult")?.addEventListener("click", (e) => {
+    if (e.target && e.target.id === "modalMatchResult") closeMatchResultModal();
   });
   document.getElementById("btnResultRematch")?.addEventListener("click", () => {
+    document.getElementById("btnReopenMatchResult")?.remove();
     document.getElementById("modalMatchResult")?.classList.add("hidden");
     sendWs({ type: "rematch" });
   });
   document.getElementById("btnResultBack")?.addEventListener("click", () => {
-    teardownArenaIframe();
     document.getElementById("modalMatchResult")?.classList.add("hidden");
-    document.getElementById("btnLeaveRoom")?.click();
+    confirmLeaveMatchRoom(state.prevView || "home", true);
   });
   document.getElementById("btnRefreshLb")?.addEventListener("click", () => {
     loadLeaderboard();
@@ -3398,6 +3449,51 @@
   document.getElementById("chatBackdrop")?.addEventListener("click", () => {
     toggleMatchChat(false);
   });
+
+  (function initDraggableChatWindow() {
+    const handle = document.getElementById("chatDrawerDragHandle");
+    const card = document.querySelector("#matchChatModal .chat-drawer-card");
+    if (!handle || !card) return;
+    let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+    handle.addEventListener("pointerdown", (e) => {
+      if (e.target && e.target.closest("button, a, input")) return;
+      dragging = true;
+      const rect = card.getBoundingClientRect();
+      startX = e.clientX;
+      startY = e.clientY;
+      origLeft = rect.left;
+      origTop = rect.top;
+      card.style.position = "fixed";
+      card.style.left = `${origLeft}px`;
+      card.style.top = `${origTop}px`;
+      card.style.right = "auto";
+      card.style.bottom = "auto";
+      card.style.transition = "none";
+      try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    handle.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
+      const vh = window.innerHeight || document.documentElement.clientHeight || 768;
+      const maxX = Math.max(8, vw - card.offsetWidth - 8);
+      const maxY = Math.max(8, vh - card.offsetHeight - 8);
+      const nextX = Math.max(8, Math.min(maxX, origLeft + (e.clientX - startX)));
+      const nextY = Math.max(8, Math.min(maxY, origTop + (e.clientY - startY)));
+      card.style.left = `${nextX}px`;
+      card.style.top = `${nextY}px`;
+    });
+
+    function endDrag(e) {
+      if (!dragging) return;
+      dragging = false;
+      card.style.transition = "";
+      try { handle.releasePointerCapture(e.pointerId); } catch (_) {}
+    }
+    handle.addEventListener("pointerup", endDrag);
+    handle.addEventListener("pointercancel", endDrag);
+  })();
   document.getElementById("chatSendForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
     const inp = document.getElementById("chatInputText");
@@ -4718,14 +4814,14 @@
     oksbi: {
       upiId: "keshavpatel3690-1@oksbi",
       upiName: "Keshav Patel",
-      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261210_2",
+      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261210_3",
       filename: "keshav_official_robot_qr_gpay.png",
       label: "👑 GPay (OKSBI) Robot QR",
     },
     upi: {
       upiId: "9131201107@upi",
       upiName: "KESHAV PATEL",
-      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261210_2",
+      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261210_3",
       filename: "keshav_official_robot_qr_upi.png",
       label: "⚡ Official UPI Robot QR",
     },
