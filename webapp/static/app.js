@@ -179,6 +179,7 @@
     document.getElementById("bottomNav")?.classList.toggle("hidden", isFullscreen);
     document.querySelector(".topbar")?.classList.toggle("hidden", isFullscreen);
     document.getElementById("btnToggleSiteBuddy")?.classList.toggle("hidden", isFullscreen);
+    document.getElementById("gpMainFooter")?.classList.toggle("hidden", isFullscreen);
 
     // Expand view to comfortable full viewport with safe headroom (no aggressive requestFullscreen to prevent overlapping top controls)
     try { tg?.expand(); } catch (_) {}
@@ -4820,14 +4821,14 @@
     oksbi: {
       upiId: "keshavpatel3690-1@oksbi",
       upiName: "Keshav Patel",
-      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261210_5",
+      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261210_6",
       filename: "keshav_official_robot_qr_gpay.png",
       label: "👑 GPay (OKSBI) Robot QR",
     },
     upi: {
       upiId: "9131201107@upi",
       upiName: "KESHAV PATEL",
-      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261210_5",
+      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261210_6",
       filename: "keshav_official_robot_qr_upi.png",
       label: "⚡ Official UPI Robot QR",
     },
@@ -8529,7 +8530,129 @@
     frame();
   }
 
+  function initHomeSparklesBeam() {
+    const canvas = document.getElementById("homeSparklesCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    let W = 0, H = 0;
+    const particles = [];
+
+    function seedParticles() {
+      particles.length = 0;
+      const count = W < 640 ? 28 : 48;
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * Math.max(W, 300),
+          y: Math.random() * Math.max(H, 32),
+          r: 0.65 + Math.random() * 1.15,
+          vx: (Math.random() - 0.5) * 0.14,
+          vy: 0.08 + Math.random() * 0.2,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.02 + Math.random() * 0.03,
+        });
+      }
+    }
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      W = Math.max(rect.width || canvas.parentElement?.clientWidth || 320, 1);
+      H = Math.max(rect.height || 36, 1);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!particles.length) seedParticles();
+    }
+
+    resize();
+    window.addEventListener("resize", resize);
+
+    function drawFrame() {
+      ctx.clearRect(0, 0, W, H);
+      const isLight = document.body.classList.contains("theme-light");
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        if (!reduceMotion) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.phase += p.speed;
+          if (p.y > H + 4) {
+            p.y = -2;
+            p.x = Math.random() * W;
+          }
+          if (p.x < -4) p.x = W + 2;
+          if (p.x > W + 4) p.x = -2;
+        }
+        const alpha = 0.25 + (Math.sin(p.phase) * 0.5 + 0.5) * 0.68;
+        ctx.fillStyle = isLight
+          ? (i % 3 === 0 ? `rgba(217, 83, 56, ${alpha * 0.72})` : `rgba(180, 83, 9, ${alpha * 0.78})`)
+          : (i % 3 === 0 ? `rgba(255, 255, 255, ${alpha * 0.85})` : `rgba(125, 211, 252, ${alpha * 0.85})`);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    if (reduceMotion) {
+      drawFrame();
+      return;
+    }
+
+    let timer = null;
+    function tick() {
+      const homeView = document.getElementById("view-home");
+      const inPlayer = document.getElementById("view-player")?.classList.contains("active");
+      const inMatch = document.getElementById("view-match")?.classList.contains("active");
+      if (document.hidden || inPlayer || inMatch || !homeView?.classList.contains("active")) {
+        timer = setTimeout(() => requestAnimationFrame(tick), 350);
+        return;
+      }
+      const bw = canvas.parentElement?.clientWidth || 0;
+      if (bw > 0 && Math.abs(bw - W) > 8) resize();
+      drawFrame();
+      timer = requestAnimationFrame(tick);
+    }
+    tick();
+  }
+
+  function initHeroAndFooterActions() {
+    document.addEventListener("click", (e) => {
+      const jumpBtn = e.target.closest("[data-jump-view]");
+      if (jumpBtn) {
+        const target = jumpBtn.dataset.jumpView;
+        if (target && views[target]) {
+          haptic("light");
+          showView(target);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        return;
+      }
+      const scrollBtn = e.target.closest("[data-jump-scroll]");
+      if (scrollBtn) {
+        const sel = scrollBtn.dataset.jumpScroll;
+        const el = sel ? document.querySelector(sel) : null;
+        if (el) {
+          haptic("light");
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+    });
+
+    ["btnFooterOpenShop", "btnFooterSocialShop"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("click", () => {
+        haptic("light");
+        if (typeof openStarsShop === "function") openStarsShop();
+      });
+    });
+  }
+
   initBackgroundCubesGrid();
+  initHomeSparklesBeam();
+  initHeroAndFooterActions();
   initAceternity3DCards();
   initBubbleText();
   initProfileMascotStage();
