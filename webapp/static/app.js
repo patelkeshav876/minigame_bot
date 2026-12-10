@@ -311,11 +311,11 @@
   }
 
   const HOLO_SKINS = ["crown", "gold", "cyber", "matrix"];
-  const HOLO_SKIN_LABELS = {
-    crown: "🎨 Crown",
-    gold: "🎨 Gold",
-    cyber: "🎨 Cyber",
-    matrix: "🎨 Matrix",
+  const HOLO_SKIN_META = {
+    crown: { label: "Crown", icon: "crown", anim: "anim-float" },
+    gold: { label: "Gold", icon: "flame", anim: "anim-pulse" },
+    cyber: { label: "Cyber", icon: "zap", anim: "anim-wiggle" },
+    matrix: { label: "Matrix", icon: "gem", anim: "anim-float" },
   };
 
   function applyHoloCardSkin(skin) {
@@ -326,7 +326,11 @@
     card.classList.add(`skin-${valid}`);
     localStorage.setItem("minigame_card_skin", valid);
     const btn = document.getElementById("btnCycleCardSkin");
-    if (btn) btn.textContent = HOLO_SKIN_LABELS[valid] || "🎨 Skin";
+    if (btn) {
+      const meta = HOLO_SKIN_META[valid] || HOLO_SKIN_META.crown;
+      btn.innerHTML = `<i data-lucide="${meta.icon}" class="lucide-xs ${meta.anim}"></i> <span>${meta.label}</span>`;
+      if (window.lucide) window.lucide.createIcons({ nodes: [btn] });
+    }
   }
 
   function updateDailyBonusBtnState() {
@@ -335,11 +339,11 @@
     const today = new Date().toISOString().slice(0, 10);
     const lastClaim = localStorage.getItem("minigame_daily_claim_date");
     if (lastClaim === today) {
-      btn.textContent = "✅ Claimed";
+      btn.innerHTML = '<iconify-icon icon="line-md:confirm-circle-twotone" width="15" height="15"></iconify-icon> <span>Claimed</span>';
       btn.disabled = true;
       btn.style.opacity = "0.65";
     } else {
-      btn.textContent = "🎁 Daily +250";
+      btn.innerHTML = '<iconify-icon icon="line-md:star-pulsating-twotone-loop" width="15" height="15"></iconify-icon> <span>Daily +250</span>';
       btn.disabled = false;
       btn.style.opacity = "1";
     }
@@ -351,24 +355,25 @@
     const elo = Math.round(profile.elo || 1200);
     const wins = profile.wins || 0;
     const badges = [
-      { icon: "⚔️", title: "First Blood", desc: "Play 1 Arena match", unlocked: totalMatches >= 1 },
-      { icon: "🏆", title: "Victor", desc: "Win 3 Arena matches", unlocked: wins >= 3 },
-      { icon: "🔥", title: "Gladiator", desc: "Play 10+ total matches", unlocked: totalMatches >= 10 },
-      { icon: "👑", title: "Master Tier", desc: "Reach 1300+ ELO", unlocked: elo >= 1300 },
-      { icon: "💎", title: "High Roller", desc: "Hold 2,000+ Coins", unlocked: coins >= 2000 },
-      { icon: "⭐", title: "Level 5 Pro", desc: "Reach Player Level 5", unlocked: (profile.level || 1) >= 5 },
+      { icon: "swords", title: "First Blood", desc: "Play 1 Arena match", unlocked: totalMatches >= 1 },
+      { icon: "trophy", title: "Victor", desc: "Win 3 Arena matches", unlocked: wins >= 3 },
+      { icon: "flame", title: "Gladiator", desc: "Play 10+ total matches", unlocked: totalMatches >= 10 },
+      { icon: "crown", title: "Master Tier", desc: "Reach 1300+ ELO", unlocked: elo >= 1300 },
+      { icon: "gem", title: "High Roller", desc: "Hold 2,000+ Coins", unlocked: coins >= 2000 },
+      { icon: "star", title: "Level 5 Pro", desc: "Reach Player Level 5", unlocked: (profile.level || 1) >= 5 },
     ];
     grid.innerHTML = badges
       .map(
         (b) => `
         <div class="badge-tile ${b.unlocked ? "unlocked" : "locked"}">
-          <div class="bt-icon">${b.icon}</div>
+          <div class="bt-icon"><i data-lucide="${b.icon}" class="lucide-md ${b.unlocked ? "anim-float" : ""}"></i></div>
           <div class="bt-title">${b.title}</div>
           <div class="bt-desc">${b.desc}</div>
-          <div class="bt-status">${b.unlocked ? "✓ UNLOCKED" : "🔒 LOCKED"}</div>
+          <div class="bt-status icon-title-row">${b.unlocked ? '<iconify-icon icon="line-md:confirm-circle-twotone" width="12" height="12"></iconify-icon> UNLOCKED' : '<i data-lucide="lock" class="lucide-xs"></i> LOCKED'}</div>
         </div>`
       )
       .join("");
+    if (window.lucide) window.lucide.createIcons({ nodes: [grid] });
   }
 
   function attachHoloTilt(cardEl) {
@@ -1598,10 +1603,11 @@
     const profBtn = document.getElementById("btnProfGoPremier");
     if (profBtn) {
       profBtn.innerHTML = isPrem
-        ? `<i data-lucide="crown" class="lucide-xs"></i> Premier Active`
-        : `<i data-lucide="crown" class="lucide-xs"></i> Go Premier`;
+        ? `<i data-lucide="crown" class="lucide-xs anim-float"></i> <span>Premier Active</span>`
+        : `<i data-lucide="crown" class="lucide-xs anim-float"></i> <span>Go Premier</span>`;
       profBtn.classList.toggle("primary", isPrem);
       profBtn.classList.toggle("secondary", !isPrem);
+      if (window.lucide) window.lucide.createIcons({ nodes: [profBtn] });
     }
     const card = document.getElementById("shopPremierPassCard");
     const sub = document.getElementById("shopPremierSub");
@@ -4814,14 +4820,14 @@
     oksbi: {
       upiId: "keshavpatel3690-1@oksbi",
       upiName: "Keshav Patel",
-      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261210_3",
+      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261210_4",
       filename: "keshav_official_robot_qr_gpay.png",
       label: "👑 GPay (OKSBI) Robot QR",
     },
     upi: {
       upiId: "9131201107@upi",
       upiName: "KESHAV PATEL",
-      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261210_3",
+      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261210_4",
       filename: "keshav_official_robot_qr_upi.png",
       label: "⚡ Official UPI Robot QR",
     },

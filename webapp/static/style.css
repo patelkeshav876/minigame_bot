@@ -6544,56 +6544,88 @@ body.theme-light .btn-page-back {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  overflow: hidden;
 }
 .prof-wallet-actions {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
   padding-top: 10px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   gap: 10px;
+  min-width: 0;
 }
 .pwa-balance {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
 }
 .pwa-lbl {
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   color: var(--muted);
-  font-weight: 700;
+  font-weight: 800;
   text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 .pwa-balance strong {
-  font-size: 1.05rem;
+  font-size: 1.12rem;
+  font-weight: 900;
   color: #fde047;
 }
 .pwa-btns {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+  width: 100%;
+}
+.pwa-btns .btn {
+  width: 100%;
+  min-width: 0;
+  justify-content: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 8px 6px;
+  font-size: clamp(0.72rem, 2.5vw, 0.82rem);
 }
 
 /* Profile Tabs Bar */
 .profile-tabs-bar {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   margin: 12px 0;
-  background: rgba(15, 23, 42, 0.65);
+  background: rgba(18, 18, 22, 0.85);
   padding: 5px;
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
 }
 .prof-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  width: 100%;
   background: transparent;
   border: none;
   color: #94a3b8;
   padding: 8px 4px;
   border-radius: 12px;
-  font-size: 0.76rem;
+  font-size: clamp(0.68rem, 2.5vw, 0.84rem);
   font-weight: 800;
   cursor: pointer;
   transition: all 0.18s ease;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .prof-tab-btn.active {
   background: linear-gradient(135deg, #0284c7 0%, #3b82f6 100%);
@@ -7732,6 +7764,72 @@ body.theme-light .hero-feature-title {
 }
 body.theme-light .hero-feature-desc {
   color: #475569 !important;
+}
+.hero-feature-title {
+  font-size: clamp(1.02rem, 4.3vw, 1.85rem) !important;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.holo-controls-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.holo-ctrl-btn {
+  min-width: 0;
+  justify-content: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body.theme-light .profile-tabs-bar {
+  background: #ede9e0 !important;
+  border: 1px solid rgba(28, 27, 24, 0.08) !important;
+}
+body.theme-light .prof-tab-btn {
+  color: #5f5b52 !important;
+}
+body.theme-light .prof-tab-btn.active {
+  background: #1c1b18 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(28, 27, 24, 0.14) !important;
+}
+body.theme-light .pwa-balance strong {
+  color: #b45309 !important;
+}
+@media (max-width: 600px) {
+  .hero-feature-card {
+    padding: 14px !important;
+    min-height: 150px;
+  }
+  .hero-feature-title {
+    font-size: clamp(0.96rem, 4.1vw, 1.24rem) !important;
+    white-space: nowrap !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hero-feature-desc {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100% !important;
+    font-size: 0.76rem;
+    margin-bottom: 12px;
+  }
+  .hero-feature-visual {
+    flex: 0 0 84px;
+    width: 84px;
+    height: 84px;
+  }
+  .prof-tab-btn {
+    padding: 7px 3px;
+    gap: 3px;
+    font-size: 0.69rem;
+  }
 }
 
 /* Fix Right-Side Black Pill (.ash-badge) in Light Mode */
@@ -10385,8 +10483,8 @@ body.theme-light .sticker-tag {
   }
   .desktop-profile-split {
     display: grid !important;
-    grid-template-columns: 310px minmax(0, 1fr);
-    gap: 26px;
+    grid-template-columns: minmax(320px, 355px) minmax(0, 1fr);
+    gap: 24px;
     align-items: start;
   }
   .desktop-profile-left,

@@ -10,6 +10,8 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <!-- Lucide Icons Package (Modern Crisp Vector Icons) -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Free MIT Animated SVG Icon API (Iconify + Material Line Animated Icons) -->
+  <script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"></script>
   <!-- Google model-viewer for 3D GLB mascot -->
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
   <!-- Three.js importmap for real skeletal actions & live facial expressions -->
@@ -21,7 +23,7 @@
     }
   }
   </script>
-  <link rel="stylesheet" href="/static/style.css?v=20261210_3" />
+  <link rel="stylesheet" href="/static/style.css?v=20261210_4" />
   <script>
     if (localStorage.getItem("app_theme") === "light") {
       document.documentElement.classList.add("theme-light");
@@ -94,7 +96,7 @@
           <div class="bms-3d-wrap" id="homeMascotLogoWrap" title="Tap to interact with our 3D mascot!">
             <model-viewer
               id="homeMascotViewer"
-              src="/static/chibi_rigged.glb?v=20261210_3"
+              src="/static/chibi_rigged.glb?v=20261210_4"
               poster="/static/chibi_poster.png"
               alt="Starry Gamebot 3D Logo"
               autoplay
@@ -1114,10 +1116,10 @@
 
         <!-- Card Quick Controls -->
         <div class="holo-controls-row">
-          <button type="button" id="btnFlipHoloCard" class="holo-ctrl-btn icon-title-row"><i data-lucide="refresh-cw" class="lucide-xs anim-spin-hover"></i> Flip</button>
-          <button type="button" id="btnCycleCardSkin" class="holo-ctrl-btn icon-title-row"><i data-lucide="palette" class="lucide-xs anim-wiggle"></i> Crown</button>
-          <button type="button" id="btnEditProfile" class="holo-ctrl-btn icon-title-row"><i data-lucide="pencil" class="lucide-xs"></i> Edit</button>
-          <button type="button" id="btnShareMemberCard" class="holo-ctrl-btn primary icon-title-row"><i data-lucide="share-2" class="lucide-xs"></i> Share</button>
+          <button type="button" id="btnFlipHoloCard" class="holo-ctrl-btn icon-title-row"><iconify-icon icon="line-md:rotate-270" width="15" height="15"></iconify-icon> Flip</button>
+          <button type="button" id="btnCycleCardSkin" class="holo-ctrl-btn icon-title-row"><i data-lucide="crown" class="lucide-xs anim-float"></i> <span>Crown</span></button>
+          <button type="button" id="btnEditProfile" class="holo-ctrl-btn icon-title-row"><iconify-icon icon="line-md:edit-twotone" width="15" height="15"></iconify-icon> Edit</button>
+          <button type="button" id="btnShareMemberCard" class="holo-ctrl-btn primary icon-title-row"><i data-lucide="share-2" class="lucide-xs anim-pulse"></i> Share</button>
         </div>
       </div>
 
@@ -1136,11 +1138,11 @@
 
           <div class="mascot-toggle-row" id="mascotBotToggles">
             <button type="button" id="toggleChibiBot" class="mascot-toggle-btn is-on" aria-pressed="true">
-              <span>👾 Chibi Bot</span>
+              <span class="icon-title-row"><iconify-icon icon="line-md:star-pulsating-loop" width="15" height="15"></iconify-icon> Chibi Bot</span>
               <span class="mascot-toggle-state">ON</span>
             </button>
             <button type="button" id="toggleTallBot" class="mascot-toggle-btn" aria-pressed="false">
-              <span>🤖 Long Bot</span>
+              <span class="icon-title-row"><iconify-icon icon="line-md:cog-loop" width="15" height="15"></iconify-icon> Long Bot</span>
               <span class="mascot-toggle-state">OFF</span>
             </button>
           </div>
@@ -1202,10 +1204,10 @@
             <strong id="profWalletCoins">1,250</strong>
           </div>
           <div class="pwa-btns">
-            <button type="button" id="btnClaimDailyBonus" class="btn small primary icon-title-row"><i data-lucide="gift" class="lucide-xs anim-bounce"></i> Daily +250</button>
-            <button type="button" id="btnProfOpenShop" class="btn small outline icon-title-row"><i data-lucide="shopping-bag" class="lucide-xs"></i> Shop</button>
-            <button type="button" id="btnProfGoPremier" class="btn small secondary icon-title-row"><i data-lucide="crown" class="lucide-xs"></i> Go Premier</button>
-            <button type="button" id="btnProfileOpenAdsStudio" class="btn small outline icon-title-row" title="Admin Studio & Sponsor Video Upload"><i data-lucide="film" class="lucide-xs"></i> Ads Studio</button>
+            <button type="button" id="btnClaimDailyBonus" class="btn small primary icon-title-row"><iconify-icon icon="line-md:star-pulsating-twotone-loop" width="15" height="15"></iconify-icon> <span>Daily +250</span></button>
+            <button type="button" id="btnProfOpenShop" class="btn small outline icon-title-row"><i data-lucide="shopping-bag" class="lucide-xs"></i> <span>Shop</span></button>
+            <button type="button" id="btnProfGoPremier" class="btn small secondary icon-title-row"><i data-lucide="crown" class="lucide-xs anim-float"></i> <span>Go Premier</span></button>
+            <button type="button" id="btnProfileOpenAdsStudio" class="btn small outline icon-title-row" title="Admin Studio & Sponsor Video Upload"><iconify-icon icon="line-md:play-filled" width="15" height="15"></iconify-icon> <span>Ads Studio</span></button>
           </div>
         </div>
       </div>
@@ -2353,10 +2355,10 @@
             </div>
 
             <div class="upi-qr-wrap">
-              <img id="upiQrImage" src="/static/qr/keshav_official_qr_2_robot.png?v=20261210_3" alt="Official Robot UPI QR Code" class="upi-qr-img" title="Tap to zoom QR" />
+              <img id="upiQrImage" src="/static/qr/keshav_official_qr_2_robot.png?v=20261210_4" alt="Official Robot UPI QR Code" class="upi-qr-img" title="Tap to zoom QR" />
               <div class="upi-qr-amount-badge" id="upiAmountBadge">PAY ₹99</div>
               <div class="upi-qr-actions-row">
-                <a id="btnSaveUpiQr" href="/static/qr/keshav_official_qr_2_robot.png?v=20261210_3" download="keshav_official_robot_qr_gpay.png" class="btn-qr-secondary">
+                <a id="btnSaveUpiQr" href="/static/qr/keshav_official_qr_2_robot.png?v=20261210_4" download="keshav_official_robot_qr_gpay.png" class="btn-qr-secondary">
                   ⬇ Save QR
                 </a>
                 <button type="button" id="btnZoomUpiQr" class="btn-qr-secondary">
@@ -2457,7 +2459,7 @@
     <span class="smb-lbl">Buddy</span>
   </button>
 
-  <script type="module" src="/static/gamebot3d.js?v=20261210_3"></script>
-  <script src="/static/app.js?v=20261210_3"></script>
+  <script type="module" src="/static/gamebot3d.js?v=20261210_4"></script>
+  <script src="/static/app.js?v=20261210_4"></script>
 </body>
 </html>
