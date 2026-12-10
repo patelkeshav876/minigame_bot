@@ -23,7 +23,7 @@
     }
   }
   </script>
-  <link rel="stylesheet" href="/static/style.css?v=20261210_8" />
+  <link rel="stylesheet" href="/static/style.css?v=20261210_9" />
   <script>
     if (localStorage.getItem("app_theme") === "light") {
       document.documentElement.classList.add("theme-light");
@@ -78,6 +78,10 @@
           </span>
         </button>
 
+        <button type="button" class="desktop-pricing-nav-btn desktop-only-flex" data-jump-view="pricing" title="View Pricing &amp; Premier Plans">
+          <i data-lucide="sparkles" class="lucide-xs"></i>
+          <span>Pricing</span>
+        </button>
         <div class="currency-pill energy-pill" id="energyPill">
           <i data-lucide="zap" class="pill-lucide-icon text-yellow"></i>
           <span class="cur-val" id="energyVal">25</span>
@@ -97,7 +101,7 @@
           <div class="bms-3d-wrap" id="homeMascotLogoWrap" title="Tap to interact with our 3D mascot!">
             <model-viewer
               id="homeMascotViewer"
-              src="/static/chibi_rigged.glb?v=20261210_8"
+              src="/static/chibi_rigged.glb?v=20261210_9"
               poster="/static/chibi_poster.png"
               alt="Starry Gamebot 3D Logo"
               autoplay
@@ -2130,6 +2134,118 @@
       </div>
     </section>
 
+    <!-- ==================== PRICING PLANS VIEW (DESKTOP & MOBILE) ==================== -->
+    <section id="view-pricing" class="view">
+      <div class="pricing-stage">
+        <div class="pricing-orbit pricing-orbit-tl" aria-hidden="true"></div>
+        <div class="pricing-orbit pricing-orbit-br" aria-hidden="true"></div>
+
+        <header class="pricing-hero">
+          <div class="pricing-eyebrow">
+            <i data-lucide="sparkles" class="pricing-eyebrow-icon"></i>
+            <span>Ghost Plays Membership</span>
+          </div>
+          <h1 class="pricing-title">Pricing plans</h1>
+          <p class="pricing-subtitle">
+            Start free with all 24+ arcade &amp; 1v1 Arena titles, or upgrade to Premier for zero full-screen ads, bonus vault coins, and VIP perks.
+          </p>
+
+          <div class="pricing-toggle-wrap">
+            <div class="pricing-billing-pill" role="tablist" aria-label="Billing cycle">
+              <button type="button" class="pricing-billing-btn active" id="btnBillingMonthly" data-billing="monthly" role="tab" aria-selected="true">Monthly</button>
+              <button type="button" class="pricing-billing-btn" id="btnBillingAnnual" data-billing="annual" role="tab" aria-selected="false">Annual</button>
+            </div>
+            <div class="pricing-save-callout" aria-hidden="true">
+              <svg class="pricing-curved-arrow" viewBox="0 0 64 42" fill="none">
+                <path d="M52 34C50 18 35 10 12 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 3" />
+                <path d="M18 7L10 13.5L18.5 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span class="pricing-save-badge" id="pricingSaveBadge">Save 30%</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="pricing-cards-grid">
+          <!-- Tier 1: Free -->
+          <article class="pricing-card">
+            <div class="pricing-card-head">
+              <h2 class="pricing-tier-name">Free</h2>
+              <p class="pricing-tier-desc">Everything to start playing</p>
+            </div>
+            <div class="pricing-price-row">
+              <span class="pricing-price-val">₹0</span>
+              <span class="pricing-price-period">/forever</span>
+            </div>
+            <ul class="pricing-feature-list">
+              <li><span class="pricing-check"><i data-lucide="check"></i></span><span>All 24+ Arcade &amp; 1v1 Arena Games</span></li>
+              <li><span class="pricing-check"><i data-lucide="check"></i></span><span>Daily Login &amp; Task Coin Rewards</span></li>
+              <li><span class="pricing-check"><i data-lucide="check"></i></span><span>Ranked ELO &amp; Live Leaderboards</span></li>
+              <li><span class="pricing-check"><i data-lucide="check"></i></span><span>Global Chat &amp; Interactive Bot Guide</span></li>
+            </ul>
+            <button type="button" class="pricing-cta-btn" id="btnPlanFree" data-jump-view="home">
+              START FREE
+            </button>
+          </article>
+
+          <!-- Tier 2: Premier (Highlighted) -->
+          <article class="pricing-card featured">
+            <div class="pricing-popular-tag">Most Popular</div>
+            <div class="pricing-card-head">
+              <h2 class="pricing-tier-name">Premier</h2>
+              <p class="pricing-tier-desc">Ad-free speed &amp; Arena mastery</p>
+            </div>
+            <div class="pricing-price-row featured-price">
+              <span class="pricing-price-val" id="pricePremierVal">₹99</span>
+              <span class="pricing-price-period" id="pricePremierPeriod">/month</span>
+            </div>
+            <div class="pricing-price-note" id="pricePremierNote">Or 1 ⭐ Telegram Star trial inside mobile app</div>
+            <ul class="pricing-feature-list">
+              <li><span class="pricing-check featured"><i data-lucide="check"></i></span><span>Zero Full-Screen &amp; Sponsor Popup Ads</span></li>
+              <li><span class="pricing-check featured"><i data-lucide="check"></i></span><span>18,000 Bonus Vault Coins Included</span></li>
+              <li><span class="pricing-check featured"><i data-lucide="check"></i></span><span>Premier Badge &amp; Profile Crown</span></li>
+              <li><span class="pricing-check featured"><i data-lucide="check"></i></span><span>Priority Support &amp; Exclusive Frames</span></li>
+            </ul>
+            <button type="button" class="pricing-cta-btn featured" id="btnPlanPremier">
+              UNLOCK PREMIER
+            </button>
+          </article>
+
+          <!-- Tier 3: High Roller -->
+          <article class="pricing-card">
+            <div class="pricing-card-head">
+              <h2 class="pricing-tier-name">High Roller</h2>
+              <p class="pricing-tier-desc">Maximum vault coins &amp; VIP perks</p>
+            </div>
+            <div class="pricing-price-row">
+              <span class="pricing-price-val" id="priceVipVal">₹299</span>
+              <span class="pricing-price-period" id="priceVipPeriod">/pack</span>
+            </div>
+            <div class="pricing-price-note" id="priceVipNote">Best value vault bundle — save up to 33%</div>
+            <ul class="pricing-feature-list">
+              <li><span class="pricing-check"><i data-lucide="check"></i></span><span id="priceVipCoinsLine">75,000 Vault Coins Instant Credit</span></li>
+              <li><span class="pricing-check"><i data-lucide="check"></i></span><span>Includes Full Premier Ad-Free Status</span></li>
+              <li><span class="pricing-check"><i data-lucide="check"></i></span><span>High-Stakes 1v1 Arena Match Access</span></li>
+              <li><span class="pricing-check"><i data-lucide="check"></i></span><span>Verified Official Robot UPI &amp; Stars</span></li>
+            </ul>
+            <button type="button" class="pricing-cta-btn" id="btnPlanVip">
+              GET HIGH ROLLER
+            </button>
+          </article>
+        </div>
+
+        <div class="pricing-trust-strip">
+          <div class="pricing-trust-info">
+            <i data-lucide="shield-check" class="pricing-trust-icon"></i>
+            <span>Desktop purchases settle via Official Verified Robot UPI QR · Mobile Telegram app supports Stars &amp; UPI</span>
+          </div>
+          <button type="button" class="pricing-store-link" id="btnPricingOpenStore">
+            <span>Compare All Coin Packs</span>
+            <i data-lucide="arrow-right"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
     <!-- ==================== CENTERED FOOTER WITH LOGO ==================== -->
     <footer class="gp-footer" id="gpMainFooter">
       <div class="gp-footer-rule top"></div>
@@ -2142,6 +2258,7 @@
         <button type="button" class="gp-footer-link" data-jump-view="battle">1v1 Arena</button>
         <button type="button" class="gp-footer-link" data-jump-view="community">Community</button>
         <button type="button" class="gp-footer-link" data-jump-view="ranks">Leaderboard</button>
+        <button type="button" class="gp-footer-link" data-jump-view="pricing">Pricing</button>
         <button type="button" class="gp-footer-link" data-jump-view="profile">Profile</button>
         <button type="button" class="gp-footer-link" id="btnFooterOpenShop">Coin Store</button>
         <a href="https://t.me/ghost_help_and_support_bot" target="_blank" rel="noopener" class="gp-footer-link">Support</a>
@@ -2363,7 +2480,10 @@
             <span class="stars-icon-glow">🪙</span>
             <h3>Ghost Plays Store</h3>
           </div>
-          <button id="btnCloseStarsShop" class="btn small">✖</button>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button type="button" id="btnOpenPricingFromStore" class="btn small outline desktop-only-inline">Plans</button>
+            <button id="btnCloseStarsShop" class="btn small">✖</button>
+          </div>
         </div>
 
         <!-- PAYMENT METHOD TABS -->
@@ -2492,10 +2612,10 @@
             </div>
 
             <div class="upi-qr-wrap">
-              <img id="upiQrImage" src="/static/qr/keshav_official_qr_2_robot.png?v=20261210_8" alt="Official Robot UPI QR Code" class="upi-qr-img" title="Tap to zoom QR" />
+              <img id="upiQrImage" src="/static/qr/keshav_official_qr_2_robot.png?v=20261210_9" alt="Official Robot UPI QR Code" class="upi-qr-img" title="Tap to zoom QR" />
               <div class="upi-qr-amount-badge" id="upiAmountBadge">PAY ₹99</div>
               <div class="upi-qr-actions-row">
-                <a id="btnSaveUpiQr" href="/static/qr/keshav_official_qr_2_robot.png?v=20261210_8" download="keshav_official_robot_qr_gpay.png" class="btn-qr-secondary">
+                <a id="btnSaveUpiQr" href="/static/qr/keshav_official_qr_2_robot.png?v=20261210_9" download="keshav_official_robot_qr_gpay.png" class="btn-qr-secondary">
                   ⬇ Save QR
                 </a>
                 <button type="button" id="btnZoomUpiQr" class="btn-qr-secondary">
@@ -2596,7 +2716,7 @@
     <span class="smb-lbl">Buddy</span>
   </button>
 
-  <script type="module" src="/static/gamebot3d.js?v=20261210_8"></script>
-  <script src="/static/app.js?v=20261210_8"></script>
+  <script type="module" src="/static/gamebot3d.js?v=20261210_9"></script>
+  <script src="/static/app.js?v=20261210_9"></script>
 </body>
 </html>

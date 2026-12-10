@@ -72,6 +72,7 @@
     battle: document.getElementById("view-battle"),
     match: document.getElementById("view-match"),
     ranks: document.getElementById("view-ranks"),
+    pricing: document.getElementById("view-pricing"),
     profile: document.getElementById("view-profile"),
     community: document.getElementById("view-community"),
     player: document.getElementById("view-player"),
@@ -103,7 +104,7 @@
     const sep = rawUrl.includes("?") ? "&" : "?";
     const theme = document.body.classList.contains("theme-light") ? "light" : "dark";
     const spd = getConfiguredGameSpeed();
-    return `${rawUrl}${sep}theme=${theme}&speed=${spd}&v=20261210_8`;
+    return `${rawUrl}${sep}theme=${theme}&speed=${spd}&v=20261210_9`;
   }
 
   // Initial apply
@@ -190,6 +191,9 @@
       if (el) el.classList.toggle("active", k === name);
     });
     navItems.forEach((n) => n.classList.toggle("active", n.dataset.view === name));
+    document.querySelectorAll(".desktop-pricing-nav-btn").forEach((btn) => {
+      btn.classList.toggle("is-active", name === "pricing");
+    });
     
     const isFullscreen = name === "match" || name === "player" || name === "addGame";
     document.getElementById("bottomNav")?.classList.toggle("hidden", isFullscreen);
@@ -4854,14 +4858,14 @@
     oksbi: {
       upiId: "keshavpatel3690-1@oksbi",
       upiName: "Keshav Patel",
-      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261210_8",
+      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261210_9",
       filename: "keshav_official_robot_qr_gpay.png",
       label: "👑 GPay (OKSBI) Robot QR",
     },
     upi: {
       upiId: "9131201107@upi",
       upiName: "KESHAV PATEL",
-      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261210_8",
+      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261210_9",
       filename: "keshav_official_robot_qr_upi.png",
       label: "⚡ Official UPI Robot QR",
     },
@@ -8683,9 +8687,102 @@
     });
   }
 
+  function initPricingPage() {
+    const view = document.getElementById("view-pricing");
+    if (!view) return;
+
+    let billingMode = "monthly";
+    const toggleWrap = view.querySelector(".pricing-toggle-wrap");
+    const billingBtns = view.querySelectorAll(".pricing-billing-btn[data-billing]");
+    const premierVal = document.getElementById("pricePremierVal");
+    const premierPeriod = document.getElementById("pricePremierPeriod");
+    const premierNote = document.getElementById("pricePremierNote");
+    const vipVal = document.getElementById("priceVipVal");
+    const vipPeriod = document.getElementById("priceVipPeriod");
+    const vipNote = document.getElementById("priceVipNote");
+    const vipCoinsLine = document.getElementById("priceVipCoinsLine");
+    const saveBadge = document.getElementById("pricingSaveBadge");
+
+    function renderBilling(mode) {
+      billingMode = mode === "annual" ? "annual" : "monthly";
+      const isAnnual = billingMode === "annual";
+      toggleWrap?.classList.toggle("is-annual", isAnnual);
+      billingBtns.forEach((btn) => {
+        const active = btn.dataset.billing === billingMode;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+      });
+
+      if (isAnnual) {
+        if (premierVal) premierVal.textContent = "₹69";
+        if (premierPeriod) premierPeriod.textContent = "/month";
+        if (premierNote) premierNote.textContent = "Annual rate (Save 30%) • Opens ₹99 Premier pack";
+        if (vipVal) vipVal.textContent = "₹199";
+        if (vipPeriod) vipPeriod.textContent = "/month";
+        if (vipNote) vipNote.textContent = "Annual High Roller • Opens 200,000 Coins Mega Pack (₹599)";
+        if (vipCoinsLine) vipCoinsLine.textContent = "200,000 Vault Coins Mega Bundle";
+        if (saveBadge) saveBadge.textContent = "30% Saved!";
+      } else {
+        if (premierVal) premierVal.textContent = "₹99";
+        if (premierPeriod) premierPeriod.textContent = "/month";
+        if (premierNote) premierNote.textContent = "Or 1 ⭐ Telegram Star trial inside mobile app";
+        if (vipVal) vipVal.textContent = "₹299";
+        if (vipPeriod) vipPeriod.textContent = "/pack";
+        if (vipNote) vipNote.textContent = "Best value vault bundle — save up to 33%";
+        if (vipCoinsLine) vipCoinsLine.textContent = "75,000 Vault Coins Instant Credit";
+        if (saveBadge) saveBadge.textContent = "Save 30%";
+      }
+    }
+
+    billingBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        haptic("light");
+        renderBilling(btn.dataset.billing);
+      });
+    });
+
+    function openStoreWithPack(packId, preferUpiTab) {
+      haptic("light");
+      if (typeof openStarsShop === "function") {
+        openStarsShop();
+      }
+      if (preferUpiTab) {
+        document.querySelector('.store-tab-btn[data-store-tab="upi"]')?.click();
+      }
+      if (packId) {
+        setTimeout(() => {
+          document.querySelector(`.upi-pack-pill[data-pack="${packId}"]`)?.click();
+        }, 40);
+      }
+    }
+
+    document.getElementById("btnPlanPremier")?.addEventListener("click", () => {
+      const canUseStars = typeof canUseTelegramStarsInStore === "function" && canUseTelegramStarsInStore();
+      openStoreWithPack("pack_inr_99", !canUseStars);
+    });
+
+    document.getElementById("btnPlanVip")?.addEventListener("click", () => {
+      openStoreWithPack(billingMode === "annual" ? "pack_inr_599" : "pack_inr_299", true);
+    });
+
+    document.getElementById("btnPricingOpenStore")?.addEventListener("click", () => {
+      openStoreWithPack("", false);
+    });
+
+    document.getElementById("btnOpenPricingFromStore")?.addEventListener("click", () => {
+      haptic("light");
+      if (typeof closeStarsShop === "function") closeStarsShop();
+      showView("pricing");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    renderBilling("monthly");
+  }
+
   initBackgroundCubesGrid();
   initHomeSparklesBeam();
   initHeroAndFooterActions();
+  initPricingPage();
   initAceternity3DCards();
   initBubbleText();
   initProfileMascotStage();
