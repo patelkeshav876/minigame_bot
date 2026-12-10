@@ -187,6 +187,50 @@ canvas {
   transform: translate(-50%, -50%) scale(1);
 }
 </style>
+
+<style id="arenaThemeSyncCss">
+body:not(.theme-light) { background: #000000 !important; }
+body.theme-light { background: #f7f4ef !important; color: #1c1b18 !important; }
+body.theme-light #gameContainer,
+body.theme-light .game-container {
+  background: linear-gradient(180deg, #faf8f4 0%, #f2ebe0 100%) !important;
+  border-color: rgba(28, 27, 24, 0.14) !important;
+  box-shadow: 0 12px 32px rgba(28, 27, 24, 0.12) !important;
+}
+body.theme-light .hud-pill,
+body.theme-light .hud-box,
+body.theme-light .score-pill,
+body.theme-light .stat-pill,
+body.theme-light .top,
+body.theme-light #oppBar {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border: 1.5px solid rgba(28, 27, 24, 0.12) !important;
+  color: #1c1b18 !important;
+  box-shadow: 0 4px 14px rgba(28, 27, 24, 0.08) !important;
+}
+body.theme-light .hud-score { color: #d95338 !important; text-shadow: none !important; }
+body.theme-light .hud-stage,
+body.theme-light .hud-level,
+body.theme-light .hud-wave { color: #1c1b18 !important; }
+body.theme-light .hud-timer { color: #059669 !important; }
+body.theme-light .game-modal,
+body.theme-light .modal-overlay { background: rgba(247, 244, 239, 0.88) !important; }
+body.theme-light .modal-card,
+body.theme-light .modal-box,
+body.theme-light .color-picker-box {
+  background: #ffffff !important;
+  color: #1c1b18 !important;
+  border-color: rgba(28, 27, 24, 0.14) !important;
+  box-shadow: 0 20px 50px rgba(28, 27, 24, 0.18) !important;
+}
+body.theme-light .modal-sub,
+body.theme-light .opp-info { color: #6e6a61 !important; }
+body.theme-light #btnCloseGameOver {
+  background: #f2efe9 !important;
+  color: #1c1b18 !important;
+  border-color: rgba(28, 27, 24, 0.16) !important;
+}
+</style>
 </head>
 <body>
 
@@ -509,10 +553,23 @@ function updateKnifeBar() {
 
 let crashSpot = null;
 let slowMoScale = 1.0;
+const _khParams = new URLSearchParams(location.search);
+let GAME_SPEED_MULT = Math.max(0.5, Math.min(2.5, parseFloat(_khParams.get('speed') || '1') || 1.0));
+function _applyKhTheme(t) {
+  document.body.classList.toggle('theme-light', t === 'light');
+}
+_applyKhTheme(_khParams.get('theme') || 'dark');
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'SET_THEME') _applyKhTheme(e.data.theme);
+  if (e.data?.type === 'GAME_CONFIG') {
+    if (e.data.theme) _applyKhTheme(e.data.theme);
+    if (e.data.speedMultiplier) GAME_SPEED_MULT = Math.max(0.5, Math.min(2.5, Number(e.data.speedMultiplier) || 1.0));
+  }
+});
 
 // Rotation engine
 function updateTargetRotation(scale = 1.0) {
-  patternTimer += 0.02 * scale;
+  patternTimer += 0.02 * scale * GAME_SPEED_MULT;
 
   let currentSpeed = targetBaseSpeed;
   if (targetPattern === 'reverse') {
@@ -526,7 +583,7 @@ function updateTargetRotation(scale = 1.0) {
     currentSpeed = targetBaseSpeed * (1 + 0.8 * Math.cos(patternTimer * 1.8));
   }
 
-  targetAngle += currentSpeed * scale;
+  targetAngle += currentSpeed * scale * GAME_SPEED_MULT;
 }
 
 // Throw knife
@@ -911,10 +968,6 @@ function drawGame() {
     ctx.beginPath();
     ctx.arc(crashSpot.x, crashSpot.y, ringR, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.fillStyle = '#fca5a5';
-    ctx.font = '900 13px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(gameState === 'slowmo_crash' ? '⏱️ SLOW-MO ACCIDENT' : '💥 IMPACT POINT', crashSpot.x, crashSpot.y - ringR - 10);
     ctx.restore();
   }
 
@@ -1152,6 +1205,18 @@ if (window.self !== window.top) {
   if (closeBtn) closeBtn.style.display = 'none';
   startGame();
 }
+</script>
+
+<script id="arenaThemeSyncJs">
+(function(){
+  const p = new URLSearchParams(location.search);
+  function apply(t){ document.body.classList.toggle('theme-light', t === 'light'); }
+  apply(p.get('theme') || 'dark');
+  window.addEventListener('message', function(e){
+    if (e.data && e.data.type === 'SET_THEME') apply(e.data.theme);
+    if (e.data && e.data.type === 'GAME_CONFIG' && e.data.theme) apply(e.data.theme);
+  });
+})();
 </script>
 </body>
 </html>

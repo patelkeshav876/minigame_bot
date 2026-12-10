@@ -318,6 +318,7 @@ def _get_feature_pricing() -> dict[str, int]:
         "sticker_premium_stars": max(1, int(storage.get_setting("sticker_premium_stars", "1") or 1)),
         "sticker_premium_coins": max(0, int(storage.get_setting("sticker_premium_coins", "500") or 500)),
         "vip_pass_stars": max(1, int(storage.get_setting("vip_pass_stars", "1") or 1)),
+        "game_speed_multiplier": round(max(0.5, min(2.5, float(storage.get_setting("game_speed_multiplier", "1.0") or 1.0))), 2),
     }
 
 
@@ -327,6 +328,7 @@ class PricingUpdateRequest(BaseModel):
     sticker_premium_stars: int = 1
     sticker_premium_coins: int = 500
     vip_pass_stars: int = 1
+    game_speed_multiplier: float = 1.0
     upi_id: str = ""
     user_id: str = ""
     admin_secret: str = ""
@@ -706,6 +708,8 @@ async def update_admin_pricing(req: PricingUpdateRequest) -> dict[str, Any]:
     storage.set_setting("sticker_premium_stars", str(max(1, int(req.sticker_premium_stars))))
     storage.set_setting("sticker_premium_coins", str(max(0, int(req.sticker_premium_coins))))
     storage.set_setting("vip_pass_stars", str(max(1, int(req.vip_pass_stars))))
+    clamped_speed = round(max(0.5, min(2.5, float(req.game_speed_multiplier or 1.0))), 2)
+    storage.set_setting("game_speed_multiplier", str(clamped_speed))
     if req.upi_id.strip():
         candidate_upi = req.upi_id.strip()[:120]
         if candidate_upi.lower() not in OFFICIAL_UPI_IDS:

@@ -843,11 +843,12 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: rgba(15, 23, 42, 0.9);
-  border: 1px solid rgba(0, 240, 255, 0.3);
-  border-radius: 14px;
-  padding: 8px 14px;
-  backdrop-filter: blur(8px);
+  gap: 10px;
+  background: linear-gradient(135deg, #16161a 0%, #0b0b0e 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  padding: 10px 14px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
 }
 
 .aah-player {
@@ -882,10 +883,14 @@ body {
 }
 
 .aah-vs {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 900;
-  color: #ec4899;
-  letter-spacing: 0.5px;
+  color: #ffffff;
+  background: linear-gradient(135deg, #d95338 0%, #ec4899 100%);
+  padding: 4px 10px;
+  border-radius: 999px;
+  letter-spacing: 0.6px;
+  box-shadow: 0 4px 12px rgba(217, 83, 56, 0.35);
 }
 
 .arcade-arena-iframe {
@@ -10371,4 +10376,116 @@ body:not(.theme-light) textarea {
   background: #1c1c21 !important;
   border-color: rgba(255, 255, 255, 0.12) !important;
   color: #f5f5f7 !important;
+}
+
+/* Matte-black Chat Drawer in Dark Mode */
+body:not(.theme-light) .chat-drawer-card {
+  background: #121215 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+body:not(.theme-light) .chat-drawer-header,
+body:not(.theme-light) .chat-input-bar {
+  background: #0a0a0c !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+body:not(.theme-light) .quick-chat-pills {
+  background: #16161a !important;
+}
+body:not(.theme-light) .qc-pill,
+body:not(.theme-light) .chat-msg-row.opp .chat-bubble {
+  background: #1c1c21 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Warm Cream / White Theme for Chat Drawer, Result Modal & Arena Mode */
+body.theme-light .chat-drawer-card {
+  background: #ffffff !important;
+  border: 1.5px solid rgba(28, 27, 24, 0.12) !important;
+  box-shadow: 0 -14px 40px rgba(28, 27, 24, 0.16) !important;
+}
+body.theme-light .chat-drawer-header,
+body.theme-light .chat-input-bar {
+  background: #faf8f4 !important;
+  border-color: rgba(28, 27, 24, 0.08) !important;
+}
+body.theme-light .chat-title {
+  color: #1c1b18 !important;
+}
+body.theme-light .btn-close-chat {
+  background: #f2efe9 !important;
+  color: #1c1b18 !important;
+}
+body.theme-light .quick-chat-pills {
+  background: #f7f4ef !important;
+  border-color: rgba(28, 27, 24, 0.08) !important;
+}
+body.theme-light .qc-pill {
+  background: #ffffff !important;
+  color: #1c1b18 !important;
+  border: 1px solid rgba(28, 27, 24, 0.12) !important;
+}
+body.theme-light .chat-messages-scroll {
+  background: #f7f4ef !important;
+}
+body.theme-light .chat-system-notice,
+body.theme-light .chat-msg-author {
+  color: #6e6a61 !important;
+}
+body.theme-light .chat-msg-row.self .chat-bubble {
+  background: linear-gradient(135deg, #d95338 0%, #c24127 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(217, 83, 56, 0.25) !important;
+}
+body.theme-light .chat-msg-row.opp .chat-bubble {
+  background: #ffffff !important;
+  color: #1c1b18 !important;
+  border: 1px solid rgba(28, 27, 24, 0.1) !important;
+}
+body.theme-light .chat-input-bar input {
+  background: #f2efe9 !important;
+  color: #1c1b18 !important;
+  border-color: rgba(28, 27, 24, 0.12) !important;
+}
+body.theme-light .btn-send-chat {
+  background: linear-gradient(135deg, #d95338 0%, #c24127 100%) !important;
+  box-shadow: 0 4px 12px rgba(217, 83, 56, 0.3) !important;
+}
+body.theme-light .result-modal-card {
+  background: #ffffff !important;
+  border: 1.5px solid rgba(28, 27, 24, 0.14) !important;
+  color: #1c1b18 !important;
+  box-shadow: 0 24px 60px rgba(28, 27, 24, 0.22) !important;
+}
+body.theme-light .result-close-x {
+  background: #f2efe9 !important;
+  color: #1c1b18 !important;
+  border: 1.5px solid rgba(28, 27, 24, 0.18) !important;
+}
+body.theme-light .result-sub {
+  color: #6e6a61 !important;
+}
+body.theme-light .result-stats-box {
+  background: #f7f4ef !important;
+  border-color: rgba(28, 27, 24, 0.1) !important;
+  color: #1c1b18 !important;
+}
+body.theme-light .arcade-arena-header {
+  background: #ffffff !important;
+  border: 1.5px solid rgba(28, 27, 24, 0.1) !important;
+  box-shadow: 0 8px 24px rgba(28, 27, 24, 0.08) !important;
+}
+body.theme-light .aah-val {
+  color: #1c1b18 !important;
+}
+body.theme-light .aah-player.opp-score .aah-val {
+  color: #d95338 !important;
+}
+.arcade-arena-iframe {
+  border-radius: 18px;
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+body.theme-light .arcade-arena-iframe {
+  border-color: rgba(28, 27, 24, 0.12);
+  box-shadow: 0 12px 32px rgba(28, 27, 24, 0.12);
 }

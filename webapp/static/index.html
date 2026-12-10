@@ -21,7 +21,7 @@
     }
   }
   </script>
-  <link rel="stylesheet" href="/static/style.css?v=20261208_1" />
+  <link rel="stylesheet" href="/static/style.css?v=20261210_1" />
   <script>
     if (localStorage.getItem("app_theme") === "light") {
       document.documentElement.classList.add("theme-light");
@@ -94,7 +94,7 @@
           <div class="bms-3d-wrap" id="homeMascotLogoWrap" title="Tap to interact with our 3D mascot!">
             <model-viewer
               id="homeMascotViewer"
-              src="/static/chibi_rigged.glb?v=20261208_1"
+              src="/static/chibi_rigged.glb?v=20261210_1"
               poster="/static/chibi_poster.png"
               alt="Starry Gamebot 3D Logo"
               autoplay
@@ -1698,6 +1698,16 @@
                 <label>UPI ID (for INR Deposits)</label>
                 <input id="priceUpiId" type="text" placeholder="keshavpatel3690-1@oksbi" />
               </div>
+              <div style="grid-column: 1 / -1;">
+                <label>⚡ Global Game Speed Multiplier (0.5x Slower — 2.0x Faster)</label>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px;">
+                  <input id="priceGameSpeed" type="number" min="0.5" max="2.5" step="0.05" value="1.0" style="width:100px;" />
+                  <button type="button" class="btn small outline speed-preset-btn" data-speed="0.75">0.75x Calm</button>
+                  <button type="button" class="btn small outline speed-preset-btn" data-speed="1.0">1.0x Normal</button>
+                  <button type="button" class="btn small outline speed-preset-btn" data-speed="1.25">1.25x Fast</button>
+                  <button type="button" class="btn small outline speed-preset-btn" data-speed="1.5">1.5x Turbo</button>
+                </div>
+              </div>
             </div>
 
             <label style="margin-top:8px;">⭐ Telegram Star Packs</label>
@@ -2337,10 +2347,10 @@
             </div>
 
             <div class="upi-qr-wrap">
-              <img id="upiQrImage" src="/static/qr/keshav_official_qr_2_robot.png?v=20261208_1" alt="Official Robot UPI QR Code" class="upi-qr-img" title="Tap to zoom QR" />
+              <img id="upiQrImage" src="/static/qr/keshav_official_qr_2_robot.png?v=20261210_1" alt="Official Robot UPI QR Code" class="upi-qr-img" title="Tap to zoom QR" />
               <div class="upi-qr-amount-badge" id="upiAmountBadge">PAY ₹99</div>
               <div class="upi-qr-actions-row">
-                <a id="btnSaveUpiQr" href="/static/qr/keshav_official_qr_2_robot.png?v=20261208_1" download="keshav_official_robot_qr_gpay.png" class="btn-qr-secondary">
+                <a id="btnSaveUpiQr" href="/static/qr/keshav_official_qr_2_robot.png?v=20261210_1" download="keshav_official_robot_qr_gpay.png" class="btn-qr-secondary">
                   ⬇ Save QR
                 </a>
                 <button type="button" id="btnZoomUpiQr" class="btn-qr-secondary">
@@ -2441,7 +2451,7 @@
     <span class="smb-lbl">Buddy</span>
   </button>
 
-  <script type="module" src="/static/gamebot3d.js?v=20261208_1"></script>
-  <script src="/static/app.js?v=20261208_1"></script>
+  <script type="module" src="/static/gamebot3d.js?v=20261210_1"></script>
+  <script src="/static/app.js?v=20261210_1"></script>
 </body>
 </html>

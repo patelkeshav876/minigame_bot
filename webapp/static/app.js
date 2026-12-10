@@ -73,6 +73,24 @@
     document.documentElement.classList.toggle("theme-light", isLight);
     document.documentElement.setAttribute("data-theme", isLight ? "light" : "dark");
     try { localStorage.setItem("app_theme", isLight ? "light" : "dark"); } catch (_) {}
+    ["arenaGameIframe", "customGameIframe"].forEach((id) => {
+      try {
+        document.getElementById(id)?.contentWindow?.postMessage({ type: "SET_THEME", theme: isLight ? "light" : "dark" }, "*");
+      } catch (_) {}
+    });
+  }
+
+  function getConfiguredGameSpeed() {
+    const raw = Number(state.featurePricing?.game_speed_multiplier || 1.0);
+    return Number.isFinite(raw) ? Math.min(2.5, Math.max(0.5, raw)) : 1.0;
+  }
+
+  function buildGameUrlWithConfig(rawUrl) {
+    if (!rawUrl || !rawUrl.includes("/static/games/")) return rawUrl;
+    const sep = rawUrl.includes("?") ? "&" : "?";
+    const theme = document.body.classList.contains("theme-light") ? "light" : "dark";
+    const spd = getConfiguredGameSpeed();
+    return `${rawUrl}${sep}theme=${theme}&speed=${spd}`;
   }
 
   // Initial apply
@@ -2591,7 +2609,7 @@
     else if (room.game_type === "sheep_fight") gamePath = "/static/games/sheep_fight/index.html";
     else if (room.game_type === "virus_breaker") gamePath = "/static/games/virus_breaker/index.html";
 
-    const iframeSrc = `${gamePath}?mode=arena&opp=${encodeURIComponent(oppP.name || "Rival")}`;
+    const iframeSrc = buildGameUrlWithConfig(`${gamePath}?mode=arena&opp=${encodeURIComponent(oppP.name || "Rival")}`);
 
     const wrap = document.createElement("div");
     wrap.className = "arcade-arena-wrapper";
@@ -4092,7 +4110,7 @@
         if (loader) loader.classList.add("hidden");
         iframe.style.opacity = "1";
       };
-      iframe.src = state.currentGameUrl;
+      iframe.src = buildGameUrlWithConfig(state.currentGameUrl);
     }
   });
 
@@ -4138,7 +4156,7 @@
         if (loader) loader.classList.add("hidden");
         iframe.style.opacity = "1";
       };
-      iframe.src = state.currentGameUrl;
+      iframe.src = buildGameUrlWithConfig(state.currentGameUrl);
     }
   });
 
@@ -4690,14 +4708,14 @@
     oksbi: {
       upiId: "keshavpatel3690-1@oksbi",
       upiName: "Keshav Patel",
-      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261208_1",
+      src: "/static/qr/keshav_official_qr_2_robot.png?v=20261210_1",
       filename: "keshav_official_robot_qr_gpay.png",
       label: "👑 GPay (OKSBI) Robot QR",
     },
     upi: {
       upiId: "9131201107@upi",
       upiName: "KESHAV PATEL",
-      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261208_1",
+      src: "/static/qr/keshav_official_qr_1_robot.png?v=20261210_1",
       filename: "keshav_official_robot_qr_upi.png",
       label: "⚡ Official UPI Robot QR",
     },
@@ -6500,9 +6518,11 @@
       const elC = document.getElementById("priceStickerCoins");
       const elV = document.getElementById("priceVipStars");
       const elU = document.getElementById("priceUpiId");
+      const elSpd = document.getElementById("priceGameSpeed");
       if (elS) elS.value = fp.sticker_premium_stars ?? 1;
       if (elC) elC.value = fp.sticker_premium_coins ?? 500;
       if (elV) elV.value = fp.vip_pass_stars ?? 1;
+      if (elSpd) elSpd.value = fp.game_speed_multiplier ?? 1.0;
       if (elU) {
         const admUpi = String(data.upi_id || "").trim().toLowerCase();
         elU.value = admUpi === OFFICIAL_ROBOT_QRS.upi.upiId.toLowerCase()
@@ -6547,6 +6567,13 @@
     haptic("medium");
   });
 
+  document.querySelectorAll(".speed-preset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const inp = document.getElementById("priceGameSpeed");
+      if (inp) inp.value = btn.dataset.speed || "1.0";
+    });
+  });
+
   document.getElementById("formAdminPricing")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     let admin_secret = getAdminSecret();
@@ -6587,6 +6614,7 @@
       sticker_premium_stars: parseInt(document.getElementById("priceStickerStars")?.value || "1", 10) || 1,
       sticker_premium_coins: parseInt(document.getElementById("priceStickerCoins")?.value || "500", 10) || 500,
       vip_pass_stars: parseInt(document.getElementById("priceVipStars")?.value || "1", 10) || 1,
+      game_speed_multiplier: parseFloat(document.getElementById("priceGameSpeed")?.value || "1.0") || 1.0,
       upi_id: document.getElementById("priceUpiId")?.value.trim() || "",
       user_id: state.userId,
       admin_secret,

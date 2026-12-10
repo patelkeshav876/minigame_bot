@@ -362,6 +362,19 @@ def test_official_robot_qr_shop_config(tmp_path, monkeypatch):
         )
     assert exc_info.value.status_code == 400
 
+    # Admin can update global game_speed_multiplier and read it back via shop config
+    spd_res = _run_async_direct(
+        webapp_server.update_admin_pricing(
+            webapp_server.PricingUpdateRequest(
+                game_speed_multiplier=0.75,
+                user_id="admin",
+                admin_secret=ADMIN_SECRET,
+            )
+        )
+    )
+    assert spd_res["feature_pricing"]["game_speed_multiplier"] == 0.75
+    assert _run_async_direct(webapp_server.get_shop_config())["feature_pricing"]["game_speed_multiplier"] == 0.75
+
     # Both static Robot QR assets exist on disk and old qrserver random generator is gone
     root = Path(__file__).resolve().parent.parent
     assert (root / "webapp" / "static" / "qr" / "keshav_official_qr_1_robot.png").is_file()

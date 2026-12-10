@@ -7,8 +7,8 @@
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
 body {
-  background: #060913;
-  color: #fff;
+  background: #000000;
+  color: #f5f5f7;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   overflow: hidden;
   touch-action: none;
@@ -17,12 +17,16 @@ body {
   justify-content: center;
   min-height: 100vh;
 }
+body.theme-light {
+  background: #f7f4ef;
+  color: #1c1b18;
+}
 #gameContainer {
   position: relative;
   width: 100vw;
-  max-width: 420px;
-  height: 100vh;
-  max-height: 740px;
+  max-width: 820px;
+  height: min(100vh, 520px);
+  aspect-ratio: 16 / 10;
   background: 
     radial-gradient(circle at 50% 35%, rgba(254, 215, 170, 0.16) 0%, rgba(45, 22, 10, 0.65) 65%, rgba(18, 8, 3, 0.96) 100%),
     repeating-linear-gradient(
@@ -34,8 +38,32 @@ body {
     );
   background-blend-mode: multiply;
   overflow: hidden;
+  border-radius: 16px;
   box-shadow: 0 0 50px rgba(0,0,0,0.9), inset 0 0 90px rgba(0,0,0,0.85);
   border: 2px solid #5c2f14;
+}
+body.theme-light .hud-pill {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1.5px solid rgba(28, 27, 24, 0.14);
+  color: #1c1b18;
+  box-shadow: 0 4px 14px rgba(28, 27, 24, 0.1);
+}
+body.theme-light .hud-score { color: #059669; text-shadow: none; }
+body.theme-light .hud-timer { color: #d95338; }
+body.theme-light .hud-level { color: #1c1b18; }
+body.theme-light #oppBar {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(217, 83, 56, 0.3);
+  color: #1c1b18;
+}
+body.theme-light .opp-info { color: #6e6a61; }
+body.theme-light .opp-score { color: #d95338; }
+body.theme-light .game-modal { background: rgba(247, 244, 239, 0.88); }
+body.theme-light .modal-card {
+  background: #ffffff;
+  color: #1c1b18;
+  border-color: rgba(28, 27, 24, 0.14);
+  box-shadow: 0 20px 50px rgba(28, 27, 24, 0.18);
 }
 canvas {
   width: 100%;
@@ -453,9 +481,10 @@ function spawnWave() {
     const isBomb = (i === 0 && willSpawnBomb);
     const startX = W * 0.15 + Math.random() * (W * 0.7);
     const targetX = W * 0.2 + Math.random() * (W * 0.6);
-    const vx = (targetX - startX) * 0.02 + (Math.random() - 0.5) * 1.5;
-    // Velocity scales so fruit reaches upper screen
-    const vy = -(14 + Math.random() * 3.5 + (H > 700 ? 2 : 0));
+    const vx = ((targetX - startX) * 0.02 + (Math.random() - 0.5) * 1.5) * GAME_SPEED_MULT;
+    // Velocity scales cleanly to horizontal/vertical container height & Admin speed
+    const peakBase = Math.max(11.5, Math.sqrt(Math.max(320, H)) * 0.52);
+    const vy = -(peakBase + Math.random() * 2.5) * GAME_SPEED_MULT;
 
     if (isBomb) {
       fruits.push({
@@ -688,11 +717,11 @@ function updatePhysics() {
   // Update fruits
   for (let i = fruits.length - 1; i >= 0; i--) {
     const f = fruits[i];
-    f.x += f.vx;
-    f.y += f.vy;
-    const gScale = Math.min(0.42, 0.27 + (level - 1) * 0.025);
+    f.x += f.vx * GAME_SPEED_MULT;
+    f.y += f.vy * GAME_SPEED_MULT;
+    const gScale = Math.min(0.42, 0.27 + (level - 1) * 0.025) * GAME_SPEED_MULT * GAME_SPEED_MULT;
     f.vy += gScale; // gentle at Level 1, faster levelwise
-    f.rotation += f.vRot;
+    f.rotation += f.vRot * GAME_SPEED_MULT;
 
     // Check if fruit fell off bottom without being sliced
     if (f.y > H + 40) {
@@ -931,12 +960,28 @@ window.addEventListener('pointerup', () => {
   }
 });
 
+const _fsParams = new URLSearchParams(location.search);
+let GAME_SPEED_MULT = Math.max(0.5, Math.min(2.5, parseFloat(_fsParams.get('speed') || '1') || 1.0));
+function _applyFsTheme(t) { document.body.classList.toggle('theme-light', t === 'light'); }
+_applyFsTheme(_fsParams.get('theme') || 'dark');
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'SET_THEME') _applyFsTheme(e.data.theme);
+  if (e.data?.type === 'GAME_CONFIG') {
+    if (e.data.theme) _applyFsTheme(e.data.theme);
+    if (e.data.speedMultiplier) GAME_SPEED_MULT = Math.max(0.5, Math.min(2.5, Number(e.data.speedMultiplier) || 1.0));
+  }
+});
+let _countdownTimer = null;
+
 // --- Game Flow & Modals ---
 function startGame() {
   AudioEngine.init();
   triggerHaptic('light');
+  try { window.screen?.orientation?.lock?.('landscape')?.catch(() => {}); } catch (_) {}
 
-  gameState = 'playing';
+  clearInterval(_countdownTimer);
+  clearInterval(timerInterval);
+  gameState = 'countdown';
   score = 0;
   level = 1;
   lives = 3;
@@ -957,7 +1002,32 @@ function startGame() {
 
   updateHud();
   updateTimerDisplay();
-  startTimer();
+
+  let cdEl = document.getElementById('fsCountdownOverlay');
+  if (!cdEl) {
+    cdEl = document.createElement('div');
+    cdEl.id = 'fsCountdownOverlay';
+    cdEl.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:85;background:rgba(0,0,0,0.22);';
+    cdEl.innerHTML = '<div id="fsCountdownNum" style="font-size:4.5rem;font-weight:900;color:#fde047;text-shadow:0 8px 28px rgba(0,0,0,0.65);transition:transform 0.25s ease;">3</div>';
+    document.getElementById('gameContainer').appendChild(cdEl);
+  }
+  const numEl = document.getElementById('fsCountdownNum');
+  const steps = ['3', '2', '1', 'SLICE! 🍉'];
+  let idx = 0;
+  cdEl.style.display = 'flex';
+  numEl.textContent = steps[0];
+  _countdownTimer = setInterval(() => {
+    idx++;
+    if (idx < steps.length) {
+      numEl.textContent = steps[idx];
+      triggerHaptic('light');
+    } else {
+      clearInterval(_countdownTimer);
+      cdEl.style.display = 'none';
+      gameState = 'playing';
+      startTimer();
+    }
+  }, 650);
 }
 
 function gameOver(reason) {
